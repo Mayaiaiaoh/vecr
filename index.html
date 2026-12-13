@@ -4520,12 +4520,29 @@ function spaCircuit(){
     const dist=loop(j-11)*7004/count;
     let sector="Pit straight";
     for(const [start,name] of signs)if(dist>=start)sector=name;
-    const width=.53-.10*Math.exp(-(((dist-248)/52)**2))-.09*Math.exp(-(((dist-6630)/90)**2));
+    // Leave the pit straight and Eau Rouge–Raidillon at their original widths.
+    // Ease both edges out before each apex without moving the surveyed line.
+    const original=.53-.10*Math.exp(-(((dist-248)/52)**2))-.09*Math.exp(-(((dist-6630)/90)**2));
+    const taper=Math.max(0,Math.min(1,(dist-145)/96,(6740-dist)/98,
+      Math.max((820-dist)/160,(dist-1190)/160)));
+    const width=original+(.75-original)*taper*taper*(3-2*taper);
     const pad=j%60>=39&&j%60<=42&&Math.abs(turn)<.85?[0,-.54,.54,0,.54,-.54][Math.floor(j/60)%6]:null;
     return {pos,f,right,u,q,turn,width,dist,sector,air:0,launch:false,tunnel:false,pickup:j%60>=17&&j%60<=20,pad};
   });
   track.spa=true;track.step=7004/count;
   Qm(track);
+  // Trim only the inside grass bank at hairpins so it cannot fold over the kerb.
+  for(let j=0;j<count;j++){
+    const a=track[j],b=track[loop(j+1)];
+    const curve=b.f.clone().sub(a.f).dot(a.right);
+    if(Math.abs(curve)<.001)continue;
+    const key=curve>0?"rightBank":"leftBank";
+    const radius=.94*a.pos.distanceTo(b.pos)/Math.abs(curve);
+    for(const edge of [a,b]){
+      const room=radius/(wc*edge.width)-15.45;
+      edge[key]=Math.min(edge[key]??1,Math.max(.01,room/(40-15.45)));
+    }
+  }
   const distance=track.reduce((sum,a,j)=>sum+a.pos.distanceTo(track[loop(j+1)].pos),0);
   track.forEach(a=>a.pos.multiplyScalar(7004/distance));
   track.gridStep*=7004/distance;
@@ -5089,7 +5106,12 @@ function draftPass(car,dt,thrust,steer){
     K$("SLINGSHOT",.62);gi(260,.21,.06,"triangle",Li?.currentTime,790);
   }
 }
-function or($,l,i,e){const Di=i.length;let[,,t,a,H,c]=Je[l];$.fog=new Aa(c,l===8?97e-5:.00132),$.background=new ol(c);let n=new Wa().load(l===8?fB:l===9?Nr:l===6?Nr:l===5?Er:l===3?Lr:Sr);n.colorSpace=Wi,n.wrapS=qt,n.repeat.x=3;let m=zl($,new oi(2400,2400,2700,128,1,!0),new ji({map:n,side:bi,fog:!1,color:[16777215,11664127,7423884,16777215,0,16777215,16777215,16764645,16777215,0xcaddeb][l]}));m.rotation.y=-.8,m.visible=l!==4;let r=new Oa(15857919,6448518,1.95),s=new l6(t,2.7);s.position.set(-50,120,35),$.add(r,s);let d=zl($,new He(11e3,11e3),si([4479351,10335690,3479604,15246432,0,231609,1658434,2169143,1668756,0x3f632e][l]),0,-225);d.rotation.x=-ri/2,d.visible=l!==4;let f=230+l,B=()=>(f=Math.imul(1664525,f)+1013904223>>>0)/4294967296,j=Xe(256,512,(K,v,p)=>{K.fillStyle="#222e49",K.fillRect(0,0,v,p);for(let k=0;k<p;k+=12)for(let Y=0;Y<v;Y+=16)K.fillStyle=B()<.2?B()<.7?"#8de4ff":"#ffe4ac":"#354562",K.fillRect(Y,k,12,6);for(let k=0;k<v;k+=64)K.fillStyle="#15213b",K.fillRect(k,0,6,p)}),I=ce(),Z=ce(),coasts=[];for(let K=0;K<(l===4||l>=7?0:l===5?390:1150);K++){let v=B()*4e3-2e3,p=B()*3500-1750,k=17+B()*56;if(i.some(A=>(A.pos.x-v)**2+(A.pos.z-p)**2<(k+47)**2))continue;let Y=B()**1.7*480-98;if(l===6){hr(Z,v,p,k,B);continue}if(l===5){coasts.push([v,p,k]);hr(Z,v,p,k,B);continue}if(l===3){if(K%2===0)continue;let A=[[-219,1.32],[-38,1.07],[-28,.93],[-25,.97],[-14,.83],[-11,.89],[-3,.82],[0,.78]],y=[11950132,13463617,8664099,13134656,15901278,10831402,15107912],o=Y*.74-18,h,M=Array.from({length:9},(P,q)=>[Wl(q*qe/9)*(.74+B()*.25),Kl(q*qe/9)*(.77+B()*.22)]);for(let[P,[q,C]]of A.entries()){let O=M.map(([b,T])=>new hi(v+k*C*b,P?o+q:q,p+k*C*T));if(h)for(let b=0;b<9;b++){let T=(b+1)%9;Z.quad(h[b],h[T],O[T],O[b],new ol(y[P-1]).multiplyScalar(.83+.32*Wl(b*qe/9+.6))),P===7&&Z.quad(O[b],O[T],new hi(v,o,p),new hi(v,o,p),16100711)}h=O}}else if(l===0){let A=[[0,0],[1,0],[1,1],[0,1]].map(([y,o])=>new hi(v+(y-.5)*k,Y,p+(o-.5)*k));for(let y=0;y<4;y++){let o=A[y],h=A[(y+1)%4];I.quad(o.clone().setY(-205),h.clone().setY(-205),h,o,y%2?8556717:14214399,0,(Y+205)/130),K%3===0&&Z.quad(o,h,h.clone().setY(Y+2),o.clone().setY(Y+2),K%2?a:H)}Z.quad(...A,3424342)}else{let A=new hi(v+k*.55,Y+70,p),y=new hi(v+k,-210,p);for(let o=1;o<=6;o++){let h=new hi(v+k*Wl(qe*o/6),-210,p+k*Kl(qe*o/6));Z.quad(y,h,A,A,(l===1?[5408174,10345718,15465471,7575749]:[2166329,4797021,3347769,1642022])[o%4]),l===2&&K%3===0&&Z.quad(y,y.clone().lerp(h,.035),A,A,16733986),y=h}}}if(l===3){let K=ce(),v=(p,k)=>new hi(p,-189+16*Kl(.016*p+.009*k)+12*Kl(.026*k+.007*p),k);for(let p=-4500;p<4500;p+=70)for(let k=-4500;k<4500;k+=70){let Y=v(p,k),A=v(p+70,k),y=v(p,k+70);K.quad(Y,A,v(p+70,k+70),y,new ol(15180114).multiplyScalar(.96+(A.y-y.y)/55))}K.mesh($)}I.mesh($,j),Z.mesh($),l===8&&Fr($,i,Xe,zl,d,m);let D=[j6("V E K T O R    /    R U S H","#111628","#e1ff39"),j6(Je[l][0].toUpperCase()+"    //    0"+(l+1),"#e1ff39","#111528"),j6("L A U N C H","#ff5738","white"),Kr(l,1),Kr(l,-1)],F=D.map(()=>ce()),u=Xe(256,256,K=>{K.fillStyle="#961cff",K.fillRect(0,0,256,256),K.strokeStyle="#ff8efe",K.lineWidth=14,K.strokeRect(6,6,244,244),K.translate(128,128),K.rotate(ri/4),K.strokeStyle="#ffffff",K.strokeRect(-61,-61,122,122),K.fillStyle="white",K.fillRect(-26,-26,52,52)}),N=Xe(256,512,(K,v,p)=>{K.fillStyle="#03a5c7",K.fillRect(0,0,v,p),K.lineWidth=32,K.strokeStyle="#aaffff";for(let k=0;k<4;k++)K.beginPath(),K.moveTo(5,110+k*128),K.lineTo(128,35+k*128),K.lineTo(251,110+k*128),K.stroke()}),L=(K,v=0,p=0,k=0)=>{let Y=i[(K+Di)%Di];return Y.pos.clone().addScaledVector(Y.right,v*wc*(Y.width||1)).addScaledVector(Y.u,p).addScaledVector(Y.f,k)};const charge=Uj($,i,L);
+function or($,l,i,e){const Di=i.length;let[,,t,a,H,c]=Je[l];$.fog=new Aa(c,l===8?97e-5:.00132),$.background=new ol(c);let n=new Wa().load(l===8?fB:l===9?Nr:l===6?Nr:l===5?Er:l===3?Lr:Sr);n.colorSpace=Wi,n.wrapS=qt,n.repeat.x=3;let m=zl($,new oi(2400,2400,2700,128,1,!0),new ji({map:n,side:bi,fog:!1,color:[16777215,11664127,7423884,16777215,0,16777215,16777215,16764645,16777215,0xcaddeb][l]}));m.rotation.y=-.8,m.visible=l!==4;let r=new Oa(15857919,6448518,1.95),s=new l6(t,2.7);s.position.set(-50,120,35),$.add(r,s);let d=zl($,new He(11e3,11e3),si([4479351,10335690,3479604,15246432,0,231609,1658434,2169143,1668756,0x3f632e][l]),0,-225);d.rotation.x=-ri/2,d.visible=l!==4;let f=230+l,B=()=>(f=Math.imul(1664525,f)+1013904223>>>0)/4294967296,j=Xe(256,512,(K,v,p)=>{K.fillStyle="#222e49",K.fillRect(0,0,v,p);for(let k=0;k<p;k+=12)for(let Y=0;Y<v;Y+=16)K.fillStyle=B()<.2?B()<.7?"#8de4ff":"#ffe4ac":"#354562",K.fillRect(Y,k,12,6);for(let k=0;k<v;k+=64)K.fillStyle="#15213b",K.fillRect(k,0,6,p)}),I=ce(),Z=ce(),coasts=[];for(let K=0;K<(l===4||l>=7?0:l===5?390:1150);K++){let v=B()*4e3-2e3,p=B()*3500-1750,k=17+B()*56;if(i.some(A=>(A.pos.x-v)**2+(A.pos.z-p)**2<(k+47)**2))continue;let Y=B()**1.7*480-98;if(l===6){hr(Z,v,p,k,B);continue}if(l===5){coasts.push([v,p,k]);hr(Z,v,p,k,B);continue}if(l===3){if(K%2===0)continue;let A=[[-219,1.32],[-38,1.07],[-28,.93],[-25,.97],[-14,.83],[-11,.89],[-3,.82],[0,.78]],y=[11950132,13463617,8664099,13134656,15901278,10831402,15107912],o=Y*.74-18,h,M=Array.from({length:9},(P,q)=>[Wl(q*qe/9)*(.74+B()*.25),Kl(q*qe/9)*(.77+B()*.22)]);for(let[P,[q,C]]of A.entries()){let O=M.map(([b,T])=>new hi(v+k*C*b,P?o+q:q,p+k*C*T));if(h)for(let b=0;b<9;b++){let T=(b+1)%9;Z.quad(h[b],h[T],O[T],O[b],new ol(y[P-1]).multiplyScalar(.83+.32*Wl(b*qe/9+.6))),P===7&&Z.quad(O[b],O[T],new hi(v,o,p),new hi(v,o,p),16100711)}h=O}}else if(l===0){let A=[[0,0],[1,0],[1,1],[0,1]].map(([y,o])=>new hi(v+(y-.5)*k,Y,p+(o-.5)*k));for(let y=0;y<4;y++){let o=A[y],h=A[(y+1)%4];I.quad(o.clone().setY(-205),h.clone().setY(-205),h,o,y%2?8556717:14214399,0,(Y+205)/130),K%3===0&&Z.quad(o,h,h.clone().setY(Y+2),o.clone().setY(Y+2),K%2?a:H)}Z.quad(...A,3424342)}else{let A=new hi(v+k*.55,Y+70,p),y=new hi(v+k,-210,p);for(let o=1;o<=6;o++){let h=new hi(v+k*Wl(qe*o/6),-210,p+k*Kl(qe*o/6));Z.quad(y,h,A,A,(l===1?[5408174,10345718,15465471,7575749]:[2166329,4797021,3347769,1642022])[o%4]),l===2&&K%3===0&&Z.quad(y,y.clone().lerp(h,.035),A,A,16733986),y=h}}}if(l===3){let K=ce(),v=(p,k)=>new hi(p,-189+16*Kl(.016*p+.009*k)+12*Kl(.026*k+.007*p),k);for(let p=-4500;p<4500;p+=70)for(let k=-4500;k<4500;k+=70){let Y=v(p,k),A=v(p+70,k),y=v(p,k+70);K.quad(Y,A,v(p+70,k+70),y,new ol(15180114).multiplyScalar(.96+(A.y-y.y)/55))}K.mesh($)}I.mesh($,j),Z.mesh($),l===8&&Fr($,i,Xe,zl,d,m);let D=[j6("V E K T O R    /    R U S H","#111628","#e1ff39"),j6(Je[l][0].toUpperCase()+"    //    0"+(l+1),"#e1ff39","#111528"),j6("L A U N C H","#ff5738","white"),Kr(l,1),Kr(l,-1)],F=D.map(()=>ce()),u=Xe(256,256,K=>{K.fillStyle="#961cff",K.fillRect(0,0,256,256),K.strokeStyle="#ff8efe",K.lineWidth=14,K.strokeRect(6,6,244,244),K.translate(128,128),K.rotate(ri/4),K.strokeStyle="#ffffff",K.strokeRect(-61,-61,122,122),K.fillStyle="white",K.fillRect(-26,-26,52,52)}),N=Xe(256,512,(K,v,p)=>{K.fillStyle="#03a5c7",K.fillRect(0,0,v,p),K.lineWidth=32,K.strokeStyle="#aaffff";for(let k=0;k<4;k++)K.beginPath(),K.moveTo(5,110+k*128),K.lineTo(128,35+k*128),K.lineTo(251,110+k*128),K.stroke()}),L=(K,v=0,p=0,k=0)=>{let Y=i[(K+Di)%Di];
+if(l===9&&Math.abs(v)>15.45){
+  const bank=v>0?Y.rightBank:Y.leftBank;
+  if(bank!==undefined)v=Math.sign(v)*(15.45+(Math.abs(v)-15.45)*bank);
+}
+return Y.pos.clone().addScaledVector(Y.right,v*wc*(Y.width||1)).addScaledVector(Y.u,p).addScaledVector(Y.f,k)};const charge=Uj($,i,L);
 if(l===9)ardennes($,i);else glassRuns($,i,L,l);
 const energized=ce(),combo=Xe(256,512,(ctx,w,h)=>{
   ctx.fillStyle="#084639";ctx.fillRect(0,0,w,h);
@@ -5773,6 +5795,24 @@ function cornerLoss(r,road){
   return Math.abs(road.turn)**3*(.7+outside*4.8)*(2.2/de[r.model][3]);
 }
 const pilotSkill=[0,.87,.76,.99,.65,.93,.81,.71];
+// Hold a passing lane while another racer is alongside, even if the next
+// boost or apex is on their side. Anticipate closing speed before overlap.
+function spaTrafficLine(r,road,target){
+  let left=-.74,right=.74;
+  const clearance=(n2+.055)/road.width;
+  for(const other of re){
+    if(other===r||other.done)continue;
+    const gap=other.s-r.s;
+    if(Math.abs(gap)>1.65&&Math.abs(gap+.34*(other.v-r.v))>1.65)continue;
+    const dx=r.x-other.x;
+    const keepRight=Math.abs(dx)>.08?dx>0:
+      Math.abs(other.x)>.32?other.x<0:r.i>other.i;
+    const space=clearance+(other.i?0:.09);
+    if(keepRight)left=Math.max(left,other.x+space);
+    else right=Math.min(right,other.x-space);
+  }
+  return left<=right?h$(target,left,right):h$((left+right)/2,-.74,.74);
+}
 function raceRival(r,road,k,dt){
   const spec=de[r.model],pilot=r.i;
   const skill=pilotSkill[pilot];
@@ -5812,6 +5852,7 @@ function raceRival(r,road,k,dt){
   }else if(draft&&pad===null&&!lane&&tight<.48)target=leader.x;
   if(r.s<r.passUntil)target=r.passLine;
   if(r.s<12)target=sa(r.slot).x;
+  else if(qi.spa)target=spaTrafficLine(r,road,target);
   const response=road.seaLane?4:road.sand?5.5:7;
   const limit=spec[3]*(.72+.22*skill);
   const desired=h$((h$(target,-.74,.74)-r.x)*response,-limit,limit);
