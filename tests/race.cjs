@@ -60,6 +60,32 @@ function exercise(){
      if(k)assert.notEqual(qi[sites[k-1]].pickup.lane,qi[j].pickup.lane);
    });
    const previewScene=new it,dome=or(previewScene,id,qi,true);
+   if(id===1){
+     assert(qi.polar&&qi.length===1920);
+     assert(qi.step*qi.length>17500&&qi.step*qi.length<18500);
+     assert.equal(qi.zones.length,4);
+     assert(timeKey(id).endsWith(".summit"));
+     const at=k=>qi[(k+11)%qi.length];
+     assert.equal(at(0).pos.y,0);assert.equal(at(960).pos.y,1120);
+     assert(gradeSpeed(at(480))<0&&gradeSpeed(at(1440))>0);
+     const mountain=previewScene.getObjectByName("Polar massif");
+     assert(mountain&&previewScene.getObjectByName("Snow line"));
+     const surface=mountain.geometry.attributes.position;
+     const cells=Math.sqrt(surface.count/6),step=surface.getZ(1)-surface.getZ(0);
+     for(let k=0;k<qi.length;k++){
+       const tile=at(k),dy=at(k+1).pos.y-tile.pos.y;
+       assert(k<960?dy>=0:dy<=0);
+       assert(tile.f.angleTo(at(k+1).f)<.18);
+       // Every corner of the terrain cell under each lane must clear the deck.
+       for(const side of [-1,0,1]){
+         const p=tile.pos.clone().addScaledVector(tile.right,side*De*tile.width);
+         const col=Math.floor((p.x-surface.getX(0))/step);
+         const row=Math.floor((p.z-surface.getZ(0))/step);
+         for(const offset of [0,1,2,5])
+           assert(surface.getY((row*cells+col)*6+offset)<p.y,"Polar terrain clips road at "+k);
+       }
+     }
+   }
    const runway=previewScene.getObjectByName("Boost runway lights");
    assert.equal(runway.geometry.attributes.position.count,12*qi.filter(t=>t.pad!==null).length);
    const ribbon=previewScene.getObjectByName("Sponsor ribbon");assert(ribbon);
