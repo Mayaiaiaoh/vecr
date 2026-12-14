@@ -198,6 +198,14 @@ function exercise(){
    const prior=ribbon.material.map.version;
    dome.userData.eventFX(1,ribbon.userData.anchor,El,"race");
    assert(ribbon.material.map.version>prior);
+   const trees=previewScene.getObjectByName("Interlagos groves");
+   assert.equal(!!trees,id===11);
+   if(trees){
+     assert(trees.geometry.attributes.position.count>1200);
+     assert(trees.geometry.attributes.position.array.every(Number.isFinite));
+     assert(trees.material.alphaTest>0);
+     assert(trees.geometry.attributes.uv.array.every(x=>x>=0&&x<=1));
+   }
    const streets=previewScene.getObjectByName("Plymouth façades");
    assert.equal(!!streets,id===8);
    if(streets){
@@ -491,7 +499,7 @@ console.log("Contact and exit tests passed")
    Mm(scene);
  }
  assert.equal(paintNames.length,12);assert.equal(garagePaint.length,12);
- assert.equal(_c.length,8);assert.equal(re.length,8);
+ assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
  assert(pl("garageBox").innerHTML.includes("Graphite"));
  Uc=prior;It();
@@ -513,7 +521,7 @@ console.log("Contact and exit tests passed")
   for(let i=0;i<200&&_l!=="end";i++)ym(.01);
   assert.equal(_l,"end");assert.equal(podiumIds.join(),"0,1,2");
   assert.equal(Fe,100);assert(!pl("viewBoard").hidden);
-  assert(re.every(r=>r.done));assert.equal(u6[0],15);It();
+  assert(re.every(r=>r.done));assert.equal(u6[0],26);It();
   console.log("Live podium, partial field, fast forward and preserved finish time passed");
 }
 {
@@ -576,7 +584,18 @@ console.log("Contact and exit tests passed")
 }
 wm=3;an(true);
 const lineup=Ha.join();
+assert.equal(new Set(Ha).size,8);
+const savedPaint=Uc;
+for(Uc=0;Uc<garagePaint.length;Uc++)assert.equal(new Set(re.map(r=>teamColour(r.i))).size,8);
+Uc=savedPaint;
+for(const r of re){
+ assert.equal(Ha[r.i],Ha[r.i^1]);assert.equal(teamColour(r.i),teamColour(r.i^1));
+}
+let expectedPoints=0,previousGrid=null;
 for(const id of schedule){
+ assert.equal(new Set(re.map(r=>r.slot)).size,16);
+ assert(re.every(r=>r.s>0&&r.s<11));
+ if(previousGrid)assert.equal(re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i).join(),previousGrid);
  assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
  assert(pl("ceremony").hidden&&gridWaiting&&pl("veLoad").classList.contains("ready"));
  const gridS=El.s;
@@ -612,10 +631,14 @@ for(const id of schedule){
   assert(Number.isFinite(El.x+El.v+El.dx+El.s))
  }
  assert.equal(_l,"end");assert.equal(El.laps.length,3);
- assert.equal(u6.reduce((a,b)=>a+b),58*(dt+1));
+ previousGrid=finishOrder().map(r=>r.i).join();
+ const quickest=finishOrder().sort((a,b)=>Math.min(...a.laps)-Math.min(...b.laps))[0];
+ expectedPoints+=101+Number(finishOrder().indexOf(quickest)<10);
+ assert.equal(u6.reduce((a,b)=>a+b),expectedPoints);
+ assert.equal(teamTable(finishOrder()).reduce((a,b)=>a+b.total,0),expectedPoints);
  assert.equal(new Set(podiumIds).size,3);
  assert(!pl("ceremony").hidden);
- assert.equal(pl("podiumDetail").textContent,id===9?"Series podium":"Race podium");
+ assert(pl("podiumDetail").textContent.includes(id===9?"Constructors":"Race podium"));
  for(const width of [390,920]){
    innerWidth=width;innerHeight=width===390?844:400;Cm();f2(.016)
  }
@@ -630,6 +653,8 @@ for(const id of schedule){
  pl("leaveReplay").onclick();f2(.016);assert.equal(_l,"end");
  assert.equal(u6.join(),scores);assert.equal(re.map(r=>r.done).join(),results);
  pl("viewBoard").onclick();assert(pl("panel").innerHTML.includes("Series standings"));
+ pl("panel").children.findLast(b=>b.textContent==="Constructors").onclick();
+ assert.equal(pl("panel").innerHTML.match(/class="raceRow/g).length,8);
  pl("panel").children.findLast(b=>b.textContent==="Race results").onclick();
  assert(pl("panel").innerHTML.includes("Field fastest"));
  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
@@ -640,7 +665,7 @@ for(const id of schedule){
 assert.equal(Qi,8);assert.equal(dt,0);assert(u6.every(score=>!score));It()
 console.log("Championship points, podium, team continuity, standings and restart passed")
 {
-  an(true);dt=1;u6[1]=3;
+  an(true);dt=1;u6[1]=8;
   for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
   Fe=El.done;I2();assert.equal(u6[0],u6[1]);assert.equal(seriesOrder[0],0);
   pl("returnMenu").onclick();assert.equal(_l,"menu");
@@ -651,4 +676,28 @@ console.log("Championship points, podium, team continuity, standings and restart
   assert(pl("panel").innerHTML.includes("Race results"));
   console.log("Standings tie-break and single race passed")
 }
+{
+  const w=innerWidth,h=innerHeight;
+  innerWidth=1366;innerHeight=768;an(true);_l="race";Fe=41;
+  for(const r of re){
+    r.crossings=2;r.lines=[1+r.i*.05,35+r.i*.25];r.lastLine=r.lines[1];r.laps=[r.i===5?28:34+r.i];
+    r.s=Gc+56-r.i;
+  }
+  timingTower();
+  const bar=pl("timingTower");
+  assert(bar.classList.contains("show"));
+  assert.equal(bar.innerHTML.match(/--team:/g).length,16);
+  assert(bar.innerHTML.includes("+0.250")&&bar.innerHTML.includes("purple")&&bar.innerHTML.includes("SABLE ◆"));
+  innerWidth=390;innerHeight=844;Fe+=.2;timingTower();
+  assert.equal(bar.innerHTML.match(/--team:/g).length,5);
+  assert(bar.innerHTML.includes("YOU"));
+  Fe+=6;timingTower();assert(!bar.classList.contains("show"));
+  for(const r of re){r.done=100+r.i;r.laps=[36,37,r.i===12?31:35]}
+  Fe=El.done;I2();
+  assert.equal(u6.reduce((x,y)=>x+y),101);assert.equal(u6[12],0);
+  assert.equal(teamTable(finishOrder())[0].total,43);
+  innerWidth=w;innerHeight=h;It();
+  console.log("Timing tower, compact view, team totals and fastest lap eligibility passed");
+}
+
 }
