@@ -343,31 +343,30 @@ function exercise(){
    Qi=id;an(false);_l="race";
    for(let k=0;k<3000&&!El.wallSide;k++)ym(.012);
    assert(El.wallSide,"Unsteered craft must meet a barrier on "+Je[id][0]);
-   for(let k=0;k<100;k++)ym(.012);
-   assert.equal(El.v,0);
-   assert(!El.wallSide&&El.awaitDrive&&Math.abs(El.x)<Cc-.2);
-   const stopped=El.s,energy=El.energy;
-   for(let k=0;k<150;k++)ym(.012);
-   assert.equal(El.s,stopped);assert.equal(El.energy,energy);
-   const key=El.x>0?"ArrowLeft":"ArrowRight";
-   N6[key]=true;
-   for(let k=0;k<35;k++)ym(.012);
-   assert(!El.wallSide&&El.s>stopped&&Math.abs(El.x)<Cc);
+   const contact=El.s,side=El.wallSide;
+   assert(El.v>0&&El.strikeSide===side&&El.energy<100);
+   for(let k=0;k<100;k++){
+     const prev=El.s;ym(.012);
+     assert(El.v>0&&El.s>prev,"Forward motion after contact on "+Je[id][0]);
+   }
+   assert(El.s>contact);
    It();
  }
- console.log("No-steering stop, energy and recovery passed on all tracks");
+ console.log("Rolling barrier impacts, energy and recovery passed on all tracks");
  {
    It();onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
    assert.equal(_l,"count");assert(!gridWaiting);
    ym(.55);tn();ym(.5);assert.equal(_e,2.45);tn();
    onkeyup({code:"Space"});
-   _l="race";El.v=0;El.x=Cc;barrierContact(El,false);
+   _l="race";El.v=20;El.x=Cc;El.dx=2.3;barrierContact(El,false);
+   assert(El.v>10&&El.v<13);
    N6.ArrowLeft=true;ym(.012);N6.ArrowLeft=false;
-   assert(!El.wallSide&&El.x<Cc-.1);
-   El.x=-Cc;barrierContact(El,false);
+   assert(!El.wallSide&&El.x<Cc&&El.dx<0);
+   const energy=El.energy;
+   Fe+=.17;El.x=-Cc;barrierContact(El,false);
+   assert.equal(El.energy,energy);assert.equal(El.strike,Fe);assert.equal(El.strikeSide,-1);
    for(let j=0;j<50;j++)ym(.012);
-   assert(El.awaitDrive&&El.x>-Cc+.2);
-   N6.Space=true;ym(.012);assert(!El.awaitDrive&&El.v>0);
+   assert(!El.wallSide&&El.v>0);
    It();
  }
  {
@@ -955,7 +954,7 @@ console.log("Championship points, podium, team continuity, standings and restart
  const quality=wm;wm=3;shadow(new hi(),1,0,false);assert(shader.uniforms.veShade.value>0);
  shadow(new hi(),1,0,true);assert.equal(shader.uniforms.veShade.value,0);
  const scene=new it,craft=Qr(le,"#88ccff",1),fx=damageFX(scene,[craft]);
- recordImpact(El,1,.2);fx([El],Fe+.12,true);
+ El.v=20;El.x=Cc;El.dx=1;barrierContact(El,false);fx([El],Fe+.12,true);
  const streak=scene.getObjectByName("Impact streaks");
  assert(streak.visible&&streak.geometry.drawRange.count===144);
  assert(streak.geometry.attributes.position.array.every(Number.isFinite));
