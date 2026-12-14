@@ -62,6 +62,11 @@ function exercise(){
  xm(0);assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
+ assert.equal(raceTracks.length,5);
+ for(let i=0;i<10;i++){syncRaceMusic(true);assert.equal(currentSong,i%5)}
+ for(let i=1;i<=5;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
+ musicChoice=0;
+ console.log("Five-track rotation and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
@@ -160,6 +165,30 @@ function exercise(){
        }
      });
    }
+   const lane=previewScene.getObjectByName("Charging strip");
+   const rails=previewScene.getObjectByName("Charging pulses");
+   assert.equal(rails.geometry.attributes.position.count,qi.zones.reduce((sum,z)=>sum+(z.end-z.start)*12,0));
+   const signs=previewScene.children.filter(o=>o.name==="Rival hologram");
+   assert.equal(signs.length,qi.pickupSites.length);
+   const fx=dome.userData.trackFX;
+   fx(.15);
+   const y=lane.material.map.offset.y,z=rails.material.map.offset.y;
+   const first=signs[0].userData.item;
+   fx(.99);
+   assert.notEqual(lane.material.map.offset.y,y);
+   assert.notEqual(rails.material.map.offset.y,z);
+   assert.equal(first,signs[0].userData.item);
+   assert(signs[0].children[0].scale.x<.02);
+   fx(1);
+   assert.notEqual(first,signs[0].userData.item);
+   assert.equal(signs[0].children[0].scale.x,1);
+   const offered=new Set();
+   for(let second=0;second<12;second++){
+     fx(second+4,null,null,second);
+     offered.add(signs[0].userData.item);
+     signs.forEach((sign,j)=>assert.equal(sign.userData.item,rivalOffer(id,j,second)));
+   }
+   assert.equal(offered.size,12);
    const runway=previewScene.getObjectByName("Boost runway lights");
    assert.equal(runway.geometry.attributes.position.count,12*qi.filter(t=>t.pad!==null).length);
    const ribbon=previewScene.getObjectByName("Sponsor ribbon");assert(ribbon);
@@ -273,7 +302,7 @@ function exercise(){
    Qi=8;an(false);_l="race";wm=3;
    const [a,b]=qi.pickupSites;
    El.s=a;El.x=.86;H2(.01);assert.equal(El.item,-1);
-   El.x=qi[a].pickup.lane;H2(.01);assert(El.item>=0);assert.equal(El.pulseKind,"pickup");
+   El.x=qi[a].pickup.lane;H2(.01);assert.equal(El.item,rivalOffer(Qi,0,0));assert.equal(El.pulseKind,"pickup");
    xm(0);f2(.016);
    const model=new oe,animate=padArcs(model),effect=model.getObjectByName("Pad arcs");
    animate(El,padIntensity(El));assert(effect.visible);
@@ -282,10 +311,10 @@ function exercise(){
    exchangeItem(El);assert.equal(El.item,-1);
    El.s=b;El.x=qi[b].pickup.lane;Fe=2.99;H2(.01);
    assert.equal(El.item,-1);c2();assert(pl("kit").innerHTML.includes("Ready in"));
-   Fe=3;H2(.01);assert(El.item>=0);El.item=-1;
+   Fe=3;H2(.01);assert.equal(El.item,rivalOffer(Qi,1,3));El.item=-1;
    const bot=re[1];bot.item=-1;bot.s=a;bot.x=qi[a].pickup.lane;
    H2(.01);assert(bot.item>=0);bot.item=-1;bot.s=b;bot.x=qi[b].pickup.lane;
-   Fe=5.99;H2(.01);assert.equal(bot.item,-1);Fe=6;H2(.01);assert(bot.item>=0);
+   Fe=5.99;H2(.01);assert.equal(bot.item,-1);Fe=6;H2(.01);assert.equal(bot.item,rivalOffer(Qi,1,6));
    El.s=b+1;Fe=7;H2(.01);assert.equal(El.item,-1);
    for(const kind of ["boost","combo","charge"]){
      Wm();_l="race";
