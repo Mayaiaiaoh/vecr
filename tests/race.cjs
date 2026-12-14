@@ -6,8 +6,20 @@ const src=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty:noop},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add:noop,remove:noop,toggle:noop},dataset:{},children:[],blur:noop})
 const elements={}
-const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&Number.isFinite(cam.fov))}}
+const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){const stage=sc.getObjectByName("Finish podium")
+if(stage?.visible){
+  assert(stage.children.length===6)
+  sc.updateMatrixWorld()
+  cam.updateMatrixWorld()
+  const projected=[0,2,4].map(k=>stage.children[k].position.clone().applyMatrix4(stage.matrixWorld).project(cam))
+  assert(projected[1].x<projected[0].x&&projected[0].x<projected[2].x)
+  assert(projected.every(p=>Math.abs(p.x)<.93&&Math.abs(p.y)<.8&&Math.abs(p.z)<1))
+  for(const obj of stage.children)assert(obj.matrixWorld.elements.every(Number.isFinite))
+}
+assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&Number.isFinite(cam.fov))}}
 sandbox.window=sandbox
+sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
+sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
 const tests='('+exercise.toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
@@ -140,8 +152,17 @@ console.log("Contact and exit tests passed")
   _l="race";graph.update();ft=true;graph.update();assert.equal(levels[1].value,0);
   It();console.log("Drive sound levels, pause and master mute passed");
 }
+{
+ ft=false;commentary=true;_l="race";El.crossings=3;raceCalls();raceCalls();
+ assert.equal(speechSynthesis.lines.length,1);assert.equal(speechSynthesis.lines[0],"Final lap.");
+ ft=true;announce("Muted",true);assert.equal(speechSynthesis.lines.length,1);
+ stopCall();commentary=false;It();
+}
+wm=3;an(true);
+const lineup=Ha.join();
 for(const id of schedule){
- Qi=id;wm=3;an(false);assert(pl('hoeRoute').d.endsWith("Z"));assert(!pl('hoeRoute').d.includes("NaN"));assert.equal(pl("loadName").textContent,Je[id][0]);
+ assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
+ assert(pl("ceremony").hidden);assert(pl('hoeRoute').d.endsWith("Z"));assert(!pl('hoeRoute').d.includes("NaN"));assert.equal(pl("loadName").textContent,Je[id][0]);
  f2(.016);assert.equal(_e,3.4);for(let i=0;i<100;i++)ym(.01);assert.equal(_e,3.4);
  let calls=0,last=0,hits=0;
  for(let i=0;i<40000&&_l!=="end";i++){
@@ -155,6 +176,33 @@ for(const id of schedule){
   assert(Number.isFinite(El.x+El.v+El.dx+El.s))
  }
  assert.equal(_l,"end");assert.equal(El.laps.length,3);
+ assert.equal(u6.reduce((a,b)=>a+b),58*(dt+1));
+ assert.equal(new Set(podiumIds).size,3);
+ assert(!pl("ceremony").hidden);
+ assert.equal(pl("podiumDetail").textContent,id===9?"Series podium":"Race podium");
+ for(const width of [390,920]){
+   innerWidth=width;innerHeight=width===390?844:400;Cm();f2(.016)
+ }
+ pl("viewBoard").onclick();assert(pl("panel").innerHTML.includes("Series standings"));
+ pl("panel").children.findLast(b=>b.textContent==="Race results").onclick();
+ assert(pl("panel").innerHTML.includes("Field fastest"));
+ pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+ assert(!pl("ceremony").hidden);
  console.log(Je[id][0],El.done.toFixed(1),"seconds, place",ca,"exits",calls,"contacts",hits)
+ pl("advance").onclick()
+}
+assert.equal(Qi,8);assert.equal(dt,0);assert(u6.every(score=>!score));It()
+console.log("Championship points, podium, team continuity, standings and restart passed")
+{
+  an(true);dt=1;u6[1]=3;
+  for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
+  Fe=El.done;I2();assert.equal(u6[0],u6[1]);assert.equal(seriesOrder[0],0);
+  pl("returnMenu").onclick();assert.equal(_l,"menu");
+  an(false);
+  for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
+  Fe=El.done;I2();assert.equal(pl("advance").textContent,"Race again")
+  assert(u6.every(score=>!score));pl("viewBoard").onclick();
+  assert(pl("panel").innerHTML.includes("Race results"));
+  console.log("Standings tie-break and single race passed")
 }
 }
