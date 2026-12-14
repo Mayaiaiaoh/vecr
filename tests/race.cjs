@@ -525,6 +525,55 @@ console.log("Contact and exit tests passed")
  recordImpact(testCar,-1,.3);assert(traction(testCar)<grip);
  assert.equal(new Set(pilotStyle.slice(1).map(p=>p.name)).size,7);
 }
+{
+ const colours=new Set();
+ for(let id=0;id<de.length;id++){
+   const model=showroom(id,garagePaint[id%12]);
+   const ship=model.scene.children[0];
+   const check={render(scene,cam){
+     assert.equal(scene.name,"Garage studio");
+     scene.updateMatrixWorld();cam.updateMatrixWorld();
+     const point=new hi();
+     ship.children[0].traverse(mesh=>{
+       if(!mesh.isMesh||!mesh.visible)return;
+       const position=mesh.geometry.attributes.position;
+       for(let i=0;i<position.count;i+=3){
+         point.fromBufferAttribute(position,i).applyMatrix4(mesh.matrixWorld).project(cam);
+         assert(Math.abs(point.z)<1&&Math.abs(point.y)<1&&Math.abs(point.x)<1,"chassis clipped "+id);
+         if(cam.left===-cam.right)assert(point.y>.04,"garage covers portrait preview");
+         else assert(point.x>-.16,"garage covers wide preview");
+       }
+     });
+   }};
+   for(const [width,height] of [[390,844],[844,390],[1024,768],[390,400]]){
+     for(const yaw of [0,1,2,3])model.draw(check,width,height,3,yaw);
+   }
+   Mm(model.scene);
+   const racer=Qr(id,garagePaint[0],1);
+   colours.add(racer.exhaust.getHex());
+   driveGlow(racer,0,0,0,false,0,false,true);
+   assert(racer.jets.every(j=>!j.plume.visible&&!j.orb.visible));
+   driveGlow(racer,1,20,0,false,1,false,true);
+   const normal=racer.jets[0].plume.scale.z;
+   driveGlow(racer,1,20,0,true,1,false,true);
+   assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal&&j.orb.material.color.equals(racer.exhaust)));
+   assert(racer.pool.material.color.equals(racer.exhaust));Mm(racer.group);
+ }
+ assert.equal(colours.size,de.length);
+ const box=pl("garageBox"),query=box.querySelectorAll;
+ const buttons=Array.from({length:de.length+garagePaint.length+2},()=>({}));
+ box.querySelectorAll=()=>buttons;
+ const paint=Uc;Tr();bm=1.2;f2(.016);
+ const angle=window.lastCamera.position.clone();
+ buttons[de.length+(paint+1)%12].onclick();f2(.016);
+ assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
+ assert(window.lastCamera.position.equals(angle));
+ buttons.at(-2).onclick();f2(.016);assert(!window.lastCamera.position.equals(angle));
+ Vm+=2.1;f2(.016);assert(window.lastCamera.position.equals(angle));
+ buttons[de.length+paint].onclick();buttons.at(-1).onclick();assert.equal(_l,"menu");
+ box.querySelectorAll=query;
+ console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
+}
 wm=3;an(true);
 const lineup=Ha.join();
 for(const id of schedule){
