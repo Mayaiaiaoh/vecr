@@ -1,4 +1,4 @@
-<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Vektor Rush 3D • Plymouth City</title>
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no"><title>Vector Rush 3D • Plymouth City</title>
 <link rel="icon" href="favicon.ico" sizes="16x16 32x32 48x48">
 <link rel="icon" href="icons/favicon-32.png" type="image/png" sizes="32x32">
 <link rel="icon" href="icons/favicon.svg" type="image/svg+xml" sizes="any">
@@ -251,7 +251,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 </style>
 <div id="veLoad" role="status" aria-live="polite">
 <canvas width="1000" height="1000" aria-hidden="true" id="coursePlot"></canvas>
-<section><strong>VEKTOR <i>RUSH</i></strong>
+<section><strong>VECTOR <i>RUSH</i></strong>
 <small id="loadCourse">Preparing circuit</small>
 <h2 id="loadName"></h2>
 <span id="loadPilot">Championship series</span>
@@ -260,10 +260,10 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 </section></div>
 
 <canvas id="screen" aria-label="3D race"></canvas><canvas id="overlay"></canvas><div id="shade"></div>
-<div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vektor Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+<div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vector Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
 <defs><path id="letterR" fill-rule="evenodd" d="M0 0H46L56 10V31L45 41H41L58 60H35L20 42H18V60H0ZM18 15V28H37V15Z"/></defs>
 <g transform="translate(28 5) skewX(-10)" fill="white">
-<path d="M0 0H20L30 39L41 0H61L40 60H18Z M64 0H117V15H82V23H112V36H82V45H117V60H64Z M123 0H141V23L161 0H183L158 29L183 60H160L141 36V60H123Z M184 0H239V16H221V60H202V16H184Z"/>
+<path d="M0 0H20L30 39L41 0H61L40 60H18Z M64 0H117V15H82V23H112V36H82V45H117V60H64Z M134 0H178V16H142V44H178V60H134L123 49V11Z M184 0H239V16H221V60H202V16H184Z"/>
 <path fill-rule="evenodd" d="M255 0H291L302 11V49L291 60H255L244 49V11ZM263 16V44H283V16Z"/>
 <use href="#letterR" x="309"/>
 <g transform="translate(0 66)" fill="#e1ff39">
@@ -8863,7 +8863,7 @@ if(typeof ResizeObserver!=="undefined"){
 function h6(){
   const save=readSeason();
   pl("start").textContent=save?"Resume · R"+(save.round+1):"Championship";
-  document.title="Vektor Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$),pl("tip").textContent=d$?"Drag to rotate  \xB7  Tap again to close":"Tap a circuit for a 3D preview",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,paintKey(),Ne,trial?"solo"+trial.best?.model+":"+trial.best?.time:"grid",...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of pl("tracks").children)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",fitMenuNames(),pl("single").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=de[le][0]+" "+de[le][1]+" <b>//</b> "+["Rookie","Pro","Elite"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race")}// Save render data only. Replays never step the simulation or award points.
+  document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$),pl("tip").textContent=d$?"Drag to rotate  \xB7  Tap again to close":"Tap a circuit for a 3D preview",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,paintKey(),Ne,trial?"solo"+trial.best?.model+":"+trial.best?.time:"grid",...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of pl("tracks").children)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",fitMenuNames(),pl("single").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=de[le][0]+" "+de[le][1]+" <b>//</b> "+["Rookie","Pro","Elite"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race")}// Save render data only. Replays never step the simulation or award points.
 function recordFrame(){
   const t=El.done||Fe,last=highlights.at(-1);
   if(last&&(t<=last.t||(!El.done&&t-last.t<.039)))return;
