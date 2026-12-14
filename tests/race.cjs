@@ -198,18 +198,34 @@ function exercise(){
    const prior=ribbon.material.map.version;
    dome.userData.eventFX(1,ribbon.userData.anchor,El,"race");
    assert(ribbon.material.map.version>prior);
-   const sky=previewScene.getObjectByName("Null cyan curtain");
-   assert.equal(!!sky,id===4);
+   const streets=previewScene.getObjectByName("Plymouth façades");
+   assert.equal(!!streets,id===8);
+   if(streets){
+     assert.equal(streets.material.map.image.width,2048);
+     assert.equal(streets.material.map.image.height,1536);
+     const {uv,position,normal}=streets.geometry.attributes;
+     assert(position.array.every(Number.isFinite)&&normal.array.every(Number.isFinite));
+     assert(uv.array.every(v=>v>0&&v<1));
+     const panels=new Set();
+     for(let j=0;j<uv.count;j++)panels.add(Math.floor(uv.getX(j)*4)+4*Math.floor((1-uv.getY(j))*6));
+     assert.equal(panels.size,24);
+   }
+   const bolt=previewScene.getObjectByName("Null lightning");
+   assert.equal(!!bolt,id===4);
    if(id===4){
-     const violet=previewScene.getObjectByName("Null violet curtain");
      const skyline=previewScene.getObjectByName("Null skyline");
      const lights=previewScene.getObjectByName("Null tower lights");
-     const camera=qi[20].pos.clone(),sample=time=>dome.userData.eventFX(time,camera,El,"race");
-     sample(.6);assert(sky.material.opacity>.4&&violet.material.opacity<.04);
-     const peak=lights.material.opacity;
-     sample(3.4);assert(lights.material.opacity<peak*.4);
-     sample(6.2);assert(violet.material.opacity>.4&&sky.material.opacity<.04);
-     assert(sky.position.equals(camera));
+     const view=new te(65,1,.18,4200);
+     const camera=qi[20].pos.clone(),sample=time=>dome.userData.eventFX(time,camera,El,"race",view);
+     const sky=previewScene.background.clone(),ambient=lights.material.opacity;
+     sample(.2);assert(!bolt.visible);
+     sample(.75);assert(bolt.visible&&bolt.children[0].material.opacity>0);
+     assert(bolt.children[0].geometry.attributes.position.count>44*6);
+     assert(bolt.children[0].geometry.attributes.position.array.every(Number.isFinite));
+     const start=bolt.position.clone();camera.x+=18;sample(.93);
+     assert(bolt.position.equals(start)&&start.z<camera.z-2000);
+     assert.equal(lights.material.opacity,ambient);assert(sky.equals(previewScene.background));
+     sample(3.4);assert(!bolt.visible);
      assert(skyline.geometry.attributes.position.array.every(Number.isFinite));
      assert(skyline.position.length()===0);
    }
@@ -332,7 +348,7 @@ function exercise(){
  rival.group.position.x=9;assert(light().r<strong&&light().r>0);
  rival.group.position.x=12;assert.equal(light().r,0);
  rival.group.position.x=3;rival.group.visible=false;assert.equal(light().r,0);
- console.log("Null lighting phases and nearby paint falloff passed");
+ console.log("Null lightning, stable sky, Plymouth façades and nearby paint falloff passed");
 }
 assert.equal(Bt,.78)
 for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
@@ -454,6 +470,25 @@ console.log("Contact and exit tests passed")
    Mm(scene);
  }
  console.log("Shield and hit attachment on all chassis passed");
+}
+{
+  an(true);_l="race";
+  El.done=Fe=100;El.laps=[32,33,34];
+  for(const r of re.slice(1)){
+    r.crossings=3;r.laps=[32,33];r.lastLine=66;
+    r.s=11+3*Gc-r.i*10;r.v=18;
+  }
+  liveFinish();assert.equal(_l,"finishing");assert.equal(podiumIds.join(),"0");
+  assert.equal(pl("winners").innerHTML.match(/Awaiting finish/g).length,2);
+  f2(.016);assert(u6.every(x=>!x));assert(pl("viewBoard").hidden);
+  for(let i=0;i<200&&!re[1].done;i++)ym(.01);
+  assert.equal(podiumIds.join(),"0,1");assert(!re[2].done);f2(.016);
+  pl("advance").onclick();
+  for(let i=0;i<200&&_l!=="end";i++)ym(.01);
+  assert.equal(_l,"end");assert.equal(podiumIds.join(),"0,1,2");
+  assert.equal(Fe,100);assert(!pl("viewBoard").hidden);
+  assert(re.every(r=>r.done));assert.equal(u6[0],15);It();
+  console.log("Live podium, partial field, fast forward and preserved finish time passed");
 }
 wm=3;an(true);
 const lineup=Ha.join();
