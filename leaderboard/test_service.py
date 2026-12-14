@@ -1,0 +1,65 @@
+import io
+import json
+import os
+import tempfile
+import unittest
+from unittest.mock import patch
+
+from service import application
+
+
+class Board(unittest.TestCase):
+    def setUp(self):
+        directory = tempfile.TemporaryDirectory()
+        self.addCleanup(directory.cleanup)
+        env = patch.dict(os.environ, VECR_DB=directory.name + "/board.db", VECR_ORIGINS="https://vecr.lol")
+        env.start()
+        self.addCleanup(env.stop)
+
+    def call(self, method="GET", track=8, pilot=1, ms=41000, name="Pilot", code=200, **overrides):
+        body = json.dumps({"nickname": name, "ms": ms, "model": 8}).encode()
+        request = dict(REQUEST_METHOD=method, PATH_INFO=f"/v1/trials/{track}",
+                       HTTP_ORIGIN="https://vecr.lol", HTTP_AUTHORIZATION=f"Bearer {pilot:064x}",
+                       CONTENT_TYPE="application/json", CONTENT_LENGTH=str(len(body)))
+        request["wsgi.input"] = io.BytesIO(body)
+        request.update(overrides)
+        headers = []
+        result = application(request, lambda status, h: headers.extend([status, dict(h)]))
+        self.assertEqual(int(headers[0][:3]), code)
+        if code == 200:
+            self.assertEqual(headers[1]["Access-Control-Allow-Origin"], "https://vecr.lol")
+        return json.loads(b"".join(result)).get("scores")
+
+    def test_improvements_and_delete(self):
+        self.call("OPTIONS")
+        self.call("POST")
+        self.assertEqual(self.call("POST", ms=42000)[0]["ms"], 41000)
+        self.assertEqual(self.call("POST", ms=40000)[0]["ms"], 40000)
+        self.assertEqual(self.call(track=11), [])
+        self.assertEqual(len(self.call("DELETE", pilot=2)), 1)
+        self.assertEqual(self.call("DELETE"), [])
+
+    def test_top_ten(self):
+        for i in range(14):
+            self.call("POST", pilot=i, ms=39000-i)
+        rows = self.call()
+        self.assertEqual([r["ms"] for r in rows], list(range(38987, 38997)))
+        self.assertEqual(set(rows[0]), {"nickname", "ms", "model"})
+
+    def test_limits(self):
+        self.call("GET", track=12, code=404)
+        self.call("GET", HTTP_ORIGIN="https://example.org", code=403)
+        self.call("POST", HTTP_AUTHORIZATION="", code=401)
+        self.call("POST", ms=50, code=400)
+        self.call("POST", ms=True, code=400)
+        self.call("POST", name="<script>", code=400)
+        self.call("POST", CONTENT_LENGTH="600", code=400)
+        self.assertEqual(self.call(), [])
+        with patch("service.time.time", return_value=1234567890):
+            for i in range(20):
+                self.call("POST", REMOTE_ADDR="second")
+            self.call("POST", REMOTE_ADDR="second", code=429)
+
+
+if __name__ == "__main__":
+    unittest.main()

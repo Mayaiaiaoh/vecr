@@ -3,6 +3,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
+assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
@@ -84,7 +85,7 @@ function exercise(){
  assert.equal(new Set(schedule).size,12);
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
-   Qi=id;an(false);
+   Qi=id;an(false);assert.equal(El.slot,16);
    assert(gridWaiting&&pl("veLoad").classList.contains("ready"));
    const button=pl("tracks").children.find(b=>+b.dataset.n===id);
    assert(/^#[a-f0-9]{6}$/i.test(button.style["--track"]));
@@ -277,7 +278,7 @@ function exercise(){
      _l="menu";
      for(const [w,h] of [[390,844],[844,390],[1440,900]]){
        innerWidth=w;innerHeight=h;Cm();
-       const start=sa(na).s;
+       const start=sa(Pr.length).s;
        const base=qi[Math.floor(start)];
        for(let phase=0;phase<12;phase++){
          Vm=phase*Math.PI/6/.32;d$=false;f2(.016);
@@ -619,7 +620,7 @@ for(const r of re){
 }
 let expectedPoints=0,previousGrid=null;
 for(const id of schedule){
- assert.equal(new Set(re.map(r=>r.slot)).size,16);
+ assert.equal(El.slot,16);assert.equal(new Set(re.map(r=>r.slot)).size,16);
  assert(re.every(r=>r.s>0&&r.s<11));
  if(previousGrid)assert.equal(re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i).join(),previousGrid);
  assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
@@ -657,7 +658,7 @@ for(const id of schedule){
   assert(Number.isFinite(El.x+El.v+El.dx+El.s))
  }
  assert.equal(_l,"end");assert.equal(El.laps.length,3);
- previousGrid=finishOrder().map(r=>r.i).join();
+ previousGrid=finishOrder().map(r=>r.i).filter(Boolean).concat(0).join();
  const quickest=finishOrder().sort((a,b)=>Math.min(...a.laps)-Math.min(...b.laps))[0];
  expectedPoints+=101+Number(finishOrder().indexOf(quickest)<10);
  assert.equal(u6.reduce((a,b)=>a+b),expectedPoints);
@@ -704,7 +705,7 @@ console.log("Championship points, podium, team continuity, standings and restart
 }
 {
   const w=innerWidth,h=innerHeight;
-  innerWidth=1366;innerHeight=768;an(true);_l="race";Fe=41;
+  innerWidth=1440;innerHeight=900;an(true);_l="race";Fe=41;
   for(const r of re){
     r.crossings=2;r.lines=[1+r.i*.05,35+r.i*.25];r.lastLine=r.lines[1];r.laps=[r.i===5?28:34+r.i];
     r.s=Gc+56-r.i;
@@ -717,13 +718,64 @@ console.log("Championship points, podium, team continuity, standings and restart
   innerWidth=390;innerHeight=844;Fe+=.2;timingTower();
   assert.equal(bar.innerHTML.match(/--team:/g).length,5);
   assert(bar.innerHTML.includes("YOU"));
+
+  innerWidth=844;innerHeight=390;Cm();Fe+=.2;timingTower();
+  for(let i=0;i<25;i++)m2();
+  assert(tower.offset>140);
   Fe+=6;timingTower();assert(!bar.classList.contains("show"));
+  for(let i=0;i<25;i++)m2();
+  assert(tower.offset<1);
   for(const r of re){r.done=100+r.i;r.laps=[36,37,r.i===12?31:35]}
   Fe=El.done;I2();
   assert.equal(u6.reduce((x,y)=>x+y),101);assert.equal(u6[12],0);
   assert.equal(teamTable(finishOrder())[0].total,43);
-  innerWidth=w;innerHeight=h;It();
+  innerWidth=w;innerHeight=h;Cm();It();
   console.log("Timing tower, compact view, team totals and fastest lap eligibility passed");
 }
 
+{
+ const storage=localStorage,prefs=new Map();
+ localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
+ an(true);const original=Ha.join(),appearance=paintKey();
+ for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
+ Fe=El.done;I2();const scores=u6.join();It();
+ memorySeason=undefined;randomEntry();
+ const save=readSeason();assert.equal(save.round,1);assert.equal(save.points.join(),scores);
+ championshipMenu();pl("panel").children.findLast(b=>b.textContent==="Resume championship").onclick();
+ assert.equal(dt,1);assert.equal(Qi,schedule[1]);assert.equal(Ha.join(),original);
+ assert.equal(paintKey(),appearance);assert.equal(El.slot,16);assert.equal(u6.join(),scores);
+ It();an(false);It();assert.equal(readSeason().round,1);
+ const backup=prefs.get(seasonKey);
+ an(true);_l="race";El.done=Fe=100;El.laps=[32,33,34];
+ for(const r of re.slice(1)){r.crossings=3;r.laps=[32,33];r.lastLine=66;r.s=11+3*Gc-r.i*10;r.v=18}
+ liveFinish();pl("returnMenu").onclick();
+ for(let i=0;i<300&&_l==="finishing";i++)ym(.01);
+ assert.equal(_l,"menu");assert.equal(readSeason().round,1);
+ prefs.set(seasonKey,"{");memorySeason=undefined;assert.equal(readSeason(),null);
+ prefs.set(seasonKey,backup);restoreSeason(readSeason());dt=11;
+ for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
+ Fe=El.done;I2();It();assert(!prefs.has(seasonKey));
+ console.log("Championship reload, restoration, corrupt data and completion passed");
+ const entries=new Set(),colours=new Set();
+ for(let n=0;n<50;n++){randomEntry();entries.add(le);colours.add(Uc);assert(de[le]&&garagePaint[Uc])}
+ assert(entries.size>5&&colours.size>5);
+ const items=Ne;Ym=true;
+ for(const id of schedule){
+   Qi=id;beginTrial();assert.equal(re.length,1);assert(!Ne);assert.equal(El.slot,1);
+   beginCountdown();for(let j=0;j<301;j++)ym(.01);
+   for(let i=0;i<20000&&_l==="race";i++){
+     const road=qi[Pe(Math.floor(El.s))],desired=road.turn*.39,steer=road.turn*1.46*(El.v/24)**2+(desired-El.x)*5-El.dx*.35;
+     N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
+     ym(.012);if(i%360===0){f2(.016);d2()}
+   }
+   assert.equal(_l,"trialResult");assert.equal(El.laps.length,1);
+   leaderboard(true);assert(pl("panel").innerHTML.includes("Personal bests on this device"));
+   pl("panel").children.findLast(b=>b.textContent==="Back").onclick();assert(pl("panel").innerHTML.includes("Personal best"));
+   trialCache.clear();beginTrial();assert(trial.best);assert.equal(trial.best.frames.at(-1)[1],(11+Gc)*1000);
+   const ghost=ghostPose(trial.best.frames,2000);assert(ghost.s>9&&Number.isFinite(ghost.x));
+   beginCountdown();_l="race";Fe=2;f2(.016);It();assert.equal(re.length,16);assert.equal(Ne,items);
+ }
+ console.log("Random launches, solo trials and ghost reload on all 12 circuits passed");
+ localStorage=storage;
+}
 }
