@@ -404,6 +404,33 @@ function exercise(){
  console.log("B acceleration, release, reserve, free boost, recharge, brake and pause passed");
 }
 {
+ const auto=turboAuto;turboAuto=false;
+ for(const id of [8,2,9,10,13]){
+   Qi=id;an(false);_l="race";gridWaiting=false;
+   const apex=qi.reduce((a,b)=>a.limit<b.limit?a:b);
+   const j=qi.indexOf(apex),key=apex.turn>0?"ArrowRight":"ArrowLeft";
+   const boost={code:"KeyB",target:{tagName:"BODY"}};
+   El.s=j;El.x=0;El.energy=92;El.v=apex.limit;
+   N6[key]=true;onkeydown(boost);
+   ym(.01);
+   assert(El.burst&&El.v>apex.limit,"Boost cut out at the apex on "+Je[id][0]);
+   assert(El.v<=roadLimit(qi,j,true)+1e-6);
+   const cap=roadLimit(qi,j,true);
+   El.v=cap+1;
+   const before=El.energy;
+   energyBoost(El,.01,true,cap);assert(El.burst&&El.energy===before);
+   El.v=cap;El.s=j;
+   for(let k=0;k<16;k++){
+     ym(.01);assert(thrustBoost()>0,"Lost boost while steering");
+     if(qi.spa)assert(El.v*qi.step*3.6<=580.0001);
+   }
+   N6[key]=false;onkeyup(boost);ym(.01);assert(!El.burst);
+   It();
+ }
+ turboAuto=auto;
+ console.log("Held boost through tight bends, corner limits and release passed");
+}
+{
  const testShip={group:new oe},rival={group:new oe,livery:new ol(0xff0000)};
  const light=()=>nearbyPaint(new ol(),testShip,[testShip,rival]);
  rival.group.position.x=4;const strong=light().r;
