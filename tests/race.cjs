@@ -49,6 +49,27 @@ function exercise(){
    assert(pl("plotMarks").innerHTML.match(/<circle/g).length===3);
    assert.equal(pl("hoeRoute").d.split(" ").length,qi.length);
    assert(!/undefined|Infinity|NaN/.test(pl("hoeRoute").d));
+   const sites=qi.pickupSites;
+   assert(sites.length>=7);
+   sites.forEach((j,k)=>{
+     const next=sites[k+1]??(sites[0]+qi.length);
+     assert(next-j>=108);
+     assert.equal(qi[j].pickup.index,k);assert.equal(qi[j+1].pickup.index,k);
+     assert(!qi[j].lane&&qi[j].pad===null&&!qi[j].air);
+     assert(!qi[j+2].pickup);
+     if(k)assert.notEqual(qi[sites[k-1]].pickup.lane,qi[j].pickup.lane);
+   });
+   const previewScene=new it,dome=or(previewScene,id,qi,true);
+   const runway=previewScene.getObjectByName("Boost runway lights");
+   assert.equal(runway.geometry.attributes.position.count,12*qi.filter(t=>t.pad!==null).length);
+   const ribbon=previewScene.getObjectByName("Sponsor ribbon");assert(ribbon);
+   dome.userData.trackFX(.14);
+   const startOffset=runway.material.map.offset.y;
+   dome.userData.trackFX(.26);assert.notEqual(runway.material.map.offset.y,startOffset);
+   const prior=ribbon.material.map.version;
+   dome.userData.eventFX(1,ribbon.userData.anchor,El,"race");
+   assert(ribbon.material.map.version>prior);
+   Mm(previewScene);
    for(const mode of [1,2,3,4,1]){
      wm=mode;Cm();
      for(const camera of [0,1,2,3,4,5]){
@@ -61,6 +82,50 @@ function exercise(){
  console.log("All maps, six camera positions, four quality levels and pause passed")
 }
 
+ assert(fa(100)>fa(75)&&fa(75)>fa(0)&&powerFactor(100)>powerFactor(0));
+ for(const id of schedule){
+   Qi=id;an(false);_l="race";
+   for(let k=0;k<3000&&!El.wallSide;k++)ym(.012);
+   assert(El.wallSide,"Unsteered craft must meet a barrier on "+Je[id][0]);
+   for(let k=0;k<100;k++)ym(.012);
+   assert.equal(El.v,0);
+   const stopped=El.s,energy=El.energy;
+   for(let k=0;k<150;k++)ym(.012);
+   assert.equal(El.s,stopped);assert.equal(El.energy,energy);
+   const key=El.wallSide>0?"ArrowLeft":"ArrowRight";
+   N6[key]=true;
+   for(let k=0;k<35;k++)ym(.012);
+   assert(!El.wallSide&&El.s>stopped&&Math.abs(El.x)<Cc);
+   It();
+ }
+ console.log("No-steering stop, energy and recovery passed on all tracks");
+ {
+   Qi=8;an(false);_l="race";wm=3;
+   const [a,b]=qi.pickupSites;
+   El.s=a;El.x=.86;H2(.01);assert.equal(El.item,-1);
+   El.x=qi[a].pickup.lane;H2(.01);assert(El.item>=0);assert.equal(El.pulseKind,"pickup");
+   xm(0);f2(.016);
+   const model=new oe,animate=padArcs(model),effect=model.getObjectByName("Pad arcs");
+   animate(El,padIntensity(El));assert(effect.visible);
+   assert(effect.geometry.attributes.position.array.every(Number.isFinite));
+   animate(El,0);assert(!effect.visible);
+   exchangeItem(El);assert.equal(El.item,-1);
+   El.s=b;El.x=qi[b].pickup.lane;Fe=2.99;H2(.01);
+   assert.equal(El.item,-1);c2();assert(pl("kit").innerHTML.includes("Ready in"));
+   Fe=3;H2(.01);assert(El.item>=0);El.item=-1;
+   const bot=re[1];bot.item=-1;bot.s=a;bot.x=qi[a].pickup.lane;
+   H2(.01);assert(bot.item>=0);bot.item=-1;bot.s=b;bot.x=qi[b].pickup.lane;
+   Fe=5.99;H2(.01);assert.equal(bot.item,-1);Fe=6;H2(.01);assert(bot.item>=0);
+   El.s=b+1;Fe=7;H2(.01);assert.equal(El.item,-1);
+   for(const kind of ["boost","combo","charge"]){
+     Wm();_l="race";
+     const j=qi.findIndex(t=>kind==="charge"?t.lane:t.pad!==null&&t.chargedPad===(kind==="combo"));
+     El.s=j;El.x=kind==="charge"?qi[j].lane.x:qi[j].pad;El.v=19;
+     ym(.01);assert.equal(El.pulseKind,kind);assert(padIntensity(El)>.9);f2(.016);
+     Fe+=1;assert.equal(padIntensity(El),kind==="charge"?.65:0);
+   }
+   It();console.log("Pad animation, interaction, lane targeting and three-second cooldown passed");
+ }
 assert.equal(Bt,.78)
 for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
  const car={energy:40,v:22,x:(mode==="outside"?-.35:.35)*side,dx:0,slide:0,cut:0,apex:0,blockExit:0};
@@ -71,8 +136,8 @@ for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
  assert.equal(car.energy,mode==="clean"?43:mode==="carve"?46:mode==="wall"?39:40);
 }
 for(const speed of [.01,2]){
- const a={x:0,dx:speed,v:20},b={x:.12,dx:0,v:20,contactUntil:0};
- sideContact(a,b,1);assert(Math.abs(b.x-a.x-n2)<.00001);assert(speed<1?a.v>19.94:a.v<19.8)
+ const a={x:0,dx:speed,v:20,energy:60},b={energy:60,x:.12,dx:0,v:20,contactUntil:0};
+ sideContact(a,b,1);assert(a.energy<60&&b.energy===a.energy);assert(Math.abs(b.x-a.x-n2)<.00001);assert(speed<1?a.v>19.94:a.v<19.8)
 }
 console.log("Contact and exit tests passed")
 // Isolate the traffic around a pickup from the rest of the field.
