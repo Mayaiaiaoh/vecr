@@ -324,7 +324,10 @@ function exercise(){
    animate(El,padIntensity(El));assert(effect.visible);
    assert(effect.geometry.attributes.position.array.every(Number.isFinite));
    animate(El,0);assert(!effect.visible);
-   exchangeItem(El);assert.equal(El.item,-1);
+   const battery=El.energy;
+   onkeydown({code:"KeyG",target:{tagName:"BODY"}});onkeyup({code:"KeyG"});
+   assert.equal(El.item,-1);assert.equal(El.energy,battery);
+   assert.equal(El.converted,0);assert.equal(El.uses,0);
    El.s=b;El.x=qi[b].pickup.lane;Fe=2.99;H2(.01);
    assert.equal(El.item,-1);c2();assert(pl("kit").innerHTML.includes("Ready in"));
    Fe=3;H2(.01);assert.equal(El.item,rivalOffer(Qi,1,3));El.item=-1;
@@ -406,6 +409,11 @@ console.log("Contact and exit tests passed")
   next=reset(7);next.shield=2;zm(El);assert.equal(El.item,7);
   pl("kit").onclick();assert.equal(El.energy,65);assert.equal(El.item,-1);
   reset(6);El.energy=100;exchangeItem(El);assert.equal(El.item,6);
+  const discard={code:"KeyG",target:{tagName:"BODY"}};
+  onkeydown({...discard,repeat:true});assert.equal(El.item,6);
+  _l="pause";onkeydown(discard);assert.equal(El.item,6);
+  _l="race";onkeydown(discard);onkeyup(discard);assert.equal(El.item,-1);assert.equal(El.energy,100);
+  El.item=6;
   Ne=false;zm(El);exchangeItem(El);c2();assert(pl("kit").hidden);assert.equal(El.item,6);
   Ne=true;
   next=reset(10);next.s=14;zm(El);assert.equal(El.item,10);
@@ -508,23 +516,40 @@ console.log("Contact and exit tests passed")
   assert(re.every(r=>r.done));assert.equal(u6[0],15);It();
   console.log("Live podium, partial field, fast forward and preserved finish time passed");
 }
+{
+ assert.equal(circuitWeather(8,0).wet,0);
+ assert(circuitWeather(8,50).wet>circuitWeather(8,100).wet);
+ assert(circuitWeather(9,125).rain===1&&circuitWeather(11,65).wet===1);
+ const testCar={model:12};surfaceWet=1;
+ const grip=traction(testCar);assert(grip<1);
+ recordImpact(testCar,-1,.3);assert(traction(testCar)<grip);
+ assert.equal(new Set(pilotStyle.slice(1).map(p=>p.name)).size,7);
+}
 wm=3;an(true);
 const lineup=Ha.join();
 for(const id of schedule){
  assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
  assert(pl("ceremony").hidden&&gridWaiting&&pl("veLoad").classList.contains("ready"));
  const gridS=El.s;
+ xm(dt%6);cinematics=true;
  f2(.016);for(let i=0;i<360;i++)ym(.01);
  assert.equal(_e,3);assert.equal(El.s,gridS);
+ const gridEye=window.lastCamera.position.clone();
  if(dt%2)pl("gridStart").onclick();
  else onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
+ f2(.016);
+ const driverEye=window.lastCamera.position.clone();
+ assert(driverEye.distanceTo(gridEye)>1);
+ beginCountdown();
  for(const digit of [3,2,1]){
+   f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
    assert.equal(pl("countDigit").textContent,String(digit));
    assert(!pl("countDigit").hidden);
    assert.equal(El.s,gridS);assert.equal(Fe,0);
    for(let j=0;j<100;j++)ym(.01);
    d2();
  }
+ f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
  ym(.001);assert.equal(_l,"race");onkeyup({code:"Space"});
  let calls=0,last=0,hits=0;
  for(let i=0;i<40000&&_l!=="end";i++){
@@ -545,6 +570,16 @@ for(const id of schedule){
  for(const width of [390,920]){
    innerWidth=width;innerHeight=width===390?844:400;Cm();f2(.016)
  }
+ assert(!pl("watchReplay").hidden&&highlights.length<=240);
+ const scores=u6.join(),results=re.map(r=>r.done).join();
+ pl("watchReplay").onclick();assert.equal(_l,"replay");f2(.016);
+ pl("replayToggle").onclick();const stamp=reel.t;ym(.012);f2(.08);assert.equal(reel.t,stamp);
+ pl("replayToggle").onclick();reel.t=reel.end-4;f2(.02);
+ pl("finishPhoto").onclick();f2(.016);assert.equal(reel.t,El.done);
+ assert(pl("replayTime").textContent.includes(clockText(El.done)));
+ pl("replayToggle").onclick();f2(.016);assert(reel.t<reel.end);
+ pl("leaveReplay").onclick();f2(.016);assert.equal(_l,"end");
+ assert.equal(u6.join(),scores);assert.equal(re.map(r=>r.done).join(),results);
  pl("viewBoard").onclick();assert(pl("panel").innerHTML.includes("Series standings"));
  pl("panel").children.findLast(b=>b.textContent==="Race results").onclick();
  assert(pl("panel").innerHTML.includes("Field fastest"));
