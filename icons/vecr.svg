@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 326 100" width="1304" height="400" role="img" aria-label="VECR">
+<rect width="326" height="100" rx="10" fill="#070d21"/>
+<g transform="translate(0 0) scale(1)">
+<path fill="#f7fbff" fill-rule="evenodd" d="M10,23 33,23 39,52 25,71Z"/>
+<path fill="#e1ff39" fill-rule="evenodd" d="M63,23 94,23 49,80 28,80 26,75Z"/>
+<path fill="#51eaff" fill-rule="evenodd" d="M43,23 57,23 46,39Z"/>
+<path fill="#f7fbff" fill-rule="evenodd" d="M97,23 152,23 148,36 113,36 111,44 142,44 139,56 108,56 106,66 142,66 139,80 84,80Z"/>
+<path fill="#f7fbff" fill-rule="evenodd" d="M166,23 212,23 209,37 175,37 171,40 166,63 169,66 202,66 199,80 154,80 146,70 155,32Z"/>
+<path fill="#f7fbff" fill-rule="evenodd" d="M219,23 264,23 273,33 268,54 255,60 263,80 243,80 237,62 229,62 225,80 206,80Z M235,36 232,49 251,49 254,36Z"/>
+<path fill="#e1ff39" fill-rule="evenodd" d="M281,23 293,23 280,80 268,80Z"/>
+<path fill="#e1ff39" fill-rule="evenodd" d="M299,23 306,23 293,80 286,80Z"/>
+<path fill="#51eaff" fill-rule="evenodd" d="M312,23 316,23 303,80 299,80Z"/>
+</g>
+</svg>
