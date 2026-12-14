@@ -134,6 +134,13 @@ function exercise(){
      if(k)assert.notEqual(qi[sites[k-1]].pickup.lane,qi[j].pickup.lane);
    });
    const previewScene=new it,dome=or(previewScene,id,qi,true);
+   previewScene.traverse(obj=>{
+     const materials=Array.isArray(obj.material)?obj.material:[obj.material];
+     for(const material of materials){
+       if(material?.map!=null)assert(material.map.isTexture&&material.map.matrix?.elements.length===9,
+         "Invalid texture on "+Je[id][0]+" / "+obj.name);
+     }
+   });
    if(id===1){
      assert(qi.polar&&qi.length===1920);
      assert(qi.step*qi.length>17500&&qi.step*qi.length<18500);
@@ -165,7 +172,11 @@ function exercise(){
      const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
      assert(previewScene.getObjectByName(landmark[id]??Je[id][1]));
      assert.equal(qi.some(t=>t.tunnel),id===10);
-     if(id===15)assert(previewScene.getObjectByName("Mount Fuji"));
+     if(id===15){
+       const mountain=previewScene.getObjectByName("Mount Fuji");
+       assert(mountain.material.vertexColors&&!mountain.material.fog);
+       assert.equal(mountain.material.map,null);
+     }
      if(id===12||id===13)assert(previewScene.userData.wheel);
      if(id===13){
        const lower=qi[586].pos,upper=qi[1175].pos;

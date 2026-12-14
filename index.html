@@ -6304,7 +6304,9 @@ if(l===15){
     const colour=new ol([0x536289,0x65749c,0x8d9cbd,0xf3f8ff][k]).multiplyScalar(.83+.16*Math.cos(j*.33)+.08*Math.sin(j*7));
     peak.quad(vertex(j,k),vertex(j+1,k),vertex(j+1,k+1),vertex(j,k+1),colour);
   }
-  peak.mesh(m,new ji({vertexColors:true,side:pi,fog:false})).name="Mount Fuji";
+  const mountain=peak.mesh(m);
+  mountain.name="Mount Fuji";
+  mountain.material.fog=false;
 }
 if(i.gp)grandScenery($,i,l);else if(l===9)ardennes($,i);else glassRuns($,i,L,l);
 if(i.polar)polarMassif($,i);
