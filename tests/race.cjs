@@ -69,6 +69,21 @@ function exercise(){
    const prior=ribbon.material.map.version;
    dome.userData.eventFX(1,ribbon.userData.anchor,El,"race");
    assert(ribbon.material.map.version>prior);
+   const sky=previewScene.getObjectByName("Null cyan curtain");
+   assert.equal(!!sky,id===4);
+   if(id===4){
+     const violet=previewScene.getObjectByName("Null violet curtain");
+     const skyline=previewScene.getObjectByName("Null skyline");
+     const lights=previewScene.getObjectByName("Null tower lights");
+     const camera=qi[20].pos.clone(),sample=time=>dome.userData.eventFX(time,camera,El,"race");
+     sample(.6);assert(sky.material.opacity>.4&&violet.material.opacity<.04);
+     const peak=lights.material.opacity;
+     sample(3.4);assert(lights.material.opacity<peak*.4);
+     sample(6.2);assert(violet.material.opacity>.4&&sky.material.opacity<.04);
+     assert(sky.position.equals(camera));
+     assert(skyline.geometry.attributes.position.array.every(Number.isFinite));
+     assert(skyline.position.length()===0);
+   }
    Mm(previewScene);
    for(const mode of [1,2,3,4,1]){
      wm=mode;Cm();
@@ -126,6 +141,15 @@ function exercise(){
    }
    It();console.log("Pad animation, interaction, lane targeting and three-second cooldown passed");
  }
+{
+ const testShip={group:new oe},rival={group:new oe,livery:new ol(0xff0000)};
+ const light=()=>nearbyPaint(new ol(),testShip,[testShip,rival]);
+ rival.group.position.x=4;const strong=light().r;
+ rival.group.position.x=9;assert(light().r<strong&&light().r>0);
+ rival.group.position.x=12;assert.equal(light().r,0);
+ rival.group.position.x=3;rival.group.visible=false;assert.equal(light().r,0);
+ console.log("Null lighting phases and nearby paint falloff passed");
+}
 assert.equal(Bt,.78)
 for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
  const car={energy:40,v:22,x:(mode==="outside"?-.35:.35)*side,dx:0,slide:0,cut:0,apex:0,blockExit:0};
