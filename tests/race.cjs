@@ -30,6 +30,19 @@ vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})(
 
 function exercise(){
 {
+ assert.equal(Oc[en],"Far");assert.equal(cameraCycle[en],3);
+ const storage=localStorage;
+ const prefs=new Map();
+ localStorage={getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)};
+ for(let n=0;n<Oc.length;n++){
+   wr();assert.equal(preferredView(),en);
+   assert.equal(prefs.get("vecr.camera"),Oc[en]);
+ }
+ prefs.set("vecr.camera","unknown");assert.equal(Oc[preferredView()],"Far");
+ localStorage={getItem(){throw Error()},setItem(){throw Error()}};
+ xm(0);assert.equal(Oc[preferredView()],"Far");
+ localStorage=storage;
+ console.log("Far camera, saved views and unavailable storage passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
