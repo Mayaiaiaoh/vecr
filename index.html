@@ -5125,7 +5125,63 @@ function circuitDetail(scene,track,point,id){
   const studs=lights.mesh(scene);if(studs)studs.name="Edge reflectors";
   return ()=>{if(line)line.visible=wm>1};
 }
+// Compressed Sound, shared by the Plymouth preview and race.
+function drakesIsland(scene,centre){
+  const root=new oe;root.name="Drake’s Island";scene.add(root);
+  root.position.set(-665,-3,2200);
+  if(centre){root.position.sub(centre);root.position.y*=2.55;root.scale.y=2.55}
+  root.rotation.y=.28;
+  const land=ce(),surf=ce(),stone=ce(),trees=ce();
+  let seed=143;
+  const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
+  const coast=[];
+  for(let j=0;j<88;j++){
+    const t=j*Math.PI/44,r=1+.085*Math.cos(5*t)+.054*Math.sin(9*t)+.06*rand();
+    coast.push(new hi(148*r*Math.cos(t),0,69*r*Math.sin(t)+10*Math.sin(2*t)));
+  }
+  const ring=(j,r,h)=>coast[j%88].clone().multiplyScalar(r).setY(h);
+  for(let j=0;j<88;j++){
+    const edge=(mesh,r,h,R,H,col)=>mesh.quad(ring(j,r,h),ring(j+1,r,h),ring(j+1,R,H),ring(j,R,H),col);
+    edge(land,1.09,-6,1,2,0x5a5b52);
+    edge(land,1,2,.89,11,[0x7d7365,0x55545a,0x938673,0x675f59][j%4]);
+    edge(land,.89,11,.67,18,j%2?0x526236:0x697043);
+    edge(land,.67,18,0,21,0x657636);
+    edge(surf,1.03,.34,1.045+.04*rand(),.34,0xebfcf7);
+  }
+  function block(x,y,z,w,h,d,col){
+    const v=(a,b,c)=>new hi(x+a*w/2,y+b*h,z+c*d/2);
+    for(const side of [-1,1]){
+      stone.quad(v(-1,0,side),v(1,0,side),v(1,1,side),v(-1,1,side),col);
+      stone.quad(v(side,0,-1),v(side,0,1),v(side,1,1),v(side,1,-1),new ol(col).multiplyScalar(.68));
+    }
+    stone.quad(v(-1,1,-1),v(1,1,-1),v(1,1,1),v(-1,1,1),0x5d6056);
+  }
+  // Pale waterfront buildings, deep window reveals and the landing stage.
+  for(const [x,y,z,w] of [[26,9,-49,63],[74,8,-38,26],[-49,15,-28,39]]){
+    block(x,y,z,w,14,14,0xc6b49a);
+    block(x,y+14,z,w+1,1.5,15,0x777064);
+    for(let k=3;k<w-1;k+=5)for(const h of [2,8])block(x-w/2+k,y+h,z-7.1,2.4,3.7,.4,0x283238);
+  }
+  block(54,2,-84,6,1.5,64,0x938577);block(54,2,-115,21,1.5,6,0xb1a490);
+  for(let z=-60;z>-119;z-=9)for(const x of [52,56])block(x,-2,z,.8,5,.8,0x393531);
+  for(let j=0;j<140;j++){
+    const a=rand()*Math.PI*2,r=Math.sqrt(rand()),x=111*r*Math.cos(a),z=43*r*Math.sin(a);
+    const h=17+rand()*12+6*(1-r);
+    if(z<-18&&x>0)continue;
+    const shade=new ol([0x344d31,0x425f34,0x667b3b,0x213f34][j%4]);
+    for(let k=0;k<6;k++){
+      const p=u=>new hi(x+8*Math.cos(u*Math.PI/3),14,z+8*Math.sin(u*Math.PI/3));
+      const top=new hi(x,h,z);
+      trees.quad(p(k),p(k+1),top,top,shade.clone().multiplyScalar(.77+.28*rand()));
+    }
+  }
+  land.mesh(root);stone.mesh(root);trees.mesh(root);
+  const foam=surf.mesh(root);
+  Object.assign(foam.material,{transparent:true,opacity:.6,depthWrite:false,forceSinglePass:true});
+  return time=>{foam.material.opacity=.57+.21*Math.sin(time*1.7);foam.scale.setScalar(1+.009*Math.sin(time*1.1))};
+}
 function plymouthSound(scene){
+  const tide=drakesIsland(scene);
   const ferry=new oe;scene.add(ferry);ferry.name="Plymouth Sound ferry";
   const paint=si(0xf8f4e6),navy=si(0x183148),coral=si(0xd75432);
   const box=(m,x,y,z,w,h,d)=>zl(ferry,new ti(w,h,d),m,x,y,z);
@@ -5162,6 +5218,7 @@ function plymouthSound(scene){
     flock.push({bird,wings});
   }
   return (time,camera)=>{
+    tide(time);
     const phase=time*.018;
     ferry.position.set(610*Math.sin(phase),-3+.14*Math.sin(time*1.42),1800+147*Math.cos(phase));
     ferry.rotation.y=Math.atan2(147*Math.sin(phase),610*Math.cos(phase));
@@ -5460,7 +5517,7 @@ function glassRuns(scene,track,point,id) {
     stripes.renderOrder=-1;
   }
 }
-function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(256,512,(n,m,r)=>{n.fillStyle="#003838",n.fillRect(0,0,m,r);for(let s=0;s<32;s++)n.fillStyle="#0a5650",n.fillRect(0,s*16,m,2);n.fillStyle="#4eff88";for(let s of[0,240])n.fillRect(s,0,16,r);for(let s of[0,1]){let d=s*256;n.beginPath();for(let[f,B]of[[142,20],[55,145],[119,145],[99,237],[205,100],[141,100],[165,20]])n.lineTo(f,d+B);n.fill()}}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0||B===21){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){let Z=-835-t.x,D=-1250-t.z,F=(146-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N){let L=D<=F,J=L?0:Math.min(D*.54,370+D*.055),R=L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),4200,5e3*Math.cos(v)),e.lookAt(0,0,0),e.updateProjectionMatrix(),I.forEach((p,k)=>{let Y=(previewCount+11+u*66-k*3)%previewCount,A=Math.floor(Y);p.position.copy(H[A]).lerp(H[(A+1)%previewCount],Y-A),p.position.y+=26}),Z.render(i,e)}}}function pr($,l,i){let e=[];for(let H of i){let c=new Si(new Me(1,16,9),new ji({color:4063231,transparent:!0,opacity:.27,wireframe:!0,depthWrite:!1}));c.scale.set(4.1,2.35,5.8),c.visible=!1,H.body.add(c),H.bubble=c}let t=[16733111,16769077,16730419,0,0,16767577];function a(H){let c=new oe;$.add(c);let n=new ji({color:t[H],transparent:!0,opacity:.92,depthWrite:!1}),m=new Si(H===0?new Gt(.79,1):H===1?new ti(De*1.96,.62,1.25):H===2?new Ta(1.42):new Gt(1,1),n),r=new Si(new H$(1.24,.12,6,24),new ji({color:16777215,transparent:!0,opacity:.83}));H===1&&r.scale.set(De*.77,1,1),H===2&&(r.rotation.x=Math.PI/2,r.scale.setScalar(1.6)),H===5&&(n.wireframe=!0),c.add(m,r);let s={group:c,core:m,halo:r,type:H};return e.push(s),s}return function(c,n,m,r){for(let s of e)s.group.visible=!1;for(let s of n){let d=i[s.i].bubble;d.visible=!r&&(s.shield>0||s.flash>0),d.material.color.setHex(s.flash>0?16730661:4063231),d.rotation.y=.12*Math.sin(m*3)}if(!r)for(let s of c){let d=(s.s%l.length+l.length)%l.length,f=Math.floor(d),B=l[f],j=l[(f+1)%l.length],I=d-f;if(B.pos.distanceTo(i[0].group.position)>530)continue;let{group:Z,core:D,halo:F}=e.find(N=>N.type===s.type&&!N.group.visible)||a(s.type);Z.visible=!0,Z.position.copy(B.pos).lerp(j.pos,I),Z.quaternion.copy(B.q).slerp(j.q,I),Z.translateX(s.type===1?0:s.x*De*widthAt(B,j,I));if(s.type===1)Z.scale.x=widthAt(B,j,I);let u=B.air+(B.air>.9&&!j.air?1-B.air:j.air-B.air)*I;Z.translateY(1.6+88*u*(1-u)),s.type!==1&&D.rotation.set(m*4,m*6,0),s.type===5&&(Z.scale.setScalar(1+(.38-s.life)*14),D.material.opacity=s.life*1.8,F.material.opacity=s.life*2)}}}var bc=X,{sin:B$,cos:Wj,PI:Yu,min:km,max:Tc,floor:gm}=Math;// Each pair of boost wakes shares one dynamic mesh with the rest of the grid.
+function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(256,512,(n,m,r)=>{n.fillStyle="#003838",n.fillRect(0,0,m,r);for(let s=0;s<32;s++)n.fillStyle="#0a5650",n.fillRect(0,s*16,m,2);n.fillStyle="#4eff88";for(let s of[0,240])n.fillRect(s,0,16,r);for(let s of[0,1]){let d=s*256;n.beginPath();for(let[f,B]of[[142,20],[55,145],[119,145],[99,237],[205,100],[141,100],[165,20]])n.lineTo(f,d+B);n.fill()}}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0||B===21){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){drakesIsland(i,t);let Z=-835-t.x,D=-1250-t.z,F=(146-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}if($.town)n=Math.max(n,Math.hypot(-665-t.x,2200-t.z)+195);let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N){let L=D<=F,J=L?0:Math.min(D*.54,370+D*.055),R=L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),4200,5e3*Math.cos(v)),e.lookAt(0,0,0),e.updateProjectionMatrix(),I.forEach((p,k)=>{let Y=(previewCount+11+u*66-k*3)%previewCount,A=Math.floor(Y);p.position.copy(H[A]).lerp(H[(A+1)%previewCount],Y-A),p.position.y+=26}),Z.render(i,e)}}}function pr($,l,i){let e=[];for(let H of i){let c=new Si(new Me(1,16,9),new ji({color:4063231,transparent:!0,opacity:.27,wireframe:!0,depthWrite:!1}));c.scale.set(4.1,2.35,5.8),c.visible=!1,H.body.add(c),H.bubble=c}let t=[16733111,16769077,16730419,0,0,16767577];function a(H){let c=new oe;$.add(c);let n=new ji({color:t[H],transparent:!0,opacity:.92,depthWrite:!1}),m=new Si(H===0?new Gt(.79,1):H===1?new ti(De*1.96,.62,1.25):H===2?new Ta(1.42):new Gt(1,1),n),r=new Si(new H$(1.24,.12,6,24),new ji({color:16777215,transparent:!0,opacity:.83}));H===1&&r.scale.set(De*.77,1,1),H===2&&(r.rotation.x=Math.PI/2,r.scale.setScalar(1.6)),H===5&&(n.wireframe=!0),c.add(m,r);let s={group:c,core:m,halo:r,type:H};return e.push(s),s}return function(c,n,m,r){for(let s of e)s.group.visible=!1;for(let s of n){let d=i[s.i].bubble;d.visible=!r&&(s.shield>0||s.flash>0),d.material.color.setHex(s.flash>0?16730661:4063231),d.rotation.y=.12*Math.sin(m*3)}if(!r)for(let s of c){let d=(s.s%l.length+l.length)%l.length,f=Math.floor(d),B=l[f],j=l[(f+1)%l.length],I=d-f;if(B.pos.distanceTo(i[0].group.position)>530)continue;let{group:Z,core:D,halo:F}=e.find(N=>N.type===s.type&&!N.group.visible)||a(s.type);Z.visible=!0,Z.position.copy(B.pos).lerp(j.pos,I),Z.quaternion.copy(B.q).slerp(j.q,I),Z.translateX(s.type===1?0:s.x*De*widthAt(B,j,I));if(s.type===1)Z.scale.x=widthAt(B,j,I);let u=B.air+(B.air>.9&&!j.air?1-B.air:j.air-B.air)*I;Z.translateY(1.6+88*u*(1-u)),s.type!==1&&D.rotation.set(m*4,m*6,0),s.type===5&&(Z.scale.setScalar(1+(.38-s.life)*14),D.material.opacity=s.life*1.8,F.material.opacity=s.life*2)}}}var bc=X,{sin:B$,cos:Wj,PI:Yu,min:km,max:Tc,floor:gm}=Math;// Each pair of boost wakes shares one dynamic mesh with the rest of the grid.
 function raceLighting(scene,ships,accent) {
   const rim=new l6(accent,1.35);
   rim.position.set(50,22,-45);
