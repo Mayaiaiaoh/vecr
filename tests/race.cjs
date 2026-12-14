@@ -2,9 +2,10 @@
 // context with real Three.js scenes and stubbed DOM, GPU, storage and audio.
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
-const src=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8").split('<script>')[1].split('</script>')[0]
+const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
+const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
-const el=()=>({style:{setProperty:noop},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add:noop,remove:noop,toggle:noop},dataset:{},children:[],blur:noop})
+const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
 const elements={}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
@@ -17,6 +18,24 @@ if(stage?.visible){
   for(const obj of stage.children)assert(obj.matrixWorld.elements.every(Number.isFinite))
 }
 assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&(cam.isOrthographicCamera?cam.projectionMatrix.elements.every(Number.isFinite):Number.isFinite(cam.fov)))}}
+// Run the early loader independently, before Three.js is available.
+const early=html.split('id="bootPreview">')[1].split('</script>')[0];
+const previewData=JSON.parse(early.split("const circuits=")[1].split(";")[0]);
+for(let idx=0;idx<12;idx++){
+ const [id,name,,km,mesh]=previewData[idx];
+ assert(mesh.length>1000&&mesh.every(Number.isFinite));
+ const items={},math=Object.create(Math);
+ math.random=()=>(idx+.5)/12;
+ let redraw;
+ vm.runInNewContext(early,{document:{getElementById:k=>items[k]??=el()},Math:math,
+   matchMedia:()=>({matches:false}),requestAnimationFrame:fn=>redraw=fn});
+ redraw(120);
+ assert.equal(items.veLoad.dataset.track,String(id));
+ assert.equal(items.loadName.textContent,name);
+ assert(items.loadCourse.textContent.includes(km+" km"));
+}
+console.log("All 12 pre-bundle loading previews passed");
+sandbox.previewData=previewData;
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
@@ -61,10 +80,29 @@ function exercise(){
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);
-   assert(pl("loadCourse").textContent.includes("km"));
-   assert(pl("plotMarks").innerHTML.match(/<circle/g).length===3);
-   assert.equal(pl("hoeRoute").d.split(" ").length,qi.length);
-   assert(!/undefined|Infinity|NaN/.test(pl("hoeRoute").d));
+   assert(gridWaiting&&pl("veLoad").classList.contains("ready"));
+   const button=pl("tracks").children.find(b=>+b.dataset.n===id);
+   assert(/^#[a-f0-9]{6}$/i.test(button.style["--track"]));
+   assert(button.innerHTML.includes("<polygon")&&!/undefined|NaN/.test(button.innerHTML));
+   const preview=Ar(qi,Je[id][3]);
+   preview.show({render(scene,cam){
+     assert(cam.isOrthographicCamera);
+     const deck=scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
+     assert(deck&&deck.geometry.attributes.position.array.every(Number.isFinite));
+   }},1440,900,0,0);
+   const cached=previewData.find(entry=>entry[0]===id);
+   assert.equal(cached[1],Je[id][0]);
+   const deck=preview.scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
+   const pos=deck.geometry.attributes.position;
+   let step=0,sample=0;
+   for(let j=0;j<qi.length;j++){
+     if(j%4===0||j===11)for(const k of [step,step+1]){
+       for(const v of [pos.getX(k),pos.getY(k),pos.getZ(k)])assert.equal(cached[4][sample++],Math.round(v)||0);
+     }
+     step+=36+(j%22===0?12:0);
+   }
+   assert.equal(sample,cached[4].length);
+   Mm(preview.scene);
    const sites=qi.pickupSites;
    assert(sites.length>=7);
    sites.forEach((j,k)=>{
@@ -103,7 +141,7 @@ function exercise(){
      }
    }
    if([2,10,11].includes(id)){
-     assert(qi.gp&&pl("loadCourse").textContent.includes("/ 12"));
+     assert(qi.gp);
      const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
      assert(previewScene.getObjectByName(landmark[id]));
      assert.equal(qi.some(t=>t.tunnel),id===10);
@@ -190,7 +228,7 @@ function exercise(){
      }
      d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
    }
-   tn();assert.equal(_l,"pause");tn();assert.equal(_l,"count");assert.equal(introRemaining,0);
+   tn();assert.equal(_l,"pause");tn();assert.equal(_l,"count");assert(gridWaiting);
    It();
  }
  console.log("All maps, six camera positions, four quality levels and pause passed")
@@ -206,16 +244,31 @@ function exercise(){
    assert(El.wallSide,"Unsteered craft must meet a barrier on "+Je[id][0]);
    for(let k=0;k<100;k++)ym(.012);
    assert.equal(El.v,0);
+   assert(!El.wallSide&&El.awaitDrive&&Math.abs(El.x)<Cc-.2);
    const stopped=El.s,energy=El.energy;
    for(let k=0;k<150;k++)ym(.012);
    assert.equal(El.s,stopped);assert.equal(El.energy,energy);
-   const key=El.wallSide>0?"ArrowLeft":"ArrowRight";
+   const key=El.x>0?"ArrowLeft":"ArrowRight";
    N6[key]=true;
    for(let k=0;k<35;k++)ym(.012);
    assert(!El.wallSide&&El.s>stopped&&Math.abs(El.x)<Cc);
    It();
  }
  console.log("No-steering stop, energy and recovery passed on all tracks");
+ {
+   It();onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
+   assert.equal(_l,"count");assert(!gridWaiting);
+   ym(.55);tn();ym(.5);assert.equal(_e,2.45);tn();
+   onkeyup({code:"Space"});
+   _l="race";El.v=0;El.x=Cc;barrierContact(El,false);
+   N6.ArrowLeft=true;ym(.012);N6.ArrowLeft=false;
+   assert(!El.wallSide&&El.x<Cc-.1);
+   El.x=-Cc;barrierContact(El,false);
+   for(let j=0;j<50;j++)ym(.012);
+   assert(El.awaitDrive&&El.x>-Cc+.2);
+   N6.Space=true;ym(.012);assert(!El.awaitDrive&&El.v>0);
+   It();
+ }
  {
    Qi=8;an(false);_l="race";wm=3;
    const [a,b]=qi.pickupSites;
@@ -349,12 +402,48 @@ console.log("Contact and exit tests passed")
  ft=true;announce("Muted",true);assert.equal(speechSynthesis.lines.length,1);
  stopCall();commentary=false;It();
 }
+{
+ const scene=new it(),track=yc(10);
+ for(let id=0;id<de.length;id++){
+   const ship=Qr(id,0xff0022,1);
+   scene.add(ship.group);
+   const centre=new t$().setFromObject(ship.body).getCenter(new hi());
+   const paint=pr(scene,track,[ship]);
+   const racer={i:0,s:386,x:.69,shield:3},impact={type:5,life:.24,follow:racer};
+   const point=track[386];
+   ship.group.position.copy(point.pos).addScaledVector(point.right,racer.x*De*point.width);
+   ship.group.quaternion.copy(point.q);ship.group.scale.setScalar(Bt);
+   for(const direction of [-1,1]){
+     ship.group.translateX(direction*12);
+     ship.body.rotation.set(.1,direction*.2,direction*.37);
+     ship.body.position.y=direction<0?2:17;
+     paint([impact],[racer],.8,false);
+     const expected=ship.body.localToWorld(centre.clone());
+     assert(ship.bubble.visible&&ship.bubble.getWorldPosition(new hi()).distanceTo(expected)<1e-6);
+     assert(scene.children[1].position.distanceTo(expected)<1e-6);
+   }
+   Mm(scene);
+ }
+ console.log("Shield and hit attachment on all chassis passed");
+}
 wm=3;an(true);
 const lineup=Ha.join();
 for(const id of schedule){
  assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
- assert(pl("ceremony").hidden);assert(pl('hoeRoute').d.endsWith("Z"));assert(!pl('hoeRoute').d.includes("NaN"));assert.equal(pl("loadName").textContent,Je[id][0]);
- f2(.016);assert.equal(_e,3.4);for(let i=0;i<100;i++)ym(.01);assert.equal(_e,3.4);
+ assert(pl("ceremony").hidden&&gridWaiting&&pl("veLoad").classList.contains("ready"));
+ const gridS=El.s;
+ f2(.016);for(let i=0;i<360;i++)ym(.01);
+ assert.equal(_e,3);assert.equal(El.s,gridS);
+ if(dt%2)pl("gridStart").onclick();
+ else onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
+ for(const digit of [3,2,1]){
+   assert.equal(pl("countDigit").textContent,String(digit));
+   assert(!pl("countDigit").hidden);
+   assert.equal(El.s,gridS);assert.equal(Fe,0);
+   for(let j=0;j<100;j++)ym(.01);
+   d2();
+ }
+ ym(.001);assert.equal(_l,"race");onkeyup({code:"Space"});
  let calls=0,last=0,hits=0;
  for(let i=0;i<40000&&_l!=="end";i++){
   let road=qi[Pe(Math.floor(El.s))],desired=road.turn*.39;
