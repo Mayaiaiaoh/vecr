@@ -248,6 +248,15 @@ function exercise(){
    _l="race";El.x=.42;El.v=34;
    for(let camera=0;camera<6;camera++){
      xm(camera);
+     const backKey={code:"KeyV",target:{tagName:"BODY"}};
+     El.s=Gc+5;f2(.016);
+     const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
+     onkeydown(backKey);f2(.016);
+     assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
+     onkeydown({...backKey,repeat:true});f2(.016);
+     assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
+     onkeyup(backKey);f2(.016);assert.equal(en,saved);
+     assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))>.9999);
      let before,delta;
      for(let frame=-45;frame<=72;frame++){
        El.s=Gc+frame*34/60;
@@ -262,6 +271,7 @@ function exercise(){
        before={q:cam.quaternion.clone(),p:cam.position.clone()};
      }
    }
+   onkeydown({code:"KeyV",target:{tagName:"BODY"}});onblur();assert(!N6.KeyV);
    Wm();_l="count";
    if(id===9){
      _l="menu";
@@ -425,8 +435,13 @@ console.log("Contact and exit tests passed")
   Ne=false;zm(El);exchangeItem(El);c2();assert(pl("kit").hidden);assert.equal(El.item,6);
   Ne=true;
   next=reset(10);next.s=14;zm(El);assert.equal(El.item,10);
-  onkeydown({code:"KeyX",target:{tagName:"BODY"}});assert.equal(El.item,-1);
-  onkeyup({code:"KeyX"});
+  const fireKey={code:"KeyF",target:{tagName:"BODY"}};
+  onkeydown(fireKey);assert.equal(El.item,10);assert(pl("kit").innerHTML.includes("again"));
+  onkeydown({...fireKey,repeat:true});assert.equal(El.item,10);onkeyup(fireKey);
+  onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.item,-1);assert.equal(El.energy,65);
+  next=reset(10);next.s=14;onkeydown(fireKey);onkeyup(fireKey);Fe+=1.51;
+  next.s=52;onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.uses,1);assert.equal(El.converted,0);
+  reset(3);onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.shield,6);
   next=reset(6);next.s=El.s;next.x=El.x;zm(El);ym(.01);
   assert.equal(next.contactUntil,0);
   next=reset(0);next.s=48;next.item=0;zm(next);c2();assert(El.warning);
@@ -498,7 +513,7 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- assert.equal(paintNames.length,12);assert.equal(garagePaint.length,12);
+ assert.equal(paintNames.length,18);assert.equal(garagePaint.length,18);
  assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
  assert(pl("garageBox").innerHTML.includes("Graphite"));
@@ -569,16 +584,27 @@ console.log("Contact and exit tests passed")
  }
  assert.equal(colours.size,de.length);
  const box=pl("garageBox"),query=box.querySelectorAll;
- const buttons=Array.from({length:de.length+garagePaint.length+2},()=>({}));
+ const swatches=de.length+paintParts.length+1;
+ const savedStorage=localStorage,settings=new Map();
+ localStorage={getItem:key=>settings.get(key)??null,setItem:(key,value)=>settings.set(key,value)};
+ const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
  const paint=Uc;Tr();bm=1.2;f2(.016);
  const angle=window.lastCamera.position.clone();
- buttons[de.length+(paint+1)%12].onclick();f2(.016);
+ buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
  assert(window.lastCamera.position.equals(angle));
  buttons.at(-2).onclick();f2(.016);assert(!window.lastCamera.position.equals(angle));
  Vm+=2.1;f2(.016);assert(window.lastCamera.position.equals(angle));
- buttons[de.length+paint].onclick();buttons.at(-1).onclick();assert.equal(_l,"menu");
+ for(let k=1;k<=3;k++){
+   buttons[de.length+k].onclick();buttons[swatches+12+k].onclick();f2(.016);
+   assert.equal(details[k],garagePaint[12+k]);assert(window.lastCamera.position.equals(angle));
+ }
+ const signature=paintKey();details.fill(null);loadDetails();assert.equal(paintKey(),signature);
+ assert.equal(exhaustColour(le),parseInt(garagePaint[15].slice(1),16));
+ assert.equal(exhaustColour(le,2),exhaustColour(le));assert.equal(exhaustColour(le,3),driveColours[le]);
+ for(let k=1;k<=3;k++){buttons[de.length+k].onclick();buttons[swatches-1].onclick();assert.equal(details[k],null)}
+ buttons[de.length].onclick();buttons[swatches+paint].onclick();localStorage=savedStorage;buttons.at(-1).onclick();assert.equal(_l,"menu");
  box.querySelectorAll=query;
  console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
 }
