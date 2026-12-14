@@ -290,6 +290,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #timingTower .purple{background:#8526d3;color:white}
 #timingTower .own{background:#dfff3e;color:#061325}
 #timingTower .mate{background:#27526b}
+#timingTower.show button{pointer-events:auto;display:block;width:100%;padding:7px 0;font:inherit;letter-spacing:.06em;background:#182b45;color:#adf9ff}
+#timingTower.show button:hover,#timingTower.show button:focus-visible{background:#dfff3e;color:#061325}
 @media(max-width:760px),(max-height:679px),(any-pointer:coarse) and (max-height:879px){
  #timingTower{font-size:10px;left:max(1vw,env(safe-area-inset-left));top:46%}
  #timingTower div{grid-template-columns:1.65em 6.7em 1em 4.1em;height:16px;padding:0 .3em}
@@ -7946,13 +7948,16 @@ function runningOrder(){
 }
 function timingTower(){
   const panel=pl("timingTower");
-  if(_l!=="race"&&_l!=="finishing"||!El.crossings){panel.classList.remove("show");return}
-  if(El.crossings!==tower.line){
-    tower.line=El.crossings;tower.until=Fe+6;tower.refresh=-1;
+  const podium=_l==="finishing"||_l==="end";
+  if(!podium&&(_l!=="race"||!El.crossings)){panel.classList.remove("show");return}
+  const line=podium?4:El.crossings;
+  if(line!==tower.line){
+    tower.line=line;tower.until=Fe+6;tower.refresh=-1;
     tower.before=tower.order;tower.order=runningOrder().map(r=>r.i);
   }
-  if(Fe>=tower.until){panel.classList.remove("show");return}
-  if(Fe<tower.refresh)return;
+  if(!podium&&Fe>=tower.until){panel.classList.remove("show");return}
+  // The final podium restores the player's finish time, behind the live clock.
+  if(_l!=="end"&&Fe<tower.refresh)return;
   tower.refresh=Fe+.15;
   const order=runningOrder(),pos=order.indexOf(El);
   const compact=innerWidth<=760||innerHeight<680||innerHeight<880&&matchMedia("(any-pointer:coarse)").matches;
@@ -7961,14 +7966,19 @@ function timingTower(){
   let html='<header>'+(tower.line===4?'Finish':'Lap '+tower.line+' / 3')+' <span>Interval</span></header>';
   for(let k=start;k<(compact?start+5:order.length);k++){
     const r=order[k],ahead=order[k-1],move=tower.before.indexOf(r.i)-k;
-    const split=k&&r.crossings?ahead.lines[r.crossings-1]-r.lastLine:NaN;
+    const split=k&&r.done?ahead.done-r.done:k&&r.crossings?ahead.lines[r.crossings-1]-r.lastLine:NaN;
     const gap=!k?"LEAD":Number.isFinite(split)&&split<=0?"+"+(-split).toFixed(3):"—";
     html+='<div class="'+(!r.i?'own':r.i===1?'mate':'')+'" style="--team:'+teamColour(r.i)+'">'+
       '<b>'+(k+1)+'</b><span>'+r.name+(r.i===1?' ◆':r.i===rivalId?' ★':'')+'</span>'+
       '<i style="color:'+(move>0?'#69ffb4':'#ff7083')+'">'+(move>0?'▲':move<0?'▼':'')+'</i>'+
       '<em class="'+(quickest===r?'purple':'')+'">'+gap+'</em></div>';
   }
+  if(_l==="end")html+='<button type="button" aria-label="Hide race board">Hide board</button>';
   panel.innerHTML=html;panel.classList.add("show");
+  if(_l==="end"){
+    const hide=panel.querySelector("button");
+    hide.onclick=()=>panel.classList.remove("show");
+  }
 }
 function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:75,charging:!1,v:0,dx:0,slide:0,bend:0,apex:0,cut:0,blockExit:0,contactUntil:0,wallSide:0,wallTime:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
   // In short landscape viewports the compact tower and map share a vertical band.
@@ -8413,7 +8423,7 @@ let H=!a&&!El.wallSide&&!El.awaitDrive&&(Ym||manualThrust||(boostHeld&&El.energy
 energyBoost(c,$,boostHeld&&H&&xe<=0&&c.v<roadLimit(qi,n));
 let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
 if(Fe<c.recoverUntil&&c.dx*c.x>0)c.dx=0}if(c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),!c.wallSide&&(c.x+=c.dx*$/(f.width||1)),!c.wallSide&&S$(c.x)>Cc&&barrierContact(c,s),!s&&wallRecovery(c,t,$),f.air>0&&!c.wallSide&&!c.awaitDrive&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s))),!c.wallSide&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),f.chargedPad&&(c.energy=Re(100,c.energy+12)),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200))),s&&!El.done&&!El.phase&&!c.phase&&S$(El.s-c.s)<.55*Bt&&S$(El.x-c.x)*(f.width||1)<n2)sideContact(El,c,f.width||1);dB(c,n,Fe)&&!s&&(!trial&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),c.done?gi(1175,.55,.12):c.crossings>1&&(gi(880,.3,.1),K$(c.crossings===3?"FINAL LAP":"LAP 2",1.1)))}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
-function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){if(!trial){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":N6.KeyB&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min($.limit??Infinity,(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
+function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":N6.KeyB&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min($.limit??Infinity,(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("countDigit").hidden=_l!=="count"||gridWaiting,
 pl("countDigit").textContent=String(Math.ceil(_e)),
@@ -9096,6 +9106,7 @@ function I2(){
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
   function showPodium(){
+    timingTower();
     pl("watchReplay").hidden=highlights.length<2;
     pl("watchReplay").onclick=()=>openReplay(showPodium);
     panel.hidden=true;pl("shade").hidden=true;stage.hidden=false;
@@ -9117,6 +9128,7 @@ function I2(){
     panel.scrollTop=0;
   }
   function board(series){
+    pl("timingTower").classList.remove("show");
     stage.hidden=true;pl("shade").hidden=false;
     const items=series?leaders:order;
     let html='<div class="roundSummary"><small>'+round+Je[Qi][0]+'</small><p>Grid P'+El.slot+' · Finish P'+ca+' · '+clockText(Fe)+

@@ -8,6 +8,7 @@ const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
 const elements={}
+elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
@@ -550,7 +551,10 @@ console.log("Contact and exit tests passed")
     r.crossings=3;r.laps=[32,33];r.lastLine=66;
     r.s=11+3*Gc-r.i*10;r.v=18;
   }
+  const bar=pl("timingTower");
   liveFinish();assert.equal(_l,"finishing");assert.equal(podiumIds.join(),"0");
+  assert(bar.classList.contains("show"));
+  const playerTime=Fe;Fe+=12;timingTower();assert(bar.classList.contains("show"));Fe=playerTime;
   assert.equal(pl("winners").innerHTML.match(/Awaiting finish/g).length,2);
   f2(.016);assert(u6.every(x=>!x));assert(pl("viewBoard").hidden);
   for(let i=0;i<200&&!re[1].done;i++)ym(.01);
@@ -559,6 +563,15 @@ console.log("Contact and exit tests passed")
   for(let i=0;i<200&&_l!=="end";i++)ym(.01);
   assert.equal(_l,"end");assert.equal(podiumIds.join(),"0,1,2");
   assert.equal(Fe,100);assert(!pl("viewBoard").hidden);
+  assert(bar.classList.contains("show")&&bar.innerHTML.includes("Hide board"));
+  assert(bar.innerHTML.includes("Finish")&&bar.innerHTML.includes("+"+(re[1].done-El.done).toFixed(3)));
+  for(let j=0;j<100;j++)ym(.1);
+  assert(bar.classList.contains("show"));
+  bar.querySelector("button").onclick();d2();assert(!bar.classList.contains("show"));
+  pl("viewBoard").onclick();
+  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+  assert(bar.classList.contains("show"));
+  pl("viewBoard").onclick();assert(!bar.classList.contains("show"));
   assert(re.every(r=>r.done));assert.equal(u6[0],26);It();
   console.log("Live podium, partial field, fast forward and preserved finish time passed");
 }
