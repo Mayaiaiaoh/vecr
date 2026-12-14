@@ -19,24 +19,6 @@ if(stage?.visible){
   for(const obj of stage.children)assert(obj.matrixWorld.elements.every(Number.isFinite))
 }
 assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&(cam.isOrthographicCamera?cam.projectionMatrix.elements.every(Number.isFinite):Number.isFinite(cam.fov)))}}
-// Run the early loader independently, before Three.js is available.
-const early=html.split('id="bootPreview">')[1].split('</script>')[0];
-const previewData=JSON.parse(early.split("const circuits=")[1].split(";")[0]);
-for(let idx=0;idx<12;idx++){
- const [id,name,,km,mesh]=previewData[idx];
- assert(mesh.length>1000&&mesh.every(Number.isFinite));
- const items={},math=Object.create(Math);
- math.random=()=>(idx+.5)/12;
- let redraw;
- vm.runInNewContext(early,{document:{getElementById:k=>items[k]??=el()},Math:math,
-   matchMedia:()=>({matches:false}),requestAnimationFrame:fn=>redraw=fn});
- redraw(120);
- assert.equal(items.veLoad.dataset.track,String(id));
- assert.equal(items.loadName.textContent,name);
- assert(items.loadCourse.textContent.includes(km+" km"));
-}
-console.log("All 12 pre-bundle loading previews passed");
-sandbox.previewData=previewData;
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
@@ -46,6 +28,24 @@ assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
   '({setPixelRatio(){},setSize(){},render:checkScene})')
 assert.notEqual(game.length,src.length,"Renderer entry changed")
+// Exercise the browser startup path with a streaming parser and a stub GPU.
+{
+ const queue=[],nodes={coursePlot:{...el(),width:1000,height:1000}};
+ const page={...sandbox,document:{...sandbox.document,currentScript:{},getElementById:k=>nodes[k]??=el()},
+   requestAnimationFrame:fn=>queue.push(fn)};
+ page.window=page;
+ const boot=game.replace("({setPixelRatio()","({domElement:{width:0,height:0},setPixelRatio()");
+ const images=html.split('<script type="text/javascript">window.vecrSkies(')[1].split("</script>")[0];
+ vm.runInNewContext(boot,page);
+ assert.equal(nodes.tracks.children.length,16);
+ assert(nodes.loadName.textContent&&sandbox.lastCamera.isOrthographicCamera);
+ assert(!nodes.veLoad.classList.contains("ready"));
+ vm.runInNewContext("window.vecrSkies("+images,page);
+ for(let i=0;i<5&&!nodes.veLoad.classList.contains("ready");i++)queue.shift()(i*17);
+ assert(nodes.veLoad.classList.contains("ready"));
+ assert.equal(typeof page.vecrSkies,"undefined");
+ console.log("Embedded skies and 3D loading screen handoff passed");
+}
 vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})();'),sandbox,{filename:'vecr.js'})
 
 function exercise(){
@@ -81,8 +81,8 @@ function exercise(){
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],4);
  toggleTurbo();s2();setThrottle(true);xm(0);_l="menu";
  console.log("Mobile camera, throttle, steering and turbo passed");
- assert.equal(schedule.length,12);
- assert.equal(new Set(schedule).size,12);
+ assert.equal(schedule.length,16);
+ assert.equal(new Set(schedule).size,16);
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);assert.equal(El.slot,16);
@@ -96,18 +96,14 @@ function exercise(){
      const deck=scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
      assert(deck&&deck.geometry.attributes.position.array.every(Number.isFinite));
    }},1440,900,0,0);
-   const cached=previewData.find(entry=>entry[0]===id);
-   assert.equal(cached[1],Je[id][0]);
-   const deck=preview.scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
-   const pos=deck.geometry.attributes.position;
-   let step=0,sample=0;
-   for(let j=0;j<qi.length;j++){
-     if(j%4===0||j===11)for(const k of [step,step+1]){
-       for(const v of [pos.getX(k),pos.getY(k),pos.getZ(k)])assert.equal(cached[4][sample++],Math.round(v)||0);
-     }
-     step+=36+(j%22===0?12:0);
-   }
-   assert.equal(sample,cached[4].length);
+   loader=pl("veLoad");
+   const boot=loadingMap(schedule.indexOf(id));
+   assert.equal(loader.dataset.track,String(id));
+   assert.equal(pl("loadName").textContent,Je[id][0]);
+   assert(!pl("loadCourse").textContent.includes("NaN"));
+   const road=scene=>scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24).geometry.attributes;
+   for(const attr of ["position","color"])assert.deepEqual(road(boot.scene)[attr].array,road(preview.scene)[attr].array);
+   Mm(boot.scene);loader=null;
    Mm(preview.scene);
    const sites=qi.pickupSites;
    assert(sites.length>=7);
@@ -146,11 +142,17 @@ function exercise(){
        }
      }
    }
-   if([2,10,11].includes(id)){
+   if([2,6,10,11,12,13,14,15].includes(id)){
      assert(qi.gp);
      const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
-     assert(previewScene.getObjectByName(landmark[id]));
+     assert(previewScene.getObjectByName(landmark[id]??Je[id][1]));
      assert.equal(qi.some(t=>t.tunnel),id===10);
+     if(id===15)assert(previewScene.getObjectByName("Mount Fuji"));
+     if(id===12||id===13)assert(previewScene.userData.wheel);
+     if(id===13){
+       const lower=qi[586].pos,upper=qi[1175].pos;
+       assert(Math.hypot(upper.x-lower.x,upper.z-lower.z)<10&&upper.y-lower.y>65);
+     }
      if(id===2){
        assert.equal(qi.length*qi.step,20832);
        assert(timeKey(id).endsWith(".nordschleife"));
@@ -299,8 +301,8 @@ function exercise(){
 }
 
  assert(fa(100)>fa(75)&&fa(75)>fa(0)&&powerFactor(100)>powerFactor(0));
- assert.equal(schedule.length,12);
- assert.equal(new Set(schedule).size,12);
+ assert.equal(schedule.length,16);
+ assert.equal(new Set(schedule).size,16);
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);_l="race";
@@ -363,6 +365,26 @@ function exercise(){
    }
    It();console.log("Pad animation, interaction, lane targeting and three-second cooldown passed");
  }
+{
+ const auto=turboAuto;turboAuto=true;
+ Qi=8;an(false);_l="race";gridWaiting=false;setThrottle(false);
+ const b={code:"KeyB",target:{tagName:"BODY"}};
+ El.s=11;El.x=0;El.energy=75;
+ onkeydown(b);
+ ym(.01);assert(El.burst&&El.v>0&&El.energy<75&&El.energy>74);
+ onkeyup(b);ym(.01);assert(!El.burst);
+ El.energy=20.05;onkeydown(b);ym(.01);
+ assert.equal(El.energy,20);
+ ym(.01);assert(!El.burst);
+ El.energy=12;energyBoost(El,.01,true);assert.equal(El.energy,12);
+ El.energy=55;me=.5;energyBoost(El,.01,true);assert(!El.burst&&El.energy===55);
+ me=0;El.v=25;El.s=qi.findIndex(t=>t.lane);El.x=qi[El.s].lane.x;
+ ym(.01);assert(El.charging&&El.energy>55);
+ N6.KeyS=true;ym(.01);assert(!El.burst);N6.KeyS=false;
+ tn();assert(!N6.KeyB);tn();
+ setThrottle(true);turboAuto=auto;It();
+ console.log("B acceleration, release, reserve, free boost, recharge, brake and pause passed");
+}
 {
  const testShip={group:new oe},rival={group:new oe,livery:new ol(0xff0000)};
  const light=()=>nearbyPaint(new ol(),testShip,[testShip,rival]);
@@ -746,13 +768,19 @@ console.log("Championship points, podium, team continuity, standings and restart
  assert.equal(paintKey(),appearance);assert.equal(El.slot,16);assert.equal(u6.join(),scores);
  It();an(false);It();assert.equal(readSeason().round,1);
  const backup=prefs.get(seasonKey);
+ for(const [round,next] of [[8,8],[10,14],[11,15]]){
+   const old={...save,round};delete old.calendar;
+   prefs.set(seasonKey,JSON.stringify(old));memorySeason=undefined;
+   assert.equal(readSeason().round,next);assert.equal(readSeason().points.join(),scores);
+ }
+ prefs.set(seasonKey,backup);memorySeason=undefined;
  an(true);_l="race";El.done=Fe=100;El.laps=[32,33,34];
  for(const r of re.slice(1)){r.crossings=3;r.laps=[32,33];r.lastLine=66;r.s=11+3*Gc-r.i*10;r.v=18}
  liveFinish();pl("returnMenu").onclick();
  for(let i=0;i<300&&_l==="finishing";i++)ym(.01);
  assert.equal(_l,"menu");assert.equal(readSeason().round,1);
  prefs.set(seasonKey,"{");memorySeason=undefined;assert.equal(readSeason(),null);
- prefs.set(seasonKey,backup);restoreSeason(readSeason());dt=11;
+ prefs.set(seasonKey,backup);restoreSeason(readSeason());dt=schedule.length-1;
  for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
  Fe=El.done;I2();It();assert(!prefs.has(seasonKey));
  console.log("Championship reload, restoration, corrupt data and completion passed");
@@ -775,7 +803,7 @@ console.log("Championship points, podium, team continuity, standings and restart
    const ghost=ghostPose(trial.best.frames,2000);assert(ghost.s>9&&Number.isFinite(ghost.x));
    beginCountdown();_l="race";Fe=2;f2(.016);It();assert.equal(re.length,16);assert.equal(Ne,items);
  }
- console.log("Random launches, solo trials and ghost reload on all 12 circuits passed");
+ console.log("Random launches, solo trials and ghost reload on all 16 circuits passed");
  localStorage=storage;
 }
 }

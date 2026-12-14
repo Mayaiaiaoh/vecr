@@ -47,7 +47,9 @@ class Board(unittest.TestCase):
         self.assertEqual(set(rows[0]), {"nickname", "ms", "model"})
 
     def test_limits(self):
-        self.call("GET", track=12, code=404)
+        for track in range(12, 16):
+            self.call("POST", track=track)
+        self.call("GET", track=16, code=404)
         self.call("GET", HTTP_ORIGIN="https://example.org", code=403)
         self.call("POST", HTTP_AUTHORIZATION="", code=401)
         self.call("POST", ms=50, code=400)

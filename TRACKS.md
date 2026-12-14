@@ -1,6 +1,20 @@
 # VECR circuit data
 
-The game builds all three courses offline in `grandCircuit` in `index.html`. The menu, race and timing displays use the playable route. Widths, scenery, corner markers and turn profiles are VECR adaptations. Sector distances are approximate.
+The 16-round championship starts in Plymouth and finishes at Spa. The loading screen and menu use the same 3D preview function (`Ar`) and playable route (`yc`) in `index.html`. The game builds the routes offline before loading the embedded sky images. Widths, scenery, corner markers and turn profiles are VECR adaptations. Sector distances are approximate.
+
+## New rounds
+
+| Round | Circuit | VECR distance | Feature |
+| --- | --- | --- | --- |
+| 9 | Bathurst | 14.50 km | Mount Panorama climb and Conrod Straight |
+| 11 | Singapore | 12.20 km | Marina Bay at night |
+| 12 | Suzuka | 13.90 km | Two-level figure eight |
+| 13 | Laguna Seca | 10.10 km | Corkscrew descent |
+| 14 | Fuji Speedway | 11.90 km | Long pit straight facing Mount Fuji |
+
+Singapore and Suzuka use Tomislav Bacinger’s [Marina Bay](https://github.com/bacinger/f1-circuits/blob/master/circuits/sg-2008.geojson) and [Suzuka](https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson) plans under the MIT notice included in the game. The local projection uses the first vertex as its origin. Singapore reverses the source order to run towards Sheares. Bathurst, Laguna Seca and Fuji are hand-drawn interpretations. All five routes have authored elevation, expanded dimensions and smoothed corners for VECR.
+
+The calendar sequence is independent of storage IDs. Bathurst uses ID 6 with a separate record and ghost key. The remaining additions use IDs 12 to 15. Existing championship saves already at the Nürburgring or Spa resume on the same course with their scores intact.
 
 ## Monaco and Interlagos
 
