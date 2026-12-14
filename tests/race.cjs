@@ -118,6 +118,12 @@ function exercise(){
    const boot=loadingMap(schedule.indexOf(id));
    assert.equal(loader.dataset.track,String(id));
    assert.equal(pl("loadName").textContent,Je[id][0]);
+   const location=({13:"Japan · Suzuka, Mie",14:"USA · Salinas, California",15:"Japan · Oyama, Shizuoka"})[id]??Je[id][1];
+   assert.equal(pl("loadPilot").textContent,location);
+   const [label,km]=pl("description").textContent.split("   /   ");
+   assert.equal(label,location.replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL"));
+   assert(pl("loadCourse").textContent.includes(km));
+   assert(button.innerHTML.includes(Je[id][0]));
    assert(!pl("loadCourse").textContent.includes("NaN"));
    const road=scene=>scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24).geometry.attributes;
    for(const attr of ["position","color"])assert.deepEqual(road(boot.scene)[attr].array,road(preview.scene)[attr].array);
