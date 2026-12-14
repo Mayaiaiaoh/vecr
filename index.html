@@ -78,6 +78,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #cap{display:block;font-size:12px;color:#b7f6ff;margin-top:3px}#meter{position:relative}#meter:after{content:"";position:absolute;left:30%;top:0;height:100%;width:2px;background:#111827}
 #launch,#lane{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;text-shadow:none}
 #countDigit{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:1000 italic clamp(74px,17vh,176px)/1 Arial;color:#fff;text-shadow:0 4px #0a1536,0 0 32px #39dcff;pointer-events:none}
+#qualify{display:block;margin:0 auto 6px;font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
 #gridStart{background:var(--acid);color:#09112a;pointer-events:auto;font:900 italic clamp(14px,2.6vh,24px) Arial;padding:10px 20px;margin-bottom:6px}
 #launch:has(#gridStart:not([hidden])){top:49%;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto;z-index:10;width:max-content;max-width:96%}
 #launch{bottom:5%;background:#07102be6;padding:10px 24px 12px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);border-bottom:3px solid var(--acid)}
@@ -125,7 +126,19 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #records b{display:block;margin-top:3px;font:700 14px monospace;color:var(--acid)}
 #records span+span b{color:#71efff}
 #touch #turbo[aria-pressed=true]{color:#92fbff;background:#153352;border:1px solid #52e8ff}
-#turbo span{display:block;font:900 11px Arial;letter-spacing:1px}
+@media(max-width:440px) and (any-pointer:coarse){
+  #touch{padding:0 1%;gap:2px}
+  #touch #thrust,#touch #camera{flex:1}
+  #touch #camera span{display:none}
+  #touch #camera svg{width:22px;height:22px}
+  #touch #protect span{font-size:10px;letter-spacing:0}
+  #touch button{font-size:clamp(9px,2.65vw,11px)}
+  #readout{bottom:calc(3vh + 70px)}
+}
+#shieldStatus{display:block;color:#74edff;margin-top:3px;font:700 11px monospace}
+#touch #protect{background:#143b56;color:#99f7ff;font-size:clamp(9px,2.6vw,13px)}
+#touch #protect[aria-pressed=true]{background:#7bf4ff;color:#071223}
+#protect span,#turbo span{display:block;font:900 11px Arial;letter-spacing:1px}
 @media(max-height:510px){#records b{display:inline;margin-left:3px;font-size:11px}#records{gap:6px;letter-spacing:0}}
 #garageBox .fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #garageBox .fleet button{min-width:0;width:100%;padding:9px 1px;font-size:12px}
@@ -260,8 +273,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <div class="label"><span id="info"></span></div>
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
 <small id="description"></small><div id="records" aria-live="polite"></div><div class="row" id="raceModes"><button class="main" id="single">Single race</button><button id="trial">Time trial</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div></div>
-<div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><button type="button" id="kit"></button><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><strong id="speed">0</strong> <small>km/h</small><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small><small id="cap"></small></div></div>
-<div id="touch" hidden><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="thrust" data-k="Space">Thrust</button></div>
+<div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><button type="button" id="kit"></button><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><strong id="speed">0</strong> <small>km/h</small><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
+<div id="touch" hidden><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="thrust" data-k="Space">Thrust</button></div>
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
@@ -7192,10 +7205,17 @@ function damageFX(scene,ships){
     mesh.name=name;mesh.frustumCulled=false;scene.add(mesh);
     return {mesh,pos,n:0};
   }
-  const sparks=field("Impact sparks",.69,0xffbd4b,true),smoke=field("Engine smoke",2.7,0x424652,false);
+  // A single streaming mesh for the hot core and cooling tail of each spark.
+  const trailGeometry=new $i(),capacity=ships.length*24*6;
+  const streaks=new Ei(new Float32Array(capacity*3),3),embers=new Ei(new Float32Array(capacity*3),3);
+  trailGeometry.setAttribute("position",streaks);trailGeometry.setAttribute("color",embers);
+  const trails=new Si(trailGeometry,new ji({vertexColors:true,side:pi,transparent:true,depthWrite:false,blending:ge}));
+  trails.name="Impact streaks";trails.frustumCulled=false;trails.visible=false;scene.add(trails);
+  const hot=new hi(),tail=new hi(),wide=new hi();
+  const sparks=field("Impact sparks",.51,0xffc367,true),smoke=field("Engine smoke",2.7,0x424652,false);
   const v=new hi();
   return (racers,time,show)=>{
-    sparks.n=smoke.n=0;
+    sparks.n=smoke.n=0;let count=0;
     for(const r of racers){
       const ship=ships[r.i];
       scuff(copies[r.i],Math.min(5,Math.ceil((r.damage||0)*5)),r.strikeSide);
@@ -7206,14 +7226,29 @@ function damageFX(scene,ships){
         field.pos.setXYZ(field.n++,v.x,v.y,v.z);
       };
       if(age>=0&&age<.33)for(let j=0;j<(wm>1?24:10);j++){
-        const a=age*(1+j%7*.15);
-        emit(sparks,r.strikeSide*(1.65-a*(j%5)),.7+a*(3+j%9)-10*a*a,a*(10+j*1.8));
+        const a=age*(1+j%7*.15),speed=7+r.v*.6+j*.75;
+        const height=.64+a*(2+j%8)-14*a*a;
+        const x=r.strikeSide*(1.65-a*(j%5)),y=Math.abs(height)*(height<0?.34:1);
+        emit(sparks,x,y,a*speed);
+        if(wm<2||calmFX)continue;
+        hot.copy(v);
+        tail.set(x+r.strikeSide*.065,y+.03*(j%5-2),a*speed+.55+.038*speed).applyQuaternion(ship.group.quaternion).add(ship.group.position);
+        wide.set(.028,.045,0).applyQuaternion(ship.group.quaternion);
+        const fade=1-age/.33;
+        for(const code of [0,1,2,2,1,3]){
+          const tip=code<2;
+          v.copy(tip?hot:tail).addScaledVector(wide,(code%2?1:-1)*(tip?1:.19));
+          streaks.setXYZ(count,v.x,v.y,v.z);
+          embers.setXYZ(count++,fade*(tip?1:.6),fade*(tip?.76:.08),tip?.33*fade:0);
+        }
       }
       if(r.energy<18||r.damage>.76)for(let j=0;j<9;j++){
         const f=(time*1.9+j/9)%1;
         emit(smoke,.45*Math.sin(j*8+time)+f,1+f*3,3.1+f*(3+r.v*.55));
       }
     }
+    trails.visible=count>0;trailGeometry.setDrawRange(0,count);
+    if(count)streaks.needsUpdate=embers.needsUpdate=true;
     for(const f of [smoke,sparks]){
       f.mesh.visible=f.n>0;f.mesh.geometry.setDrawRange(0,f.n);f.pos.needsUpdate=!!f.n;
     }
@@ -7315,8 +7350,15 @@ function radiancePass(renderer){
       vec2 axis=tex-.5;
       vec2 uv=tex;
       vec2 offset=(tex-exhaust)*vec2(pixel.y/pixel.x,1.);
-      float plume=heat*(1.-smoothstep(.015,.115,length(offset*vec2(1.1,.56))));
-      uv.x+=plume*.0027*(sin(tex.y*243.+clock*35.)+.45*sin(tex.y*451.-clock*56.));
+      // Two hot cores merge into a turbulent wake behind the nozzles.
+      vec2 wake=vec2(abs(offset.x)-.031,offset.y+.026);
+      float plume=heat*(1.-smoothstep(.01,.096,length(wake*vec2(1.23,.64))));
+      if(plume>.001){
+        float flow=offset.y*192.+clock*23.;
+        float swirl=sin(flow+sin(offset.x*73.+clock*8.)*2.);
+        vec2 ripple=vec2(swirl+.42*sin(flow*2.7+offset.x*58.),.38*cos(flow*1.6+offset.x*91.));
+        uv+=plume*.0043*ripple;
+      }
       vec3 c=texture2D(source,uv).rgb;
       float speed=velocity*smoothstep(.18,.65,length(axis));
       if(speed>.001){
@@ -7376,7 +7418,7 @@ function radiancePass(renderer){
     renderer.setRenderTarget(full);renderer.render(scene,camera);
     nozzle.set(0,0,5.8).applyMatrix4(ship.body.matrixWorld).project(camera);
     uniforms.exhaust.value.set(nozzle.x*.5+.5,nozzle.y*.5+.5);
-    uniforms.heat.value=menu||view>=4||nozzle.z>1?0:car.power*(boost>0?1:.38);
+    uniforms.heat.value=menu||calmFX||view>=4||nozzle.z>1?0:car.power*(boost>0?1:.28+.24*Math.min(1,car.v/32));
     light.copy(world.direction).multiplyScalar(1500).add(camera.position).project(camera);
     uniforms.sunUV.value.set(light.x*.5+.5,light.y*.5+.5);
     uniforms.flare.value=light.z<1&&Math.abs(light.x)<1&&Math.abs(light.y)<1?world.sunlight:0;
@@ -7430,11 +7472,37 @@ function nearbyPaint(out,ship,ships){
   }
   return out.multiplyScalar(.29/Math.max(1,total));
 }
+// Project broad cloud bands in world space so neighbouring road meshes
+// share an edge. Use the same wind and phase on the directional light.
+function shadowField(roads,id){
+  const wind={value:0},strength={value:0},enabled=id!==4&&id!==12;
+  if(enabled)for(const mesh of roads){
+    mesh.material.onBeforeCompile=shader=>{
+      shader.uniforms.veWind=wind;shader.uniforms.veShade=strength;
+      shader.vertexShader="uniform float veWind; uniform float veShade; varying float veLight;\n"+
+        shader.vertexShader.replace("#include <begin_vertex>",`#include <begin_vertex>
+          vec2 veGround=(modelMatrix*vec4(position,1.)).xz;
+          float veBand=sin(veGround.x*.012+veGround.y*.006+veWind)
+                    +.58*sin(veGround.y*.021-veGround.x*.004-veWind*.69);
+          veLight=1.-veShade*smoothstep(-.42,.95,veBand);`);
+      shader.fragmentShader="varying float veLight;\n"+shader.fragmentShader.replace("#include <color_fragment>",
+        "#include <color_fragment>\n diffuseColor.rgb*=mix(vec3(.84,.91,1.),vec3(1.),veLight)*veLight;");
+    };
+  }
+  return (p,time,cloud,covered)=>{
+    wind.value=calmFX?0:time*.23;
+    strength.value=enabled&&wm>=2&&!covered?.23*(1-.67*cloud):0;
+    const band=Math.sin(p.x*.012+p.z*.006+wind.value)+.58*Math.sin(p.z*.021-p.x*.004-wind.value*.69);
+    const t=h$((band+.42)/1.37,0,1);
+    return strength.value*t*t*(3-2*t);
+  };
+}
 function radianceWorld(renderer,scene,dome,track,id,ships){
   const sun=scene.children.find(o=>o.isDirectionalLight);
   const direction=sun.position.clone().normalize();
   const world={direction,wet:0,sunlight:1};
   const roads=scene.children.filter(o=>o.name==="Racing surface");
+  const shadow=shadowField(roads,id);
   const sky=dome.material.color.clone(),fog=scene.fog.color.clone();
   const haze=new ol(0x98adbf),storm=new ol(0x8191a2);
   const target=sun.target;
@@ -7509,8 +7577,9 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
     const weather=circuitWeather(id,menu?0:car.raceTime??Fe);
     const cloud=menu?0:weather.cloud;
     world.wet=menu?0:weather.wet;
-    const daylight=1-.63*cloud;
-    world.sunlight=id===4||menu?0:daylight*Math.min(1,sun.intensity/2.7);
+    const movingShade=shadow(ships[0].group.position,time,cloud,road.tunnel||road.cave||road.dive||road.atrium);
+    const daylight=(1-.63*cloud)*(1-.66*movingShade);
+    world.sunlight=id===4||id===12||menu?0:daylight*Math.min(1,sun.intensity/2.7);
     sun.intensity*=daylight;
     target.position.copy(road.pos).lerp(track[(j+1)%track.length].pos,car.s%1).addScaledVector(road.f,10);
     sun.position.copy(target.position).addScaledVector(direction,119);
@@ -7754,7 +7823,7 @@ $2=["Tracks the next pilot","Sweeps every lane","Drops behind you","Blocks hits 
 const kitIcons=["✦","≋","△","⬡","»","◎","◈","↯","✳","◌","⇈","⊕"];
 function t2(){
   G$=[];
-  for(const r of re)Object.assign(r,{item:-1,lastPad:-1,pickupReady:0,shield:0,safe:0,flash:0,uses:0,hits:0,taken:0,
+  for(const r of re)Object.assign(r,{item:-1,lastPad:-1,pickupReady:0,shield:0,shieldReady:0,safe:0,flash:0,uses:0,hits:0,taken:0,
     phase:0,echo:0,reactor:0,drag:0,warning:false,converted:0});
 }
 function S6(r){
@@ -7784,6 +7853,26 @@ function exchangeItem(r){
   if(gain<1){if(!r.i)K$("ENERGY FULL",.5);return}
   r.energy+=gain;r.item=-1;r.converted++;
   if(!r.i){K$("ENERGY +"+Math.round(gain),.55);gi(430,.25,.055,"sine",Li?.currentTime,1080)}
+}
+function energyShield(){
+  if(_l!=="race"||El.done||trial||El.shield>0||El.phase>0)return;
+  if(Fe<El.shieldReady){K$("SHIELD RECHARGING",.5);return}
+  if(El.energy<20+boostReserve){K$("SHIELD NEEDS 40%",.65);return}
+  El.energy-=20;El.shield=3;El.shieldReady=Fe+8;
+  K$("SHIELD · 3s",.55);gi(380,.3,.07,"sine",Li?.currentTime,980);
+}
+function shieldReadout(){
+  const b=pl("protect"),status=pl("shieldStatus");
+  b.hidden=!!trial;status.hidden=!!trial||_l!=="race";
+  if(status.hidden)return;
+  const active=El.shield>0,wait=Math.max(0,El.shieldReady-Fe);
+  const label=active?El.shield.toFixed(1)+"s":wait?Math.ceil(wait)+"s":El.energy<40?"40%":"Ready";
+  const value=(active?"Shield ":mobileInput?"Shield · ":"E · Shield ")+label;
+  if(status.textContent!==value){
+    status.textContent=value;
+    b.setAttribute("aria-pressed",String(active));
+    pl("protectTime").textContent=label;
+  }
 }
 function blocked(r){return r.safe>0||r.shield>0||r.phase>0}
 function canDraft(r){
@@ -7863,7 +7952,7 @@ function a2($,l){if(!(l.safe>0)){if(G$.push({type:5,follow:l,s:l.s,x:l.x,life:.3
   }
 }
 function H2(dt){
-  if(!Ne)return;
+  if(!Ne){if(El.shield>0)El.shield=Math.max(0,El.shield-dt);return}
   for(const r of re){
     if(r.done)continue;
     for(const key of pickupTimers)if(r[key]>0)r[key]=Math.max(0,r[key]-dt);
@@ -7994,7 +8083,7 @@ function timingTower(){
     hide.onclick=()=>panel.classList.remove("show");
   }
 }
-function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:75,charging:!1,v:0,dx:0,slide:0,bend:0,apex:0,cut:0,blockExit:0,contactUntil:0,wallSide:0,wallTime:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
+function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:75,charging:!1,v:0,dx:0,slide:0,bend:0,apex:0,cut:0,blockExit:0,contactUntil:0,wallSide:0,wallTime:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
   // In short landscape viewports the compact tower and map share a vertical band.
   const moveMap=l$<530&&Ve>l$&&_l==="race"&&!trial&&tower.line&&Fe<tower.until;
   tower.offset=(tower.offset||0)+((moveMap?148:0)-(tower.offset||0))*.24;
@@ -8231,6 +8320,27 @@ function trafficLine(r,road,target){
   }
   return left<=right?h$(target,left,right):h$((left+right)/2,-.74,.74);
 }
+function passingLine(r,leader,road,target,bend){
+  const clearance=(n2+.1)/road.width;
+  const horizon=h$((leader.s-r.s)/Math.max(r.v-leader.v,4),.23,.65);
+  const centre=h$(leader.x+leader.dx*.16,-.72,.72);
+  let best=null,score=Infinity;
+  for(const sign of [-1,1]){
+    const x=centre+sign*Math.max(.38,clearance+.08);
+    if(Math.abs(x)>.74||Math.abs(x-leader.x)<clearance)continue;
+    let cost=Math.abs(target-x)+.45*Math.abs(x-r.x)-.32*sign*bend;
+    for(const other of r.nearby){
+      if(other===leader||other.done||other.phase>0)continue;
+      const gap=other.s-r.s,projected=gap+(other.v-r.v)*horizon;
+      if(Math.min(gap,projected)>3||Math.max(gap,projected)<-2)continue;
+      const space=Math.abs(x-h$(other.x+other.dx*.18,-.8,.8));
+      if(space<clearance){cost=Infinity;break}
+      cost+=.09/(space+.05);
+    }
+    if(cost<score){score=cost;best=x}
+  }
+  return best;
+}
 function raceRival(r,road,k,dt){
   const spec=de[r.model],pilot=r.i;
   const profile=1+(pilot-1)%7;
@@ -8273,15 +8383,28 @@ function raceRival(r,road,k,dt){
   }
   const mate=leader&&(leader.i^1)===pilot;
   const draft=leader&&gap>1&&gap<(mate?12:style.tow?11:9)&&Math.abs(leader.x-r.x)<.22;
-  if(style.guard&&!leader&&tight<.4&&!lane&&pad===null&&collect===null){
-    const pursuer=r.nearby.find(o=>!o.done&&(o.i^1)!==pilot&&r.s-o.s>2&&r.s-o.s<6);
-    if(pursuer)target=h$(pursuer.x,-.35,.35);
+  const racingRoom=collect===null&&pad===null&&!lane&&!road.air&&!road.seaLane;
+  // Make one defensive move while the chasing craft is still behind.
+  if(!leader&&racingRoom&&tight<.43&&r.s>18&&r.s>=(r.defendAgain??0)&&!(r.s<r.passUntil)){
+    const chase=r.nearby.find(o=>!o.done&&(o.i^1)!==pilot&&r.s-o.s>2.4&&
+      r.s-o.s<(style.guard?8:5.5)&&o.v>r.v+.35&&o.s-r.s+.38*(o.v-r.v)<-1.5);
+    if(chase&&!r.nearby.some(o=>Math.abs(o.s-r.s)<2.4)){
+      r.guardLine=h$(chase.x+.22*Math.sign(exit),-.46,.46);
+      r.guardUntil=r.s+(style.guard?14:9);r.defendAgain=r.s+48;
+    }
   }
+  if(r.s<r.guardUntil){
+    if(!racingRoom||leader||tight>.52||r.nearby.some(o=>Math.abs(o.s-r.s)<1.9))r.guardUntil=0;
+    else target=r.guardLine;
+  }
+  let boxed=false;
   if(!(r.s<r.passUntil)&&leader&&gap<(mate?5.3:pilot===rivalId&&!leader.i?6.1:style.pass??4.6)&&r.v>=leader.v-1.4){
-    const side=Math.abs(leader.x)>.4?-Math.sign(leader.x):target>leader.x?1:-1;
-    target=leader.x+side*.42;
-    r.passLine=target;r.passUntil=r.s+(style.hold??6);
-  }else if(draft&&collect===null&&pad===null&&!lane&&tight<.48)target=leader.x;
+    const line=passingLine(r,leader,road,target,bend);
+    if(line!==null){
+      r.passLine=line;r.passUntil=r.s+(style.hold??6)+Math.min(6,gap);
+      r.guardUntil=0;
+    }else boxed=true;
+  }else if(draft&&racingRoom&&tight<.48)target=leader.x;
   if(r.s<r.passUntil)target=r.passLine;
   if(r.s<12)target=sa(r.slot).x;
   else target=trafficLine(r,road,target);
@@ -8290,9 +8413,9 @@ function raceRival(r,road,k,dt){
   const desired=h$((h$(target,-.74,.74)-r.x)*response,-limit,limit);
   r.dx+=(desired-r.dx)*Math.min(1,dt*response*2);
   if(draft&&!r.charging)r.energy=Math.min(100,r.energy+.203*r.v*dt);
-  const runOut=11+3*Gc-r.s;
+  const runOut=11+(trial?.qualifying?1:3)*Gc-r.s;
   const straight=Math.abs(exit)<.48&&Math.abs(ahead(26).turn)<.62;
-  if(road.limit>r.v+1&&ahead(9).limit>r.v&&r.jet<=0&&r.v>(qi.spa?14:19)&&r.energy>=30&&(
+  if(!boxed&&road.limit>r.v+1&&ahead(9).limit>r.v&&r.jet<=0&&r.v>(qi.spa?14:19)&&r.energy>=30&&(
      runOut<48 || (straight&&tight<.58&&(r.energy>(style.reserve??48)||draft||ahead(36).lane)))){
     r.energy-=30;r.jet=1.27;
   }
@@ -8302,6 +8425,7 @@ function raceRival(r,road,k,dt){
   const cruise=spec[2]+4.4+pace+(draft?1.4*(style.tow??1):0);
   let goal=(boosted?34+pace*.45:cruise)+fa(r.energy)-curveCost-cornerLoss(r,road);
   goal=Math.min(roadLimit(qi,r.s,boosted),(goal+gradeSpeed(road))*(qi.spa?.70:1));
+  if(boxed)goal=Math.min(goal,Math.max(0,leader.v+(gap-1.75)*1.45));
   const acceleration=boosted?24:spec[4]*(1.24-.66*Math.min(1,r.v/cruise)**2);
   r.driving=goal>=r.v-.18;
   r.v+=h$(goal-r.v,-dt*(r.v>road.limit?13*(style.brake??1):10),dt*acceleration*powerFactor(r.energy));
@@ -8356,8 +8480,8 @@ function sideContact(a,b,width){
   a.apex=a.cut=0;
   const damage=.65+5.35*impact**2;
   if(impact>.18){recordImpact(a,-dir,impact*.09);recordImpact(b,dir,impact*.09)}
-  a.energy=Math.max(0,a.energy-damage);
-  b.energy=Math.max(0,b.energy-damage);
+  a.energy=Math.max(0,a.energy-damage*(a.shield>0?.25:1));
+  b.energy=Math.max(0,b.energy-damage*(b.shield>0?.25:1));
   if(impact>.68){me=0;a.burst=false;b.jet=0}
   const loss=.002+.075*impact**2;
   a.v*=1-loss;b.v*=1-loss;
@@ -8378,7 +8502,7 @@ function barrierContact(r,ai){
   const severity=impact*Math.min(1,r.v/18);
   recordImpact(r,side,.055+.19*severity);
   r.v*=1-(.09+.51*severity);
-  r.energy=Math.max(0,r.energy-1-12*severity);
+  r.energy=Math.max(0,r.energy-(1+12*severity)*(r.shield>0?.25:1));
   if(ai)return;
   xe=.12+.33*severity;
   gi(120,.24,.035+.065*severity,"sawtooth",Li?.currentTime,28);
@@ -8440,15 +8564,16 @@ const boostLimit=roadLimit(qi,n,true);
 energyBoost(c,$,boostHeld&&H&&xe<=0,boostLimit);
 let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
 if(Fe<c.recoverUntil&&c.dx*c.x>0)c.dx=0}if(c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),!c.wallSide&&(c.x+=c.dx*$/(f.width||1)),!c.wallSide&&S$(c.x)>Cc&&barrierContact(c,s),!s&&wallRecovery(c,t,$),f.air>0&&!c.wallSide&&!c.awaitDrive&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),f.chargedPad&&(c.energy=Re(100,c.energy+12)),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200))),s&&!El.done&&!El.phase&&!c.phase&&S$(El.s-c.s)<.55*Bt&&S$(El.x-c.x)*(f.width||1)<n2)sideContact(El,c,f.width||1);dB(c,n,Fe)&&!s&&(!trial&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),c.done?gi(1175,.55,.12):c.crossings>1&&(gi(880,.3,.1),K$(c.crossings===3?"FINAL LAP":"LAP 2",1.1)))}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
-function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":N6.KeyB&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
+function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){shieldReadout();if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?.qualifying?"Q":trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":N6.KeyB&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("countDigit").hidden=_l!=="count"||gridWaiting,
 pl("countDigit").textContent=String(Math.ceil(_e)),
-pl("gridHint").textContent=trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.awaitDrive?"STEER TO REJOIN":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid,
+pl("gridHint").textContent=trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.awaitDrive?"STEER TO REJOIN":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   d$=!1;_m();Wm();
   if(trial){trial.frames=[];trial.full=false;sampleTrial()}
-  if(Oe)checkpoint(dt);
-  h6(),_l="count",Ba(),gridIntro(),announce(Je[Qi][0]+". Grid position "+El.slot,true),pl("start").blur()}function It(){boardRequest++;if(trial){Ne=trial.pickups;trial=null}gridWaiting=false;d$=!1,Oe&&(Qi=st),Oe=!1,Wm(),_l="menu",Ba(),h6()}function $n($,l,i){let e=pl("panel");e.hidden=!1,e.innerHTML="<h2>"+$+"</h2>"+l;for(let[t,a]of Object.entries(i)){let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}}var gr;function tn(){N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseMenu())}
+  if(Oe&&!trial)checkpoint(dt);
+  h6(),_l="count",Ba(),gridIntro(),announce(Je[Qi][0]+(trial?.qualifying?". Qualifying. One timed lap.":". Grid position "+El.slot),true),pl("start").blur()}function It(){qualifiedGrid=null;boardRequest++;if(trial){Ne=trial.pickups;trial=null}gridWaiting=false;d$=!1,Oe&&(Qi=st),Oe=!1,Wm(),_l="menu",Ba(),h6()}function $n($,l,i){let e=pl("panel");e.hidden=!1,e.innerHTML="<h2>"+$+"</h2>"+l;for(let[t,a]of Object.entries(i)){let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}}var gr;function tn(){N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseMenu())}
 // Mobile controls. Sensor access lasts only for this page session.
 const mobileInput = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let turboAuto=mobileInput;
@@ -8603,7 +8728,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 pl("help").onclick = controlsMenu;
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or slide between ◀ and ▶ to steer. You can also steer on either half of the track. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. After a stop, steer or press thrust again to rejoin. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold B for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. Fire only consumes a siphon or slipstream burst when a rival is in range and the effect can work. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or slide between ◀ and ▶ to steer. You can also steer on either half of the track. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. After a stop, steer or press thrust again to rejoin. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold B for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. Fire only consumes a siphon or slipstream burst when a rival is in range and the effect can work. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[1,5,4,3,2,0];
 var Oc=["Close","High Nose","Nose","Far","Wide","Chase"];
@@ -8626,8 +8751,12 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",["Rookie","Pro","Elite"],ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Grid camera",["Driver","Overview"],+cinematics,l=>setPresentation("intro",!!l)],["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup","<p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. You start P16 in every race. After each championship round the other drivers line up in finishing order.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>CC BY 4.0 credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p>"+$.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join(""),{Done:It}),document.querySelectorAll("select").forEach((l,i)=>l.onchange=()=>$[i][3](l.selectedIndex))};pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;pl("kit").onclick=()=>{exchangeItem(El);pl("kit").blur()};function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};pl("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.fullscreenEnabled||(pl("full").hidden=!0);onkeydown=$=>{
+xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",["Rookie","Pro","Elite"],ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Grid camera",["Driver","Overview"],+cinematics,l=>setPresentation("intro",!!l)],["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup","<p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>CC BY 4.0 credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p>"+$.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join(""),{Done:It}),document.querySelectorAll("select").forEach((l,i)=>l.onchange=()=>$[i][3](l.selectedIndex))};pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;pl("kit").onclick=()=>{exchangeItem(El);pl("kit").blur()};function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};pl("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.fullscreenEnabled||(pl("full").hidden=!0);onkeydown=$=>{
   if($.target?.tagName==="INPUT"&&$.code!=="Escape")return;
+  if($.code==="KeyE"){
+    if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey)energyShield();
+    return;
+  }
   if($.code==="KeyV"||$.code==="KeyB"){
     if(_l==="race"&&!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey)N6[$.code]=true;
     return;
@@ -8656,6 +8785,7 @@ function br(el, screen) {
   function press(id, point) {
     const action = key(point);
     if(gridWaiting&&_l==="count"&&(screen||action==="Space"||action==="ArrowUp"))beginCountdown();
+    if(action==="KeyE"){energyShield();return}
     if(action==="ShiftLeft"){toggleTurbo();return}
     rt.set(id, action);
     if (action === "KeyF") usePickup();
@@ -8813,6 +8943,7 @@ function readSeason(){
     typeof state.pickups!=="boolean"||!list(state.models,16)||new Set(state.models).size!==8||
     !state.models.every((v,i)=>index(v,de.length)&&v===state.models[i^1])||
     ![state.points,state.duels].every(a=>list(a,16)&&a.every(k=>index(k,1000)))||
+    (state.qualifying!=null&&(!list(state.qualifying,16)||new Set(state.qualifying).size!==16||!state.qualifying.every(i=>index(i,16))))||
     !grid(state.grid)||!grid(state.standings)||!index(state.colour,garagePaint.length)||
     !list(state.parts,3)||!state.parts.every(c=>c===null||garagePaint.includes(c))||
     !index(state.rival+1,17))return null;
@@ -8826,7 +8957,7 @@ function readSeason(){
 function checkpoint(round){
   if(!Oe)return;
   memorySeason=round===schedule.length?null:{
-    round,calendar:schedule.length,level:ma,pickups:Ne,models:Ha.slice(),points:u6.slice(),duels:duels.slice(),
+    round,calendar:schedule.length,qualifying:round===dt?qualifiedGrid?.slice():undefined,level:ma,pickups:Ne,models:Ha.slice(),points:u6.slice(),duels:duels.slice(),
     rival:rivalId,grid:nextGrid.slice(),standings:seriesOrder.slice(),colour:Uc,parts:details.slice(1)
   };
   try{
@@ -8836,6 +8967,7 @@ function checkpoint(round){
   }catch{seasonStored=false}
 }
 function restoreSeason(save){
+  qualifiedGrid=save.qualifying?.slice()??null;
   Oe=true;st=schedule[0];dt=save.round;Qi=schedule[dt];Ha=save.models.slice();le=Ha[0];
   ma=save.level;Ne=save.pickups;Uc=save.colour;
   details.splice(1,3,...save.parts);
@@ -8870,13 +9002,59 @@ function readRun(id){
        Math.abs(f[3])<10000&&f[4]>=0&&f[4]<10000))return null;
   trialCache.set(id,run);return run;
 }
+// Run each opponent alone from the same pole box, with their own chassis,
+// driving style and boost decisions. No traffic, pickups or championship points.
+function qualifyingTime(i){
+  const r={...sa(1),i,model:Ha[i],nearby:[],v:0,dx:0,energy:75,jet:0,crossings:0};
+  const finish=Gc+11,step=1/30;
+  let elapsed=0,lastPad=-1;
+  while(r.s<finish&&elapsed<600){
+    const k=Math.floor(r.s),road=qi[Pe(k)];
+    sB(r,road,step,false);
+    r.jet-=step;
+    raceRival(r,road,k,step);
+    r.x=h$(r.x+r.dx*step/(road.width||1),-Cc,Cc);
+    if(road.pad!==null&&Math.abs(r.x-road.pad)<.24&&lastPad!==Math.floor(k/60)){
+      lastPad=Math.floor(k/60);r.jet=Math.max(r.jet,.88);
+      if(road.chargedPad)r.energy=Math.min(100,r.energy+12);
+    }
+    if(road.seaLane)r.v=Math.max(0,r.v-1.35*step);
+    if(road.air)r.v=Math.max(r.v,17);
+    r.s+=r.v*step;elapsed+=step;
+  }
+  return elapsed-Math.max(0,r.s-finish)/Math.max(.01,r.v);
+}
+function startQualifying(){
+  if(_l!=="count"||!gridWaiting||trial||qualifiedGrid)return;
+  trial={qualifying:true,pickups:Ne};Ne=false;
+  Om();
+  trial.times=Pr.map((_,i)=>i?qualifyingTime(i):0);
+  trial.pole=Math.min(...trial.times.slice(1));
+  d2();
+}
+function qualifyingResult(){
+  trial.times[0]=Fe;
+  const order=Pr.map((_,i)=>i).sort((a,b)=>trial.times[a]-trial.times[b]||a-b);
+  const pos=order.indexOf(0)+1;
+  const start=()=>{
+    if(!trial?.qualifying)return;
+    qualifiedGrid=order;Ne=trial.pickups;trial=null;Om();
+  };
+  const rows=order.map((id,k)=>'<div class="raceRow'+(id?'':' own')+'"><span>'+(k+1)+'</span><div><b>'+Pr[id]+'</b></div><small>'+de[Ha[id]][0]+'</small><strong>'+clockText(trial.times[id])+'</strong></div>').join("");
+  $n(pos===1?"Pole position":"Qualified · P"+pos,
+    "<p>"+Je[Qi][0]+" · "+clockText(Fe)+" · Simulated rival laps</p>",
+    {["Race from P"+pos]:start,"Main menu":It});
+  pl("panel").insertAdjacentHTML("beforeend",rows);
+  pl("panel").scrollTop=0;
+  if(Oe){qualifiedGrid=order;Ne=trial.pickups;checkpoint(dt);Ne=false}
+}
 function beginTrial(){
   if(!trial)trial={pickups:Ne};
   Oe=false;Ne=false;trial.best=readRun(Qi);
   Om();
 }
 function sampleTrial(){
-  if(!trial)return;
+  if(!trial||trial.qualifying)return;
   const ms=Math.round((El.done||Fe)*1000),frames=trial.frames;
   if(!El.done&&ms-(frames.at(-1)?.[0]??-100)<80)return;
   if(frames.length>=18000){trial.full=true;return}
@@ -8920,6 +9098,7 @@ function makeGhost(scene,track,run){
 }
 function finishTrial(){
   Fe=El.done;_l="trialResult";Ba();pl("shade").hidden=false;
+  if(trial.qualifying){qualifyingResult();return}
   const previous=trial.best?.time,newBest=!previous||Fe<previous;
   let message="";
   if(newBest&&!trial.full){
@@ -9007,7 +9186,7 @@ function trialMenu(){
     {[best?"Race ghost":"Start trial"]:beginTrial,Leaderboard:()=>leaderboard(false),Back:It});
 }
 
-function an($){seriesOrder=[];nextGrid=[];rivalId=-1;duels=Pr.map(()=>0);Ha=Um();Oe=$,st=$?schedule[0]:Qi,dt=0,u6=Pr.map(()=>0),Qi=st,Om()}// Personal circuit records, shared by single races and championship rounds.
+function an($){qualifiedGrid=null;seriesOrder=[];nextGrid=[];rivalId=-1;duels=Pr.map(()=>0);Ha=Um();Oe=$,st=$?schedule[0]:Qi,dt=0,u6=Pr.map(()=>0),Qi=st,Om()}// Personal circuit records, shared by single races and championship rounds.
 const circuitBooks=new Map();
 let temporaryRecords=false;
 function timeKey(id){return "vecr.times.1."+id+(id===6?".panorama":id===2?".nordschleife":id===1?".summit":id===3?".grand":id===5?".reef":id===9?".paced":id===8?".sound":"")}
@@ -9135,7 +9314,7 @@ function I2(){
   const next=Oe?(last?"Restart series":"Next · "+Je[schedule[dt+1]][0]):"Race again";
   function advance(){
     if(_l!=="end")return;
-    if(Oe&&!last){Qi=schedule[++dt];Om()}
+    if(Oe&&!last){qualifiedGrid=null;Qi=schedule[++dt];Om()}
     else{Qi=st;an(Oe)}
   }
   function home(){Qi=st;It()}
@@ -9235,7 +9414,7 @@ function loadingRecords(id){
 }
 function gridIntro(){
   gridWaiting=true;
-  pl("gridStart").textContent=mobileInput?"Tap to start":"Press Space to start";
+  pl("gridStart").textContent=trial?.qualifying?(mobileInput?"Tap to qualify":"Space to qualify"):mobileInput?"Tap to start":"Press Space to start";
   d2();
 }
 function beginCountdown(){
@@ -9246,6 +9425,7 @@ function beginCountdown(){
   d2();
 }
 pl("gridStart").onclick=beginCountdown;
+pl("qualify").onclick=startQualifying;
 function finishLoad(){
   loader.classList.add("ready");loader=null;
 }

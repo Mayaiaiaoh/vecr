@@ -6,7 +6,7 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
-const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
+const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;const stage=sc.getObjectByName("Finish podium")
@@ -873,5 +873,88 @@ console.log("Championship points, podium, team continuity, standings and restart
  }
  console.log("Random launches, solo trials and ghost reload on all 16 circuits passed");
  localStorage=storage;
+}
+{
+ const originals={storage:localStorage,auto:Ym,items:Ne,season:memorySeason};
+ const prefs=new Map();
+ localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
+ Ne=true;Ym=true;an(true);
+ assert.equal(El.slot,16);assert(!pl("qualify").hidden);
+ const lineup=Ha.join();
+ pl("qualify").onclick();
+ assert(trial.qualifying&&!Ne&&Oe&&re.length===1&&pl("qualify").hidden);
+ assert(trial.times.slice(1).every(t=>t>20&&t<80));
+ assert.equal(trial.pole,Math.min(...trial.times.slice(1)));
+ const oldBest=circuitBook(Qi).lap;
+ beginCountdown();for(let j=0;j<301;j++)ym(.01);
+ for(let i=0;i<15000&&_l==="race";i++){
+   const road=qi[Pe(Math.floor(El.s))],steer=road.turn*1.46*(El.v/24)**2+(road.turn*.39-El.x)*5-El.dx*.35;
+   N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
+   ym(.012);if(i%300===0){f2(.016);d2()}
+ }
+ assert.equal(_l,"trialResult");assert.equal(El.laps.length,1);
+ assert.equal(circuitBook(Qi).lap,oldBest);
+ const place=1+trial.times.filter(t=>t<Fe).length;
+ assert.equal(pl("panel").innerHTML.match(/raceRow/g).length,16);
+ pl("panel").children.findLast(b=>b.textContent==="Race from P"+place).onclick();
+ assert(!trial&&Ne&&Oe&&gridWaiting&&pl("qualify").hidden);
+ assert.equal(re.length,16);assert.equal(El.slot,place);assert.equal(Ha.join(),lineup);
+ assert.equal(new Set(re.map(r=>r.slot)).size,16);
+ assert.equal(u6.reduce((a,b)=>a+b),0);
+ const grid=re.map(r=>r.slot).join();
+ It();memorySeason=undefined;restoreSeason(readSeason());
+ assert.equal(re.map(r=>r.slot).join(),grid);
+ for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
+ Fe=El.done;I2();pl("advance").onclick();assert.equal(El.slot,16);assert(!qualifiedGrid);
+ It();Qi=8;an(false);assert.equal(El.slot,16);
+ pl("qualify").onclick();_l="race";El.done=Fe=trial.pole-.1;finishTrial();
+ pl("panel").children.findLast(b=>b.textContent==="Race from P1").onclick();
+ assert.equal(El.slot,1);assert.equal(re.length,16);
+ console.log("Optional single and championship qualifying, full lap, pole, save and next grid passed");
+ _l="race";gridWaiting=false;
+ const keyE={code:"KeyE",target:{tagName:"BODY"}};
+ El.energy=39;onkeydown(keyE);assert(!El.shield);
+ El.energy=60;onkeydown(keyE);onkeydown({...keyE,repeat:true});
+ assert.equal(El.energy,40);assert.equal(El.shield,3);assert(blocked(El));
+ a2({type:0,owner:re[2]},El);assert.equal(El.energy,40);
+ const guard=pl("protect");guard.dataset.k="KeyE";br(guard,false);
+ Ne=false;H2(3.01);assert.equal(El.shield,0);
+ Fe=7;onkeydown(keyE);assert(!El.shield);
+ Fe=8;guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
+ assert.equal(El.energy,20);assert.equal(El.shield,3);
+ const car=shield=>({v:21,x:.9,dx:2,shield,energy:100});
+ const hit=car(0),protectedCar=car(3);
+ barrierContact(hit,true);barrierContact(protectedCar,true);
+ assert(Math.abs(100-protectedCar.energy-(100-hit.energy)*.25)<1e-6);
+ assert.equal(hit.v,protectedCar.v);
+ const front={s:22,v:18,x:0,dx:0},right={s:20,x:.38,dx:0,v:23},left={...right,x:-.38};
+ const racer={s:20,v:22,x:0,nearby:[front,right]};
+ assert(passingLine(racer,front,{width:1},.35,1)<0);
+ racer.nearby.push(left);assert.equal(passingLine(racer,front,{width:1},.35,1),null);
+ const guardCar=re[4],chaser=re[7];
+ Object.assign(guardCar,{s:25,nearby:[chaser],x:0,v:19});
+ Object.assign(chaser,{s:21,x:.29,v:21});
+ const straight=qi.findIndex((t,k)=>k>18&&!t.lane&&Math.abs(t.turn)<.2&&Math.abs(qi[Pe(k+4)].turn)<.2&&Math.abs(qi[Pe(k+7)].turn)<.2&&
+    !qi[Pe(k+14)].lane&&qi.slice(k,k+36).every(o=>o.pad===null&&!o.pickup));
+ assert(straight>0);
+ raceRival(guardCar,qi[straight],straight,.01);assert(guardCar.guardUntil>25);
+ const line=guardCar.guardLine;chaser.x=-.4;raceRival(guardCar,qi[straight],straight,.01);
+ assert.equal(guardCar.guardLine,line);
+ chaser.s=24;raceRival(guardCar,qi[straight],straight,.01);assert.equal(guardCar.guardUntil,0);
+ console.log("Energy shield inputs, damage, cooldown and AI space checks passed");
+ const roadMesh={material:{}},shadow=shadowField([roadMesh],8);
+ const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>"};
+ roadMesh.material.onBeforeCompile(shader);
+ assert(shader.vertexShader.includes("veLight=")&&shader.fragmentShader.includes("veLight"));
+ const quality=wm;wm=3;shadow(new hi(),1,0,false);assert(shader.uniforms.veShade.value>0);
+ shadow(new hi(),1,0,true);assert.equal(shader.uniforms.veShade.value,0);
+ const scene=new it,craft=Qr(le,"#88ccff",1),fx=damageFX(scene,[craft]);
+ recordImpact(El,1,.2);fx([El],Fe+.12,true);
+ const streak=scene.getObjectByName("Impact streaks");
+ assert(streak.visible&&streak.geometry.drawRange.count===144);
+ assert(streak.geometry.attributes.position.array.every(Number.isFinite));
+ fx([El],Fe+1,true);assert(!streak.visible);Mm(scene);wm=quality;
+ console.log("Moving shade, tunnel exclusion and impact trail geometry passed");
+ It();localStorage=originals.storage;Ym=originals.auto;Ne=originals.items;memorySeason=originals.season;
 }
 }
