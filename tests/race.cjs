@@ -43,6 +43,9 @@ function exercise(){
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],4);
  toggleTurbo();s2();setThrottle(true);xm(0);_l="menu";
  console.log("Mobile camera, throttle, steering and turbo passed");
+ assert.equal(schedule.length,12);
+ assert.equal(new Set(schedule).size,12);
+ assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);
    assert(pl("loadCourse").textContent.includes("km"));
@@ -85,6 +88,26 @@ function exercise(){
            assert(surface.getY((row*cells+col)*6+offset)<p.y,"Polar terrain clips road at "+k);
        }
      }
+   }
+   if([2,10,11].includes(id)){
+     assert(qi.gp&&pl("loadCourse").textContent.includes("/ 12"));
+     const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
+     assert(previewScene.getObjectByName(landmark[id]));
+     assert.equal(qi.some(t=>t.tunnel),id===10);
+     if(id===2){
+       assert.equal(qi.length*qi.step,20832);
+       assert(timeKey(id).endsWith(".nordschleife"));
+       assert(qi.some(t=>t.sector==="Karussell"));
+     }
+     qi.forEach((a,j)=>{
+       assert(a.width>=1.38);
+       const b=qi[(j+1)%qi.length];
+       for(const side of [-1,1]){
+         const edge=b.pos.clone().addScaledVector(b.right,side*De*b.width)
+           .sub(a.pos).addScaledVector(a.right,-side*De*a.width);
+         assert(edge.dot(a.f)>0,"Folded inside kerb at "+id+"/"+j);
+       }
+     });
    }
    const runway=previewScene.getObjectByName("Boost runway lights");
    assert.equal(runway.geometry.attributes.position.count,12*qi.filter(t=>t.pad!==null).length);
@@ -161,6 +184,9 @@ function exercise(){
 }
 
  assert(fa(100)>fa(75)&&fa(75)>fa(0)&&powerFactor(100)>powerFactor(0));
+ assert.equal(schedule.length,12);
+ assert.equal(new Set(schedule).size,12);
+ assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);_l="race";
    for(let k=0;k<3000&&!El.wallSide;k++)ym(.012);
