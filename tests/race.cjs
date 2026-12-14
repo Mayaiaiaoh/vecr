@@ -450,7 +450,20 @@ console.log("Contact and exit tests passed")
 {
  const scene=new it(),track=yc(10);
  for(let id=0;id<de.length;id++){
-   const ship=Qr(id,0xff0022,1);
+   const ship=Qr(id,garagePaint[id%garagePaint.length],1);
+   let painted=0;
+   ship.body.traverse(mesh=>{
+     if(!mesh.material?.isMeshStandardMaterial||!mesh.material.map)return;
+     const {uv,position}=mesh.geometry.attributes;
+     assert.equal(uv.count,position.count);
+     assert(uv.array.every(Number.isFinite));
+     if(mesh.material.name!=="Team lacquer")return;
+     assert(uv.array.every(v=>v>=0&&v<=1));
+     assert(mesh.material.map.name.includes(de[id][0].toUpperCase()));
+     assert.equal(mesh.material.map.image.width,512);
+     painted++;
+   });
+   assert(painted>0);
    scene.add(ship.group);
    const centre=new t$().setFromObject(ship.body).getCenter(new hi());
    const paint=pr(scene,track,[ship]);
@@ -469,7 +482,12 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- console.log("Shield and hit attachment on all chassis passed");
+ assert.equal(paintNames.length,12);assert.equal(garagePaint.length,12);
+ assert.equal(_c.length,8);assert.equal(re.length,8);
+ const prior=Uc;Uc=11;Tr();f2(.016);
+ assert(pl("garageBox").innerHTML.includes("Graphite"));
+ Uc=prior;It();
+ console.log("Team paint, texture coordinates, shields and hits on all chassis passed");
 }
 {
   an(true);_l="race";
