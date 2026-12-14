@@ -7708,7 +7708,9 @@ if(y){
   i.fov=C?54:48;
   let x=B*B$(f),height=4.85+B$(N*.5)*.52,z=-B*Wj(f);
   if(r.spa||r.gp){
-    x=De*r[2].width*.78*B$(f);
+    // Keep the menu orbit inside both the road and the camera radius.
+    // Wide grids otherwise put x beyond B and invalidate the view matrix.
+    x=Math.min(De*r[2].width,B)*.78*B$(f);
     z=-Math.sqrt(B*B-x*x);
   }
   i.position.copy(q(x,height,z));i.up.set(0,1,0);i.lookAt(q(0,1.7,0));

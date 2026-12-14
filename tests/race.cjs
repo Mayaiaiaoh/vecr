@@ -91,6 +91,23 @@ function exercise(){
    const button=pl("tracks").children.find(b=>+b.dataset.n===id);
    assert(/^#[a-f0-9]{6}$/i.test(button.style["--track"]));
    assert(button.innerHTML.includes("<polygon")&&!/undefined|NaN/.test(button.innerHTML));
+   if(qi.gp||qi.spa){
+     const state=_l,clock=Vm,w=innerWidth,h=innerHeight;
+     _l="menu";
+     const target=spaPoint(qi,El.s).addScaledVector(qi[0].u,1.7);
+     for(const [width,height] of [[1440,900],[844,390],[390,844],[1024,768]]){
+       innerWidth=width;innerHeight=height;Cm();
+       for(let frame=0;frame<16;frame++){
+         Vm=frame*Math.PI/(8*.32);f2(.016);
+         const camera=window.lastCamera;
+         camera.updateMatrixWorld();
+         const focus=target.clone().project(camera);
+         assert(camera.isPerspectiveCamera&&Math.abs(focus.x)<.55&&Math.abs(focus.y)<.55&&Math.abs(focus.z)<1,"Menu framing "+id+"/"+frame);
+         assert(camera.position.clone().sub(target).dot(qi[0].f)>8,"Menu camera passed the nose on "+id);
+       }
+     }
+     _l=state;Vm=clock;innerWidth=w;innerHeight=h;Cm();
+   }
    const preview=Ar(qi,Je[id][3]);
    preview.show({render(scene,cam){
      assert(cam.isOrthographicCamera);
