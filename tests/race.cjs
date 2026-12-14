@@ -6,7 +6,7 @@ const src=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty:noop},getContext:()=>ctx,append(b){this.children.push(b)},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add:noop,remove:noop,toggle:noop},dataset:{},children:[],blur:noop})
 const elements={}
-const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){const stage=sc.getObjectByName("Finish podium")
+const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
   sc.updateMatrixWorld()
@@ -16,7 +16,7 @@ if(stage?.visible){
   assert(projected.every(p=>Math.abs(p.x)<.93&&Math.abs(p.y)<.8&&Math.abs(p.z)<1))
   for(const obj of stage.children)assert(obj.matrixWorld.elements.every(Number.isFinite))
 }
-assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&Number.isFinite(cam.fov))}}
+assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().every(Number.isFinite)&&(cam.isOrthographicCamera?cam.projectionMatrix.elements.every(Number.isFinite):Number.isFinite(cam.fov)))}}
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
@@ -90,6 +90,43 @@ function exercise(){
      for(const camera of [0,1,2,3,4,5]){
        xm(camera);Vm+=.016;f2(.016)
      }
+   }
+   // Sample all views at 60 Hz over the lap seam, timing line and approach jumps.
+   _l="race";El.x=.42;El.v=34;
+   for(let camera=0;camera<6;camera++){
+     xm(camera);
+     let before,delta;
+     for(let frame=-45;frame<=72;frame++){
+       El.s=Gc+frame*34/60;
+       f2(1/60);
+       const cam=window.lastCamera;
+       if(before){
+         const move=cam.position.clone().sub(before.p);
+         assert(cam.quaternion.angleTo(before.q)<.05,"Camera rotation spike on "+Je[id][0]);
+         if(delta)assert(delta.distanceTo(move)<.55,"Camera position spike on "+Je[id][0]);
+         delta=move;
+       }
+       before={q:cam.quaternion.clone(),p:cam.position.clone()};
+     }
+   }
+   Wm();_l="count";
+   if(id===9){
+     _l="menu";
+     for(const [w,h] of [[390,844],[844,390],[1440,900]]){
+       innerWidth=w;innerHeight=h;Cm();
+       const start=sa(na).s;
+       const base=qi[Math.floor(start)];
+       for(let phase=0;phase<12;phase++){
+         Vm=phase*Math.PI/6/.32;d$=false;f2(.016);
+         const cam=window.lastCamera;
+         const local=cam.position.clone().sub(spaPoint(qi,start)).applyQuaternion(base.q.clone().invert());
+         assert(Math.abs(local.x)<De*base.width,"Spa pit wall obstructs preview");
+         d$=true;f2(.016);
+         assert(window.lastCamera.isOrthographicCamera);
+         assert(window.lastCamera.position.y>8000);
+       }
+     }
+     d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
    }
    tn();assert.equal(_l,"pause");tn();assert.equal(_l,"count");assert.equal(introRemaining,0);
    It();
