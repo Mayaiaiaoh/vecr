@@ -340,6 +340,24 @@ function exercise(){
    const bolt=previewScene.getObjectByName("Null lightning");
    assert.equal(!!bolt,id===4);
    if(id===4){
+     assert(qi.board&&qi.length===1440&&timeKey(4).endsWith(".bus"));
+     for(const sign of [-1,1])assert(qi.filter(a=>a.f.y*sign>.995).length>45);
+     assert.equal(qi.filter((a,i)=>a.tunnel&&!qi[i-1].tunnel).length,3);
+     for(const [k,a] of qi.entries()){
+       const next=qi[(k+1)%qi.length];
+       assert(a.f.angleTo(next.f)<.085&&a.u.angleTo(next.u)<.18);
+       assert(Math.abs(a.pos.distanceTo(next.pos)-qi.step)<.05);
+       assert(!a.air&&!a.launch);
+     }
+     for(const name of ["Null relay towers","Null backplane","Null conduits","Broadcast camera"])
+       assert(previewScene.getObjectByName(name));
+     const heli=previewScene.getObjectByName("Race helicopter");
+     for(const k of [166,715,896,1329]){
+       const fly=(j,time)=>dome.userData.eventFX(time,qi[j].pos,{...El,s:j},"race",new te());
+       fly(k,1);assert(heli.visible);
+       const start=heli.position.clone();fly(k+12,1.4);
+       assert(heli.position.distanceTo(start)>20);
+     }
      const skyline=previewScene.getObjectByName("Null skyline");
      const lights=previewScene.getObjectByName("Null tower lights");
      const view=new te(65,1,.18,4200);
@@ -376,6 +394,15 @@ function exercise(){
      assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
      onkeyup(backKey);f2(.016);assert.equal(en,saved);
      assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))>.9999);
+     if(id===4){
+       let last;
+         for(let k=0;k<qi.length;k++){
+           El.s=k;f2(1/60);
+           const cam=window.lastCamera;
+           if(last)assert(cam.quaternion.angleTo(last)<.13,"Null camera spike "+El.s+" view "+camera);
+           last=cam.quaternion.clone();
+         }
+     }
      let before,delta;
      for(let frame=-45;frame<=72;frame++){
        El.s=Gc+frame*34/60;
