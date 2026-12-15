@@ -1388,5 +1388,25 @@ function exerciseEvents(){
  assert.equal(duelStrength(4),1);assert.equal(duelStrength(3),0);
  Oe=false;ft=false;pl("setup").onclick();pl("testVoice").onclick();
  assert.equal(spoken.text,"Boost activated.");assert.equal(spoken.volume,1);It();assert(!spoken);
+ circuitBooks.clear();
+ store.set(timeKey(Qi),JSON.stringify({lap:40,race:126,raceTag:"AB12",lapTag:"<i/>"}));
+ const entry=pl("recordEntry"),tag=pl("recordName"),submit=()=>entry.onsubmit({preventDefault(){}});
+ podiumRecord();assert(entry.hidden);assert(pl("recordCaption").textContent.includes("AB12"));
+ assert(!circuitBook(Qi).lapTag);
+ assert(!logTime("race",126));assert.equal(circuitBook(Qi).raceTag,"AB12");
+ assert(logTime("race",120));assert(logTime("lap",37));
+ podiumRecord();assert(!entry.hidden&&pl("recordSave").disabled);
+ tag.value="a!2";tag.oninput();submit();assert(!entry.hidden&&!circuitBook(Qi).raceTag);
+ podiumRecord();assert.equal(tag.value,"A2");
+ tag.value="maYa5";tag.oninput();submit();
+ assert(entry.hidden&&pl("recordCaption").textContent.includes("MAYA · 02:00.000"));
+ circuitBooks.clear();
+ assert.equal(circuitBook(Qi).lapTag,"MAYA");assert.equal(circuitBook(Qi).raceTag,"MAYA");
+ Wm();assert(logTime("lap",34));podiumRecord();assert(!entry.hidden);
+ tag.value="0042";tag.oninput();submit();
+ circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"0042");assert.equal(circuitBook(Qi).raceTag,"MAYA");
+ assert(pl("records").innerHTML.includes("0042")&&pl("records").innerHTML.includes("MAYA"));
+ Wm();podiumRecord();assert(entry.hidden);
+ console.log("Four-character race and lap tags, input, migration, ties, podium and reload passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }

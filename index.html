@@ -342,8 +342,24 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
+<div id="recordStrip">
+  <small id="recordCaption" aria-live="polite"></small>
+  <form id="recordEntry" hidden>
+    <input id="recordName" aria-label="Four letters or digits for your record" placeholder="AB12" type="text" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" required autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+    <button id="recordSave" type="submit" disabled>Save</button>
+  </form>
+</div>
 <nav><button id="advance"></button><button hidden id="watchReplay">Replay</button><button id="viewBoard"></button><button id="returnMenu">Main menu</button></nav></footer>
 </div><style>
+#recordStrip{display:flex;width:fit-content;max-width:96vw;margin:0 auto 1vh;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;border-left:3px solid var(--acid);background:#061327f5;box-sizing:border-box}
+#ceremony #recordCaption{color:#b7f4ff;letter-spacing:.035em;text-transform:uppercase}
+#recordEntry:not([hidden]){display:flex;pointer-events:auto;gap:5px;align-items:stretch}
+#recordName{color:white;background:#112a45;border:1px solid #64deff;width:5.2em;text-align:center;font:bold 16px monospace;letter-spacing:.17em;padding:5px 0;user-select:text;touch-action:manipulation}
+#recordName::placeholder{color:#9eb5ca}
+#ceremony #recordSave{background:var(--acid);color:#061325;padding:6px 11px;font-weight:900}
+#recordSave:disabled{opacity:.52}
+@media(max-width:420px){#ceremony #recordCaption{font-size:10px}#recordStrip{gap:3px 6px}}
+@media(max-height:440px){#recordStrip{margin-bottom:4px;padding:2px 5px}}
 #ceremony #podiumDetail.trophy{display:inline-block;color:#ffe391;background:#13182deb;padding:4px 10px;border-bottom:2px solid #dda735;font-size:clamp(10px,1.8vh,15px)}
 #pilotName{box-sizing:border-box;width:100%;padding:12px;font:inherit;background:#101e34;color:white;border:1px solid #66d9ef}
 #menu #raceModes{display:flex;gap:5px;align-items:stretch}
@@ -10632,6 +10648,9 @@ function circuitBook(id){
       const time=Number(localStorage.getItem(key));
       if(time>0&&Number.isFinite(time)){retain("race",time);legacy.push(key)}
     }
+    for(const type of ["lap","race"]){
+      if(book[type]&&data[type]===book[type]&&validTag(data[type+"Tag"]))book[type+"Tag"]=data[type+"Tag"];
+    }
     if(legacy.length||Array.isArray(data.lap)||Array.isArray(data.race)){
       if(saveBests(id,book))for(const key of legacy)localStorage.removeItem(key);
     }
@@ -10644,25 +10663,63 @@ function logTime(type,time){
   const book=circuitBook(Qi);
   if(book[type]&&time>=book[type])return false;
   book[type]=time;
+  delete book[type+"Tag"];
+  (El.recordTimes??={})[type]=time;
   saveBests(Qi,book);
   return true;
 }
 function bestText(time){return time?clockText(time):"—"}
+function validTag(value){
+  return typeof value==="string"&&/^[A-Z0-9]{4}$/.test(value);
+}
+function recordText(book,type){
+  return (book[type+"Tag"]?book[type+"Tag"]+" · ":"")+bestText(book[type]);
+}
+// Keep the entry attached to this finish when the live podium becomes final.
+function podiumRecord(){
+  const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
+  const save=pl("recordSave"),caption=pl("recordCaption");
+  const earned=["race","lap"].filter(type=>El.recordTimes?.[type]===book[type]&&!book[type+"Tag"]);
+  if(!El.entryOpened){
+    input.value="";El.entryOpened=true;
+  }
+  const label=earned.length===2?"New lap + race":earned.length?"New "+earned[0]:"Race record";
+  caption.textContent=label+" · "+recordText(book,earned[0]||"race")+(temporaryRecords?" · Tab only":"");
+  form.hidden=!earned.length;
+  if(!earned.length)return;
+  input.oninput=()=>{
+    input.value=input.value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,4);
+    save.disabled=!validTag(input.value);
+  };
+  input.oninput();
+  const driver=El,id=Qi;
+  form.onsubmit=event=>{
+    event.preventDefault();
+    if(driver!==El||id!==Qi||!validTag(input.value)||form.hidden)return;
+    for(const type of earned){
+      if(book[type]===driver.recordTimes[type]&&!book[type+"Tag"])book[type+"Tag"]=input.value;
+    }
+    saveBests(id,book);
+    input.blur?.();podiumRecord();mapRecords(id);
+  };
+}
 function mapRecords(id){
   const best=circuitBook(id);
-  pl("records").innerHTML='<span>Best lap <b>'+bestText(best.lap)+'</b></span><span>Best race <b>'+bestText(best.race)+'</b></span>'+(temporaryRecords?'<small>Session only</small>':'');
+  pl("records").innerHTML='<span>Best lap '+(best.lapTag||'')+'<b>'+bestText(best.lap)+'</b></span><span>Best race '+(best.raceTag||'')+'<b>'+bestText(best.race)+'</b></span>'+(temporaryRecords?'<small>Session only</small>':'');
 }
 function drawMapTimes(left,bottom){
   const best=circuitBook(Qi);
   Bi.save();
   const size=Ve<450?10:11;
   const y=bottom+1;
-  Bi.fillStyle="#050f24dc";Bi.fillRect(left-3,y,113,31);
+  Bi.fillStyle="#050f24dc";Bi.fillRect(left-3,y,best.raceTag||best.lapTag?144:113,31);
   Bi.font="bold "+size+"px monospace";
   Bi.textAlign="left";Bi.textBaseline="middle";
   for(const [row,label,value] of [[0,"LAP",best.lap],[1,"RACE",best.race]]){
     Bi.fillStyle=row?"#71efff":"#e1ff39";Bi.fillText(label,left+2,y+8+row*14);
     Bi.fillStyle="white";Bi.fillText(bestText(value),left+35,y+8+row*14);
+    const tag=row?best.raceTag:best.lapTag;
+    if(tag){Bi.fillStyle="#a6e5fa";Bi.fillText(tag,left+108,y+8+row*14)}
   }
   Bi.restore();
 }
@@ -10682,6 +10739,7 @@ function liveFinish(){pl("watchReplay").hidden=true;
   if(_l==="race"){
     _l="finishing";Ba();
     El.newBest=logTime("race",El.done);
+    podiumRecord();
     pl("podiumDetail").classList.remove("trophy");
     finishCount=0;finishSpeed=1;exitAfterFinish=false;
     pl("shade").hidden=true;pl("ceremony").hidden=false;
@@ -10749,6 +10807,7 @@ function I2(){
     pl("finishTitle").textContent=title;
     pl("summaryTime").textContent=(best?"New race best · ":"")+clockText(Fe)+(Oe?" · Series P"+overall+" · "+u6[0]+" pts"+(last?"":seasonStored?" · Saved":" · Tab only"):"");
     podiumPlaces(winners);
+    podiumRecord();
     pl("podiumDetail").classList.toggle("trophy",last);
     pl("podiumDetail").textContent=last?"🏆 Constructors · "+teams[0].name+" · "+teams[0].total+" pts":"Race podium";
     pl("advance").textContent=next;pl("advance").onclick=advance;
@@ -10767,7 +10826,7 @@ function I2(){
     stage.hidden=true;pl("shade").hidden=false;
     const items=series?leaders:order;
     let html='<div class="roundSummary"><small>'+round+Je[Qi][0]+'</small><p>Grid P'+El.slot+' · Finish P'+ca+' · '+clockText(Fe)+
-      (best?" · New best":"")+'<br>Best race '+bestText(circuitBook(Qi).race)+' · Best lap '+bestText(circuitBook(Qi).lap)+
+      (best?" · New best":"")+'<br>Best race '+recordText(circuitBook(Qi),"race")+' · Best lap '+recordText(circuitBook(Qi),"lap")+
       '<br>Your fastest lap '+clockText(Math.min(...Vr))+'<br>Field fastest · '+fastest.name+' '+clockText(Math.min(...fastest.laps))+
       (Oe&&rank(fastest)<=10?" · +1 pt":"")+
       (Oe&&rivalId>1?"<br>Season rival · "+Pr[rivalId]+" · "+pilotStyle[1+(rivalId-1)%7].name+
