@@ -888,6 +888,13 @@ console.log("Contact and exit tests passed")
    const ship=Qr(id,garagePaint[id%garagePaint.length],1);
    if(id===14){
      assert.equal(ship.hoverFans.length,4);assert.equal(ship.wheels.length,0);
+     const shell=ship.body.getObjectByName("CS-3 brushed steel");
+     assert(shell.material.map&&ship.body.getObjectByName("CS-3 Team lacquer").material.map);
+     const bounds=new t$().setFromObject(shell);
+     assert(bounds.min.z<=-4.45&&bounds.max.z>=3.42&&bounds.min.y>-.45);
+     for(const part of ship.body.children.filter(m=>m.name.startsWith("CS-3 "))){
+       for(const attr of Object.values(part.geometry.attributes))assert(attr.array.every(Number.isFinite));
+     }
      const hubs=ship.hoverFans.map(f=>f.fan.parent);
      assert.equal(new Set(hubs.map(h=>[h.position.x,h.position.z].join())).size,4);
      for(const hub of hubs){
