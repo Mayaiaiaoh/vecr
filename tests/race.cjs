@@ -309,6 +309,9 @@ function exercise(){
    }
    const lane=previewScene.getObjectByName("Charging strip");
    const rails=previewScene.getObjectByName("Charging pulses");
+   const field=previewScene.getObjectByName("Charge field");
+   assert(field.material.transparent&&!field.material.depthWrite);
+   assert(field.geometry.attributes.position.array.every(Number.isFinite));
    assert.equal(rails.geometry.attributes.position.count,qi.zones.reduce((sum,z)=>sum+(z.end-z.start)*12,0));
    const signs=previewScene.children.filter(o=>o.name==="Rival hologram");
    assert.equal(signs.length,qi.pickupSites.length);
@@ -776,7 +779,15 @@ console.log("Contact and exit tests passed")
   assert(!status.innerHTML.includes("Tap here"));
   trigger.dataset.k="KeyF";br(trigger,false);
   const tap=(el,type,id,x)=>el[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:id,clientX:x}]});
+  const originalBounds=status.getBoundingClientRect;
+  status.getBoundingClientRect=()=>({left:560,right:800,top:100,bottom:200});
+  const screenTouch=(type,identifier,clientX)=>pl("screen")[type]({type,changedTouches:[{identifier,clientX,clientY:150}]});
+  screenTouch("touchstart",90,700);screenTouch("touchmove",90,400);
+  assert(!aa.has("ArrowRight")&&!rt.has("touch:90")&&El.item===7);
+  screenTouch("touchend",90,400);
   tap(pl("screen"),"touchstart",91,4);
+  screenTouch("touchmove",91,700);assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
+  status.getBoundingClientRect=originalBounds;
   tap(trigger,"touchstart",92,innerWidth-8);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
   assert.equal(El.item,7);assert(El.convertUntil>Fe);
@@ -854,7 +865,7 @@ console.log("Contact and exit tests passed")
  ft=false;Ne=true;me=0;Vm=100;lastCall=-100;_l="race";
  const original=speechSynthesis.getVoices;
  speechSynthesis.getVoices=()=>[{name:"Daniel",lang:"en-GB",localService:true},{name:"Samantha",lang:"en-US",localService:true}];
- assert(assistant&&!commentary);
+ assert(!assistant&&!commentary);setPresentation("assistant",true);assert.equal(localStorage.getItem("vecr.assistant"),"1");
  const n=speechSynthesis.lines.length;
  El={s:50,energy:100,driving:true};G$=[];
  onboardAlerts();assert.equal(speechSynthesis.lines.length,n);
@@ -1362,7 +1373,7 @@ function exerciseMenu(){
       assert.equal(markup.split("<select ").length-1,14);
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="AI voice"'));
-      assert(markup.includes('aria-label="Onboard AI"><option >Off</option><option selected>On</option>'));
+      assert(markup.includes('aria-label="Onboard AI"><option selected>Off</option><option >On</option>'));
       assert(markup.includes('aria-label="Announcer"><option selected>Off</option>'));
       assert(markup.indexOf("</select>")<markup.indexOf("<details>"));
       assert(markup.includes("OpenStreetMap contributors"));
@@ -1419,7 +1430,7 @@ function exerciseEvents(){
  assert.equal(replayPass([frame(1,14),frame(2,16)],5).t,2);
  Oe=true;rivalId=4;duels[4]=12;
  assert.equal(duelStrength(4),1);assert.equal(duelStrength(3),0);
- Oe=false;ft=false;pl("setup").onclick();pl("testVoice").onclick();
+ Oe=false;ft=false;setPresentation("assistant",true);pl("setup").onclick();pl("testVoice").onclick();
  assert.equal(spoken.text,"Boost.");assert.equal(spoken.volume,.68);
  const nodes=[],audio={currentTime:0,destination:{},
    createGain:()=>({gain:{setTargetAtTime(){}},connect(){}}),
@@ -1580,6 +1591,33 @@ function exerciseApex(){
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
  Cr(0);It();xm(1);const view=en,model=le;
  const before=JSON.stringify(pilotLog);
+ for(const [model,hull] of chassisHulls.entries())for(const width of [1,1.6])for(const side of [-1,1]){
+   const road={width,lane:{x:.3}},half=hull.span/(De*width);
+   for(const fraction of [0,.25,.5,.75,1]){
+     const car={model,v:20,energy:30,x:.3+side*(nn+(1-2*fraction)*half)};
+     sB(car,road,.1,true);
+     assert.equal(car.charging,fraction>0);
+     assert(Math.abs(car.coverage-fraction)<1e-9);
+     if(fraction)assert(Math.abs(car.energy-30-3.36*fraction)<1e-8);
+   }
+   const combo={model,x:.3+side*3/J6,energy:30};
+   comboCharge(combo,{width,pad:.3,chargedPad:true});
+   assert(Math.abs(combo.energy-36)<1e-8);
+   const car={model,v:0,energy:99,x:.3};
+   sB(car,road,.1,false);assert(!car.charging&&car.energy===99);
+   car.v=20;sB(car,road,.1,false);assert.equal(car.energy,100);
+   car.wallSide=1;sB(car,road,.1,false);assert(!car.charging);
+ }
+ const layer=pl("circuitWipe");
+ let anim;
+ layer.animate=()=>anim={cancel(){}};
+ startAttract();assert.equal(_l,"menu");demoInput({type:"keydown",code:"Escape"});
+ anim.onfinish();anim.onfinish();assert.equal(_l,"menu");assert(layer.hidden);
+ startAttract();anim.onfinish();assert.equal(_l,"demo");anim.onfinish();
+ const previous=Qi;endAttract();endAttract();assert.equal(_l,"demo");
+ anim.onfinish();assert.equal(_l,"menu");assert.notEqual(previous,Qi);
+ anim.onfinish();assert(layer.hidden&&!wipe);delete layer.animate;
+ console.log("Charge coverage, wipe timing and cancellation passed");
  menuIdle(100);menuIdle(30099);assert.equal(_l,"menu");
  menuIdle(30100);assert.equal(_l,"demo");assert(!pl("demoNotice").hidden);
  const draw=ln.draw;
