@@ -4,6 +4,8 @@ const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
+assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
+assert(html.includes('<div id="readout"><button type="button" id="kit">'));
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
 assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
@@ -108,16 +110,8 @@ function exercise(){
    let enters=0,exits=0;
    document.documentElement={requestFullscreen(){enters++;document.fullscreenElement=this}};
    document.exitFullscreen=()=>{exits++;document.fullscreenElement=null};
-   const send=(type,timeStamp,clientX=140,target=pl("screen"),isPrimary=true)=>screenGesture({type,timeStamp,target,isPrimary,clientX,clientY:100,pointerId:1,pointerType:"touch",button:0});
-   const tap=(t,target)=>{send("pointerdown",t,140,target);send("pointerup",t+70,140,target)};
-   tap(0);tap(160);assert.equal(enters,1);
-   tap(600);tap(760);assert.equal(exits,1);
-   tap(1200);tap(1350,pl("boost"));tap(1450);
-   send("pointerdown",1550);send("pointermove",1570,180);send("pointerup",1580);
-   tap(1700);send("pointerdown",1800);send("pointerdown",1810,140,pl("screen"),false);send("pointerup",1850);
-   tap(1900);send("pointerdown",2000);send("pointercancel",2010);tap(2100);
-   assert.equal(enters,1);
-   console.log("Fullscreen entry, exit, control exclusions, drag, multitouch and cancellation passed");
+   pl("full").onclick();assert.equal(enters,1);
+   pl("full").onclick();assert.equal(exits,1);
  }
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
  const left=pl('screen');
@@ -232,6 +226,13 @@ function exercise(){
        assert.equal(mountain.material.map,null);
      }
      if(id===12||id===13)assert(previewScene.userData.wheel);
+     if(id===12){
+       const glass=previewScene.getObjectByName("Marina Bay glass façades");
+       assert(glass.material.map.image.width===1024);
+       assert(glass.geometry.attributes.position.array.every(Number.isFinite));
+       assert(glass.geometry.boundingBox||glass.geometry.attributes.position.count>500);
+       glass.geometry.computeBoundingBox();assert(glass.geometry.boundingBox.max.y>=194);
+     }
      if(id===13){
        const lower=qi[586].pos,upper=qi[1175].pos;
        assert(Math.hypot(upper.x-lower.x,upper.z-lower.z)<10&&upper.y-lower.y>65);
@@ -409,6 +410,8 @@ function exercise(){
    assert.equal(_l,"count");assert(!gridWaiting);
    ym(.55);tn();ym(.5);assert.equal(_e,2.45);tn();
    onkeyup({code:"Space"});
+   // Isolate the two wall hits from the stationary grid.
+   for(const r of re.slice(1))r.s+=100;
    _l="race";El.v=20;El.x=Cc;El.dx=2.3;barrierContact(El,false);
    assert(El.v>10&&El.v<13);
    N6.ArrowLeft=true;ym(.012);N6.ArrowLeft=false;
@@ -558,9 +561,47 @@ for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
  car.x=0;cornerControl(car,{turn:.1},.01,0,false,true);
  assert.equal(car.energy,mode==="clean"?43:mode==="carve"?46:mode==="wall"?39:40);
 }
-for(const speed of [.01,2]){
- const a={x:0,dx:speed,v:20,energy:60},b={energy:60,x:.12,dx:0,v:20,contactUntil:0};
- sideContact(a,b,1);assert(a.energy<60&&b.energy===a.energy);assert(Math.abs(b.x-a.x-n2)<.00001);assert(speed<1?a.v>19.94:a.v<19.8)
+{
+ const saved=re,clock=Fe;Fe=1;
+ function pair(model,gap,offset,closing=0){
+   const road=qi[0],span=road.width*De;
+   re=[0,1].map(i=>({i,model,s:i*gap/qi.step,oldS:i*gap/qi.step,x:i*offset/span,oldX:i*offset/span,
+      dx:0,v:i?16:16+closing,energy:100,slide:0,noseYaw:0,rubUntil:new Float64Array(16)}));
+   return re;
+ }
+ for(let model=0;model<de.length;model++){
+   const [a,b]=pair(model,9,0,19);
+   a.s=5/qi.step;
+   resolveTraffic(.012);
+   assert(a.s<b.s&&a.v<b.v&&a.energy<100&&b.v>16,"Rear impact "+model);
+   assert(a.strike===Fe&&b.strike===Fe);
+ }
+ for(const model of [0,8]){
+   const [a,b]=pair(model,0,4);
+   a.dx=1.8;
+   resolveTraffic(.012);
+   if(model===8){assert.equal(a.energy,100);assert.equal(a.dx,1.8)}
+   else{
+     assert(a.dx<b.dx&&a.v<16&&a.energy<100);
+     assert((b.x-a.x)*a.roadSpan>=2*chassisHulls[model].span-.001);
+   }
+ }
+ {
+   const [a,b]=pair(4,0,4);a.dx=1;b.x=b.oldX=Cc;a.x=a.oldX=Cc-.1;
+   b.shield=1;resolveTraffic(.012);
+   assert(b.x<=Cc&&a.x<Cc-.1);
+   assert(Math.abs((100-a.energy)/4-(100-b.energy))<1e-6);
+ }
+ {
+   const [a,b]=pair(1,6,0,12);b.s+=Gc;b.oldS+=Gc;
+   a.phase=1;resolveTraffic(.012);assert.equal(a.v,28);
+   a.phase=0;resolveTraffic(.012);assert(a.v<20);
+ }
+ {
+   const [a,b]=pair(4,6,0,8);a.i=2;b.i=3;
+   resolveTraffic(.012);assert(a.v<b.v&&a.energy<100);
+ }
+ re=saved;Fe=clock;
 }
 console.log("Contact and exit tests passed")
 // Isolate the traffic around a pickup from the rest of the field.
@@ -643,7 +684,7 @@ console.log("Contact and exit tests passed")
   next.s=52;onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.uses,1);assert.equal(El.converted,0);
   reset(3);onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.shield,6);
   next=reset(6);next.s=El.s;next.x=El.x;zm(El);ym(.01);
-  assert.equal(next.contactUntil,0);
+  assert.equal(El.rubUntil[next.i],0);
   next=reset(0);next.s=48;next.item=0;zm(next);c2();assert(El.warning);
   next=reset(2);next.s=49;next.item=10;rivalItem(next);assert.equal(next.jet,2.5);
   reset(4);
