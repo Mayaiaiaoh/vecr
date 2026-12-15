@@ -7,6 +7,7 @@ assert(html.includes("#timingTower .own>b{color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
 assert(html.includes('<div id="readout"><div id="kit" aria-label="Pickup status">'));
+assert.match(html,/#kit\{[^}]*pointer-events:none/);
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
 assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
@@ -618,6 +619,16 @@ function exercise(){
      me=.5;El.v=0;ym(.01);assert(!El.burst);
      me=0;El.energy=20.05;ym(.01);assert.equal(El.energy,20);
      fire(button,"touchcancel",7);assert(!aa.has("KeyB"));
+     Object.assign(El,{energy:75,v:0,wallSide:0});xe=.4;me=0;
+     fire(button,"touchstart",10);fire(button,"touchend",10);
+     ym(.01);assert(El.burst&&El.v>0&&xe>0);
+     ym(.01);assert(!El.burst);
+     fire(button,"touchstart",11);fire(button,"touchcancel",11);
+     ym(.01);assert(!El.burst);
+     El.wallSide=1;El.wallUntil=Fe+.1;
+     fire(button,"touchstart",12);ym(.01);assert(!El.burst);
+     El.wallSide=0;ym(.01);assert(El.burst);
+     fire(button,"touchend",12);ym(.01);
      fire(button,"touchstart",9);tn();assert(!aa.has("KeyB"));tn();
    }
    turboAuto=originalAuto;syncTurbo();setThrottle(originalThrottle);It();
@@ -798,24 +809,14 @@ console.log("Contact and exit tests passed")
   assert(!status.innerHTML.includes("Tap here"));
   trigger.dataset.k="KeyF";br(trigger,false);
   const tap=(el,type,id,x)=>el[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:id,clientX:x}]});
-  const originalBounds=status.getBoundingClientRect;
-  status.getBoundingClientRect=()=>({left:560,right:800,top:100,bottom:200});
-  const screenTouch=(type,identifier,clientX)=>pl("screen")[type]({type,changedTouches:[{identifier,clientX,clientY:150}]});
-  screenTouch("touchstart",90,700);screenTouch("touchmove",90,400);
-  assert(!aa.has("ArrowRight")&&!rt.has("touch:90")&&El.item===7);
-  screenTouch("touchend",90,400);
-  tap(pl("screen"),"touchstart",91,4);
-  screenTouch("touchmove",91,700);assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
-  status.getBoundingClientRect=()=>({left:3,right:183,top:100,bottom:200});
-  screenTouch("touchstart",95,50);
-  assert(!rt.has("touch:95")&&aa.has("ArrowLeft")&&El.item===7);
+  const screenTouch=(type,identifier,clientX)=>pl("screen")[type]({type,changedTouches:[{identifier,clientX,clientY:innerHeight-95}]});
+  // Start inside the pickup label, cross to the other side, and slide back over the label.
+  screenTouch("touchstart",91,45);
+  assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight")&&El.item===7);
+  screenTouch("touchmove",91,innerWidth-35);
+  assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
   screenTouch("touchmove",91,50);
-  assert(aa.has("ArrowLeft"));
-  screenTouch("touchend",95,50);
-  screenTouch("touchstart",96,700);
-  assert(aa.has("ArrowRight"));
-  screenTouch("touchend",96,700);
-  status.getBoundingClientRect=originalBounds;
+  assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight")&&El.item===7);
   tap(trigger,"touchstart",92,innerWidth-8);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
   assert.equal(El.item,7);assert(El.convertUntil>Fe);
@@ -1400,6 +1401,10 @@ function exerciseMenu(){
    if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture();map.onclick(ev)}
    assert(!d$&&!pl("menu").classList.contains("previewing"));
   }
+  pl("setupLogo").onclick();
+  assert.match(pl("panel").innerHTML,/Race setup<\/h2><button[^>]*id="setupDone">Done<\/button>/);
+  pl("setupDone").onclick();
+  assert(pl("panel").hidden&&!pl("menu").inert);
   for(const key of ["trial","setup","help"]){
     pl(key).onclick();
     assert(pl("menu").inert&&!pl("panel").hidden);

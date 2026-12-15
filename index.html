@@ -8,8 +8,7 @@
 <link rel="manifest" href="site.webmanifest">
 <style>
 #circuitWipe:not([hidden]){display:grid;place-content:center;position:fixed;inset:0 -12vh;z-index:9999;pointer-events:none;text-align:center;transform:skewX(-10deg);background:repeating-linear-gradient(90deg,transparent 0 7vw,#83e7ff08 7vw calc(7vw + 1px)),linear-gradient(110deg,#07122b 10%,#13365a,#070e23 90%);border-inline:5px solid #84fff3;box-shadow:0 0 25px #2cfcea,inset 14px 0 #145376,inset -14px 0 #145376}
-#circuitWipe b{font:italic 1000 min(18vw,24vh) Arial;letter-spacing:-.08em;color:white;text-shadow:3px 4px #067e92}
-#circuitWipe small{color:#a0ffdc;font:900 clamp(11px,2.5vw,18px) Arial;letter-spacing:.35em;border-top:2px solid #80ffe3;padding-top:10px}
+#circuitWipe img{width:min(44vw,48vh,260px);height:auto;transform:skewX(10deg);filter:drop-shadow(0 8px 24px #03132c99)}
 #demoNotice:not([hidden]){position:fixed;inset:0;z-index:120;display:grid;justify-items:center;align-items:end;padding-bottom:max(8vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 68%,#03091988);cursor:pointer}
 #demoNotice[hidden],#tools[hidden]{display:none!important}
 #demoNotice div{position:relative;text-align:center;background:linear-gradient(110deg,#0b1937ef,#060c20e0);padding:12px 8vw 16px;border-top:1px solid #98defa6b;clip-path:polygon(4% 0,100% 0,96% 100%,0 100%)}
@@ -60,10 +59,11 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #kit b{color:#f5afff}#kit small{display:block;font:700 13px Arial;letter-spacing:.05em;margin-top:4px}
 #fire{background:#8829b0}
 /* The readout catches its own touches without forwarding them to the steering canvas. */
-#kit{font-size:clamp(13px,2vw,19px);letter-spacing:0;pointer-events:auto;touch-action:none;cursor:default;width:max-content}
+#kit{font-size:clamp(13px,2vw,19px);letter-spacing:0;pointer-events:none;width:max-content}
 #kit>*{pointer-events:none}
-#tools #pause{width:44px;padding:3px}
-#pause img{display:block;width:100%;height:100%;pointer-events:none}
+#menu:is([hidden],[inert])~#tools #setupLogo{display:none}
+#tools #setupLogo,#tools #pause{width:44px;padding:3px}
+#setupLogo img,#pause img{display:block;width:100%;height:100%;pointer-events:none}
 
 #kit.loaded small:last-child{color:#71efff;font-size:.66em}
 #kit.danger{background:#460e29ed;border-color:#ff345f}
@@ -183,7 +183,9 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #panel details summary{cursor:pointer;padding:12px 0;color:#94eaff;font-size:14px}
 #panel[aria-label="Race setup"] section{padding:4px 0}
 #panel[aria-label="Race setup"] select{padding-block:8px}
-#panel[aria-label="Race setup"] .main{margin-top:5px}
+#panel .setupHeader{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
+#panel .setupHeader h2{font-size:clamp(17px,5vw,24px);margin:0}
+#panel #setupDone{margin:0;padding:10px 16px;min-height:44px;background:var(--acid);color:#081328;font:bold italic 16px Arial}
 #menu{background:linear-gradient(0deg,#050b1ad9 0,#050b1ac9 185px,#050b1a00 245px)}
 #menu #description,#menu #records,#menu #tip,#menu .label{text-shadow:0 1px 4px #02061a,0 0 3px #02061a}
 #menu #records{color:#deedff}
@@ -349,7 +351,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <footer id="loadPhase">Loading circuit</footer>
 </section></div>
 
-<div id="circuitWipe" hidden aria-hidden="true"><b>VECR</b><small id="wipeLabel"></small></div>
+<div id="circuitWipe" hidden aria-hidden="true"><img src="icons/favicon.svg" alt="" draggable="false"></div>
 <div id="demoNotice" hidden><div><small id="demoTrack"></small><strong>DEMO - PRESS ANY KEY</strong><i id="demoProgress"></i></div></div>
 <canvas id="screen" aria-label="3D race"></canvas><div id="padGlow" aria-hidden="true"></div><canvas id="overlay"></canvas><div id="shade"></div>
 <div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vector Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
@@ -368,7 +370,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Press thrust on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost</button></div>
-<div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
+<div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
@@ -6351,7 +6353,6 @@ function switchCircuit(to,swap){
   const layer=pl("circuitWipe");
   if(calmFX||document.hidden||!layer.animate){swap();return}
   const state=wipe={to,cancelled:false};
-  pl("wipeLabel").textContent=to==="demo"?"DEMO LAP":"CIRCUIT SELECT";
   layer.hidden=false;
   const at=x=>"translateX("+x+"%) skewX(-10deg)";
   const cover=layer.animate([{transform:at(-110)},{transform:at(0)}],
@@ -11072,6 +11073,8 @@ function wallRecovery(r,steer,dt){
 // B draws energy only while accelerating. Paid turbo bursts and free pads
 // take priority, so holding B never pays for the same boost twice.
 const boostReserve=20,burstCost=30;
+// A press and release can both arrive before the next frame on a busy phone.
+let pendingBoostTouch=null;
 function energyBoost(car,dt,enabled,limit=Infinity){
   const active=enabled&&!car.jammed&&me<=0&&car.energy>boostReserve&&!car.wallSide;
   // Keep the input latched at the apex. Do not spend boost energy while
@@ -11142,10 +11145,12 @@ if(fin){
 }
 const pitch=+!!i("KeyR")-+!!i("KeyT")||padState.y||touchPitch();
 Wc+=(t-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
-const boostHeld=!l&&!!i("KeyB")&&!El.done;
+const boostHeld=!l&&(!!i("KeyB")||pendingBoostTouch!==null)&&!El.done;
+pendingBoostTouch=null;
 let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H&&!fin,t);!l&&H&&!fin&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;c.oldS=c.s;c.oldX=c.x;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24*c.coverage)),c.charging&&!j&&padPulse(c,"charge"),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.braking=!!(a||fin);c.driving=H;cornerControl(c,f,$,t,a||!!fin,H);
 const boostLimit=roadLimit(qi,n,true);
-energyBoost(c,$,boostHeld&&H&&!fin&&xe<=0,boostLimit);
+// The impact flash can outlast wall recovery. Only actual contact blocks boost.
+energyBoost(c,$,boostHeld&&H&&!fin,boostLimit);
 let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
 if(fin)c.v=Math.max(0,Math.min(r,c.v)-$*Math.abs(fin)*(3+.24*c.v));
 wallRecovery(c,t,$);
@@ -11180,7 +11185,11 @@ pl("gridHint").textContent=knockout?"Elimination · Stay off the back":trial?.da
   pl("menu").inert=_l==="menu";
   e.hidden=false;e.scrollTop=0;
   e.setAttribute("role","dialog");e.setAttribute("aria-label",$);
-  e.innerHTML="<h2>"+$+"</h2>"+l;for(let[t,a]of Object.entries(i)){let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}
+  const setup=$==="Race setup";
+  e.innerHTML=(setup?'<header class="setupHeader"><h2>Race setup</h2><button type="button" id="setupDone">Done</button></header>':"<h2>"+$+"</h2>")+l;
+  for(let[t,a]of Object.entries(i)){
+    if(setup&&t==="Done"){pl("setupDone").onclick=a;continue}
+    let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}
   if(_l==="menu"){
     e.tabIndex=-1;
     e.focus?.({preventScroll:true});
@@ -11444,7 +11453,7 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Finish cinematics",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Finish cinematics",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   apexRows({sky:"Time of day",weather:"Weather"})+
   (canSpeak?'<button id="testVoice" type="button">Preview voice</button>':"")+
@@ -11558,7 +11567,7 @@ function touchPitch(){
   for(const [id,p] of pitchGestures)if(rt.has(id))return p.value;
   return 0;
 }
-function r2($){pitchGestures.delete($.pointerId);rt.delete($.pointerId)&&xc()}function s2(){pitchGestures.clear();rt.clear(),xc()}
+function r2($){if($.type!=="pointerup"&&rt.has($.pointerId)&&pendingBoostTouch===$.pointerId)pendingBoostTouch=null;pitchGestures.delete($.pointerId);rt.delete($.pointerId)&&xc()}function s2(){pendingBoostTouch=null;pitchGestures.clear();rt.clear(),xc()}
 // Native touch IDs stay independent of pointer capture and mouse/pen IDs.
 function br(el, screen) {
   const racing = () => _l === "race" || _l === "count";
@@ -11566,27 +11575,20 @@ function br(el, screen) {
   const key = point => screen
     ? (point.clientX < innerWidth / 2 ? "ArrowLeft" : "ArrowRight")
     : el.dataset.k;
-  // Captured drags and native changedTouches can still target the canvas over the HUD.
-  function overPickup(point){
-    if(!screen||!Number.isFinite(point.clientY))return false;
-    const kit=pl("kit");
-    if(kit.hidden)return false;
-    const box=kit.getBoundingClientRect();
-    return point.clientX>=box.left&&point.clientX<box.right&&point.clientY>=box.top&&point.clientY<box.bottom;
-  }
+  // Pickup status is transparent to input. Only the separate FIRE button uses a pickup.
   function press(id, point) {
-    if(overPickup(point))return;
     const action = key(point);
     if(screen)steeringTap(action);
     if(screen)pitchGestures.set(id,{y:point.clientY,value:0});
     if(gridWaiting&&_l==="count"&&(screen||action==="Space"||action==="ArrowUp"))beginCountdown();
     if(action==="KeyE"){energyShield();return}
     if(action==="ShiftLeft"){toggleTurbo();return}
+    if(action==="KeyB"&&_l==="race")pendingBoostTouch=id;
     rt.set(id, action);
     if (action === "KeyF") usePickup();
   }
   function slide(id, point) {
-    if(screen&&rt.has(id)&&!overPickup(point)){
+    if(screen&&rt.has(id)){
       rt.set(id,key(point));
       const p=pitchGestures.get(id);
       if(p&&Number.isFinite(point.clientY-p.y)){
@@ -11604,7 +11606,10 @@ function br(el, screen) {
         const id = "touch:" + point.identifier;
         if (event.type === "touchstart") press(id, point);
         else if (event.type === "touchmove") slide(id, point);
-        else {rt.delete(id);pitchGestures.delete(id)}
+        else {
+          if(event.type==="touchcancel"&&pendingBoostTouch===id)pendingBoostTouch=null;
+          rt.delete(id);pitchGestures.delete(id);
+        }
       }
       xc();
     }
