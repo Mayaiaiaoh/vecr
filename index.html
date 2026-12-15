@@ -140,7 +140,30 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 @media(max-height:510px){#menu h1 svg{max-height:13vh}:root{--touch-height:46px}#menu h1{margin:3px 0}}
 #cap{display:block;font-size:12px;color:#b7f6ff;margin-top:3px}#meter{position:relative}#meter:after{content:"";position:absolute;left:30%;top:0;height:100%;width:2px;background:#111827}
 #launch,#lane{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;text-shadow:none}
-#countDigit{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:1000 italic clamp(74px,17vh,176px)/1 Arial;color:#fff;text-shadow:0 4px #0a1536,0 0 32px #39dcff;pointer-events:none}
+#startDial{
+  --signal:#ff4863;--size:min(36vw,26vh,248px);
+  position:absolute;left:50%;top:35%;width:var(--size);height:var(--size);
+  transform:translate(-50%,-50%);pointer-events:none;z-index:4;
+  color:var(--signal);text-shadow:none
+}
+#startDial[hidden],#countDigit[hidden]{display:none}
+#startDial[data-beat="2"]{--signal:#ff8255}
+#startDial[data-beat="1"]{--signal:#ffce50}
+#startDial[data-beat="GO!"]{--signal:#78ffa7}
+#startDial svg{position:absolute;inset:0;width:100%;height:100%;overflow:visible;transform:scale(var(--ring))}
+#startDial .sweep{stroke:currentColor;stroke-dasharray:100;stroke-dashoffset:var(--spent);stroke-linecap:round}
+#countDigit{position:absolute;inset:0;display:grid;place-items:center;
+  font:italic 1000 calc(var(--size)*.61)/1 Arial,sans-serif;letter-spacing:-.06em;
+  transform:scale(var(--punch));color:white;text-shadow:0 .035em 0 #09112c,0 0 .18em var(--signal)}
+#startDial[data-beat="GO!"] #countDigit{font-size:calc(var(--size)*.46);color:var(--signal)}
+#startDial[data-beat="GO!"] svg{opacity:var(--fade)}
+#startDial::before,#startDial::after{
+  content:"";position:absolute;top:44%;height:12%;width:21%;
+  background:repeating-linear-gradient(90deg,currentColor 0 19%,transparent 19% 34%);
+  filter:drop-shadow(0 0 4px currentColor)
+}
+#startDial::before{right:100%;transform:translateX(calc(-1 * var(--gap))) skewX(-22deg)}
+#startDial::after{left:100%;transform:translateX(var(--gap)) skewX(-22deg)}
 #qualify{display:block;margin:0 auto 6px;font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
 #gridStart{background:var(--acid);color:#09112a;pointer-events:auto;font:900 italic clamp(14px,2.6vh,24px) Arial;padding:10px 20px;margin-bottom:6px}
 #launch:has(#gridStart:not([hidden])){top:49%;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto;z-index:10;width:max-content;max-width:96%}
@@ -154,10 +177,22 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #lane{top:21%;font:900 italic 17px Arial;color:#5effa3;background:#031d20e8;padding:7px 15px;border-bottom:2px solid #46ff92}
 #lane:empty{display:none}
 #call{color:var(--acid)}
+#startDial[data-beat="GO!"]~#call.perfect{
+  top:53%;font-size:clamp(15px,3.3vh,32px);letter-spacing:.06em;color:#aaffbd
+}
 @media(any-pointer:coarse){#launch{bottom:84px}}
 @media(max-width:760px){#launch{top:55%;bottom:auto;transform:translate(-50%,-50%)}#launch small{font-size:11px}#lane{top:32%;font-size:13px}#cap{font-size:10px}}
 @media(max-height:500px){#lane{top:16%}#launch{bottom:60px;top:auto;transform:translateX(-50%);padding:6px 20px}#bulbs{margin:4px 0}#launch small{font-size:11px}}
 
+#launch:has(#gridStart:not([hidden])) #bulbs{display:none}
+#launch.counting{top:52%;bottom:auto;transform:translateX(-50%);padding:5px 19px 8px;max-width:97%;border:0;background:linear-gradient(90deg,transparent,#051027eb 14% 86%,transparent)}
+#launch.counting #bulbs{margin:2px auto 6px;gap:5px;transform:skewX(-18deg)}
+#launch.counting #bulbs i{width:clamp(23px,6vw,46px);height:6px;border-radius:1px;border:0}
+#launch.counting #bulbs i.lit{background:#ff3b50;box-shadow:0 0 10px #ff163f}
+#launch.counting #slot{display:none}
+#launch.counting small{font-size:clamp(10px,1.55vh,14px);letter-spacing:.035em}
+#hud:has(#startDial:not([hidden])) #lane{display:none}
+@media(max-height:440px){#launch.counting small{display:none}#launch.counting{padding:4px 14px 0}}
 #tracks button:first-child svg{stroke:#ffff00}
 #tracks button{min-width:0;overflow-wrap:anywhere}
 #tracks button:first-child svg{max-width:25%}
@@ -360,7 +395,16 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Race modes</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
-<div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
+<div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Press thrust on green</span></small></div><div id="startDial" hidden>
+  <svg viewBox="0 0 120 120" aria-hidden="true" fill="none">
+    <circle cx="60" cy="60" r="51" fill="#051328c9" stroke="#bfefff55"/>
+    <circle cx="60" cy="60" r="47" stroke="#a3ccda99" stroke-width="3" stroke-dasharray="1 4" pathLength="300"/>
+    <circle cx="60" cy="60" r="54" stroke="#041025bb" stroke-width="5"/>
+    <circle cx="60" cy="60" r="54" class="sweep" stroke-width="4" pathLength="100" transform="rotate(-90 60 60)"/>
+    <path d="M53 1h14l-7 8Z" fill="currentColor"/>
+  </svg>
+  <div id="countDigit" hidden aria-live="assertive" aria-atomic="true"></div>
+</div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost</button></div>
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
@@ -6245,18 +6289,12 @@ function raceRibbon(ctx,w,h){
   ctx.restore();
 }
 function podiumParty(scene,base){
-  const stage=new oe(),batch=ce();
-  stage.name="Victory terrace";scene.add(stage);stage.position.copy(base.pos);stage.quaternion.copy(base.q);
-  for(let j=0;j<124;j++){
-    const x=(j%31-15)*.92,y=Math.floor(j/31)*1.18,z=-9-Math.floor(j/31)*1.5;
-    const strip=(w,a,b,c)=>batch.quad(new hi(x-w,y+a,z),new hi(x+w,y+a,z),new hi(x+w,y+b,z),new hi(x-w,y+b,z),c);
-    strip(.32,0,1.08,[0x1f5678,0xe2f0ff,0xfc595e,0x16dbc5,0xffd348][j%5]);strip(.18,1.08,1.48,0xbd8f78);
-  }
-  batch.mesh(stage);
-  for(let k=0;k<4;k++)zl(stage,new ti(30,1.3,1.6),si(0x182941),0,k*1.18-.65,-9-k*1.5);
+  const stage=new oe();
+  stage.name="Podium lighting";stage.visible=false;scene.add(stage);
+  stage.position.copy(base.pos);stage.quaternion.copy(base.q);
   const bits=new $i,positions=new Ei(new Float32Array(360*3),3);
   bits.setAttribute("position",positions);
-  bits.setAttribute("color",new Ei(new Float32Array(Array.from({length:360},(_,i)=>new ol([0xffcd49,0x4cdfff,0xfc658b,0xffffff][i%4]).toArray()).flat()),3));
+  bits.setAttribute("color",new Ei(new Float32Array(Array.from({length:360},(_,i)=>new ol([0xffcd49,0xffdf88,0xffab45,0xffffff][i%4]).toArray()).flat()),3));
   const confetti=new a$(bits,new Ce({size:.14,vertexColors:true}));stage.add(confetti);confetti.frustumCulled=false;
   const glows=[-1,1].map(side=>{
     const light=new ga(new bt({map:Xe(64,64,c=>{
@@ -6269,7 +6307,10 @@ function podiumParty(scene,base){
     glows.forEach((light,k)=>light.material.opacity=calmFX?.55:.64+.3*Math.sin(time*3+k*2));
     confetti.visible=!calmFX&&wm>1&&podiumIds.length===3;
     if(!confetti.visible)return;
-    for(let j=0;j<360;j++)positions.setXYZ(j,(j*37%251-125)*.11+Math.sin(time*3+j),13-((j*3.37+time*(2+j%4*.4))%14),j%12-8);
+    for(let j=0;j<360;j++){
+      const side=j%2?1:-1,fall=(j*3.37+time*(2+j%4*.4))%14;
+      positions.setXYZ(j,side*(6+j*37%101*.068)+Math.sin(time*2+j),13-fall,-3-j%6);
+    }
     positions.needsUpdate=true;
   };
 }
@@ -6604,15 +6645,19 @@ function buildRostrum(scene,track){
   root.name="Finish podium";root.visible=false;
   root.position.copy(base.pos);root.quaternion.copy(base.q);scene.add(root);
   const tiers=[2.1,1.15,.58],offset=[0,-6.7,6.7],colors=[0xffd257,0xb3dbff,0xff9066];
+  const trims=[];
   const lacquer=new za({color:0x162541,roughness:.32,metalness:.42});
   for(let k=0;k<3;k++){
     const x=offset[k],h=tiers[k];
     zl(root,new ti(6.48,h+.28,9),lacquer,x,h/2-.14,0);
-    zl(root,new ti(6.52,.13,9.04),si(colors[k]),x,h-.07,0);
+    const trim=si(0x253851);
+    trims.push(trim);
+    zl(root,new ti(6.52,.13,9.04),trim,x,h-.07,0);
   }
   return (enabled,camera,ships,time)=>{
     party(enabled,time);root.visible=enabled;
     if(!enabled)return;
+    for(let k=0;k<3;k++)trims[k].color.setHex(k<podiumIds.length?colors[k]:0x253851);
     for(let j=0;j<ships.length;j++){
       const ship=ships[j],place=podiumIds.indexOf(j);
       ship.group.visible=place>=0;
@@ -6629,7 +6674,7 @@ function buildRostrum(scene,track){
       ship.shadow.visible=true;ship.shadow.material.opacity=.77;
       ship.body.position.y=ship.wheels.length?.835:1.65+.08*Math.sin(time*2+j);
     }
-    const tilt=cinematics?Math.sin(time*.45)*.085:0;
+    const tilt=cinematics&&!calmFX?Math.sin(time*.45)*.055:0;
     const range=Math.max(25,26/camera.aspect);
     camera.fov=47;
     camera.up.copy(base.u);
@@ -6742,7 +6787,7 @@ function spectators(scene,track,id,point){
       const cheer=1+Math.max(0,1-distance/145)*1.4;
       meshes.forEach((m,i)=>{
         if(!m)return;
-        m.visible=distance<(i===0?700:wm>=3?460:290);
+        m.visible=(mode!=="end"||i===0)&&distance<(i===0?700:wm>=3?460:290);
         if(i>=2&&m.visible){m.position.y=cheer*.067*Math.sin(t*5+i*3);m.position.x=cheer*.06*Math.sin(t*3+i)}
       });
     }
@@ -11172,10 +11217,9 @@ pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("fieldSize").textContent=" / "+(knockout?.left??16),
 sectorTiming(),
 knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone").textContent=(ca===knockout.left?"LAST · ":"OUT IN ")+Math.ceil(knockout.next-Fe)+"s",pl("zone").style.color=ca===knockout.left?"#ff8585":"#edff7b"),
-pl("countDigit").hidden=_l!=="count"||gridWaiting,
-pl("countDigit").textContent=String(Math.ceil(_e)),
+startSignal(),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
-pl("gridHint").textContent=knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){bindingAction=null;padFeedback(null);pl("menu").inert=false;pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+pl("gridHint").textContent=knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Tap thrust on green":"Press thrust on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"||Pm==="GO!"&&E6>0&&!El.wallSide?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){bindingAction=null;padFeedback(null);pl("menu").inert=false;pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
   d$=!1;_m();Wm();
   El.ghostRun=trial?trial.best:knockout?null:raceGhost(Qi);
@@ -12521,6 +12565,28 @@ function loadingRecords(id){
   const best=circuitBook(id);
   pl("loadLap").textContent=bestText(best.lap);
   pl("loadRace").textContent=bestText(best.race);
+}
+// Sample the same clock as the starting tones. Pausing freezes each beat.
+function startSignal(){
+  const dial=pl("startDial"),digit=pl("countDigit");
+  const counting=_l==="count"&&!gridWaiting;
+  const go=_l==="race"&&Fe<.62;
+  pl("launch").classList.toggle("counting",counting);
+  pl("call").classList.toggle("perfect",_l==="race"&&Pm==="PERFECT LAUNCH"&&E6>0);
+  if(!counting&&!go&&dial.hidden)return;
+  dial.hidden=digit.hidden=!(counting||go);
+  if(dial.hidden)return;
+  const beat=go?"GO!":String(Math.ceil(_e));
+  if(digit.textContent!==beat)dial.dataset.beat=digit.textContent=beat;
+  const t=h$(go?Fe/.62:Math.ceil(_e)-_e,0,1);
+  const strike=calmFX?0:(1-t)**9;
+  const fade=calmFX?1:1-h$((t-.55)/.45,0,1)**2;
+  dial.style.setProperty("--spent",go||calmFX?0:t*100);
+  dial.style.setProperty("--punch",1+.38*strike);
+  dial.style.setProperty("--ring",calmFX?1:go?1+t*.68:1+.15*strike);
+  dial.style.setProperty("--gap",(calmFX?5:5+85*(go?t:strike))+"%");
+  dial.style.setProperty("--fade",fade);
+  dial.style.opacity=go?fade:1;
 }
 function gridIntro(){
   El.introStart=Vm;gridWaiting=true;

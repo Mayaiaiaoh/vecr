@@ -20,6 +20,13 @@ elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;sandbox.lastScene=sc;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
+  assert(!sc.getObjectByName("Victory terrace"))
+  assert(sc.getObjectByName("Podium lighting").visible)
+  sc.traverse(o=>{if(o.name==="Spectators")assert(!o.visible)})
+  for(const [i,color] of [0xffd257,0xb3dbff,0xff9066].entries()){
+    const active=i===0||!!elements.winners?.innerHTML&&i<3-(elements.winners.innerHTML.match(/Awaiting finish/g)||[]).length
+    assert.equal(stage.children[2*i+1].material.color.getHex(),active?color:0x253851)
+  }
   sc.updateMatrixWorld()
   cam.updateMatrixWorld()
   const projected=[0,2,4].map(k=>stage.children[k].position.clone().applyMatrix4(stage.matrixWorld).project(cam))
@@ -31,6 +38,19 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
+// Verify the reduced-motion preference at startup in an isolated HUD.
+{
+ const nodes={},pl=id=>nodes[id]??=el();
+ const signal=src.slice(src.indexOf("function startSignal()"),src.indexOf("function gridIntro()"));
+ const state={pl,calmFX:true,_l:"count",gridWaiting:false,_e:1.5,Fe:0,h$:(x,a,b)=>Math.min(b,Math.max(a,x))};
+ vm.runInNewContext(signal+";startSignal()",state);
+ assert.equal(pl("startDial").dataset.beat,"2");
+ assert.equal(+pl("startDial").style["--spent"],0);
+ Object.assign(state,{_l:"race",Fe:.3,Pm:"GO!",E6:.55});
+ state.startSignal();
+ assert.equal(pl("startDial").dataset.beat,"GO!");
+ assert.equal(+pl("startDial").style["--ring"],1);
+}
 const tests='('+(process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
@@ -1101,7 +1121,7 @@ for(const id of schedule){
  const gridS=El.s;
  xm(dt%6);cinematics=true;
  f2(.016);for(let i=0;i<360;i++)ym(.01);
- assert.equal(_e,3);assert.equal(El.s,gridS);
+ assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("startDial").hidden);
  const gridEye=window.lastCamera.position.clone();
  if(dt%2)pl("gridStart").onclick();
  else onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
@@ -1114,10 +1134,21 @@ for(const id of schedule){
    assert.equal(pl("countDigit").textContent,String(digit));
    assert(!pl("countDigit").hidden);
    assert.equal(El.s,gridS);assert.equal(Fe,0);
-   for(let j=0;j<100;j++)ym(.01);
+   const dial=pl("startDial");
+   assert.equal(dial.dataset.beat,String(digit));
+   assert.equal(+dial.style["--spent"],0);
+   for(let j=0;j<50;j++)ym(.01);
+   d2();assert(Math.abs(+dial.style["--spent"]-50)<.001);
+   if(dt===0&&digit===2){
+     const stamp=_e;tn();ym(.1);tn();assert.equal(_e,stamp);
+     assert(Math.abs(+dial.style["--spent"]-50)<.001);
+   }
+   for(let j=0;j<50;j++)ym(.01);
    d2();
  }
  f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
+ assert.equal(pl("startDial").dataset.beat,"GO!");
+ assert(!pl("startDial").hidden);assert.equal(pl("call").textContent,"");
  ym(.001);assert.equal(_l,"race");onkeyup({code:"Space"});
  let calls=0,last=0,hits=0;
  for(let i=0;i<40000&&_l!=="end";i++){
@@ -1714,6 +1745,13 @@ function exerciseApex(){
  apex.weather=0;apex.sky=0;an(false);beginCountdown();_e=.1;N6.KeyW=true;
  for(let i=0;i<10;i++)ym(.01);
  assert(El.launched&&El.v>4);N6.KeyW=false;
+ d2();assert.equal(pl("startDial").dataset.beat,"GO!");
+ assert.equal(pl("call").textContent,"PERFECT LAUNCH");
+ assert(pl("call").classList.contains("perfect"));
+ for(let n=0;n<30;n++)ym(.01);
+ d2();assert(+pl("startDial").style["--ring"]>1);
+ for(let n=0;n<34;n++)ym(.01);
+ d2();assert(pl("startDial").hidden);
  assert(bindKey("KeyA","KeyD"));assert.equal(mappedKey("KeyA"),"KeyD");assert(!bindKey("KeyB","Escape"));
  apex.shift=1;El.v=20;steeringTap("KeyA");Fe+=.14;steeringTap("KeyA");assert.equal(El.shiftSide,-1);
  shiftCraft(1);assert.equal(El.shiftSide,-1);
