@@ -806,6 +806,15 @@ console.log("Contact and exit tests passed")
   screenTouch("touchend",90,400);
   tap(pl("screen"),"touchstart",91,4);
   screenTouch("touchmove",91,700);assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
+  status.getBoundingClientRect=()=>({left:3,right:183,top:100,bottom:200});
+  screenTouch("touchstart",95,50);
+  assert(!rt.has("touch:95")&&aa.has("ArrowLeft")&&El.item===7);
+  screenTouch("touchmove",91,50);
+  assert(aa.has("ArrowLeft"));
+  screenTouch("touchend",95,50);
+  screenTouch("touchstart",96,700);
+  assert(aa.has("ArrowRight"));
+  screenTouch("touchend",96,700);
   status.getBoundingClientRect=originalBounds;
   tap(trigger,"touchstart",92,innerWidth-8);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
