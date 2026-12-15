@@ -748,6 +748,26 @@ console.log("Contact and exit tests passed")
      driveGlow(ship,1,20,0,true,1,false,true);
      assert(ship.hoverFans.every(h=>h.fan.rotation.y===5*h.side));
    }else if(id===12||id===13)assert.equal(ship.wheels.length,4);
+   if(id===13){
+     assert.equal(ship.wing.name,"C-16 active flap");
+     assert.equal(ship.wheels.filter(w=>w.rear).length,2);
+     const shell=new t$();
+     ship.body.updateMatrixWorld(true);
+     ship.body.traverse(part=>{
+       if(part.material?.isMeshStandardMaterial)shell.expandByObject(part,true);
+     });
+     assert(Math.abs(shell.min.z+6.18)<.04&&Math.abs(shell.max.z-4.04)<.06);
+     assert(Math.abs(shell.max.x*Bt-chassisHulls[id].span)<.012);
+     for(const wheel of ship.wheels){
+       const tread=wheel.roll.getObjectByName("C-16 slick");
+       assert(tread&&wheel.roll.parent===wheel.hub);
+       const size=new t$().setFromObject(tread,true).getSize(new hi());
+       assert(Math.abs(size.y-2*wheel.radius)<.001&&Math.abs(size.y-size.z)<.001);
+       assert(Math.abs(size.x-(wheel.rear?.96:.78))<.001);
+     }
+     const proxy=distantBody(ship,id,garagePaint[0]);
+     assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
+   }
    let painted=0;
    ship.body.traverse(mesh=>{
      if(!mesh.material?.isMeshStandardMaterial||!mesh.material.map)return;
