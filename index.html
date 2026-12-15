@@ -8521,7 +8521,7 @@ function adapt(seconds,mode){
   const next=fps<50?Math.max(.66,scale-.1):fps>58?Math.min(1,scale+.04):scale;
   if(next!==scale){scale=next;l.setPixelRatio(density*scale)}
 }
-function I(F,u,N,L,J,R,K){delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,trial?.best)}function Z(F,u,N){optics.release();density=N;scale=1;elapsed=frames=0;s=F,d=u,l.setPixelRatio(N),l.setSize(F,u,!1),i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,trial?.best)}function Z(F,u,N){optics.release();density=N;scale=1;elapsed=frames=0;s=F,d=u,l.setPixelRatio(N),l.setSize(F,u,!1),i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
 }
@@ -8592,7 +8592,34 @@ if(y){
   }
   i.position.copy(q(x,height,z));i.up.set(0,1,0);i.lookAt(q(0,1.7,0));
   i.setViewOffset(s,d,C?0:-s*.196,C?-d*.2:-d*.066,s,d);
-}else{if(u==="count")j=0;else j+=((J>0?1:0)-j)*km(1,v*6);let O=h.body.position.y*P.scale.x+(h.wheels.length?.78:0),b=[16.8,11.2,24.6,34,0,0][R]+Tc(0,.83-i.aspect)*12;i.fov=[61,66,62,63,76,76][R]+M.v*.34+j*7+(C?10:0);let T=K>0?K*.28*B$(N*132):0,al=new bc(0,1,0).applyQuaternion(P.quaternion);if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster||r.board?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T,O+(R===5?1.78:.48)+T,-4.3));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(L*.9+Hl*1.52,O-.48-5*h.body.rotation.x,-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.board||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/r.step)%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+L*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-L*.57+T,O+W+T,Hl)),i.lookAt(q(-M.x*1.2+L*.5,O+.35,-31))}}
+}else{if(u==="count")j=0;else j+=((J>0?1:0)-j)*km(1,v*6);
+  function pose(R){let O=h.body.position.y*P.scale.x+(h.wheels.length?.78:0),b=[16.8,11.2,24.6,34,0,0][R]+Tc(0,.83-i.aspect)*12;i.fov=[61,66,62,63,76,76][R]+M.v*.34+j*7+(C?10:0);let T=K>0?K*.28*B$(N*132):0,al=new bc(0,1,0).applyQuaternion(P.quaternion);if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster||r.board?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T,O+(R===5?1.78:.48)+T,-4.3));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(L*.9+Hl*1.52,O-.48-5*h.body.rotation.x,-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.board||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/r.step)%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+L*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-L*.57+T,O+W+T,Hl)),i.lookAt(q(-M.x*1.2+L*.5,O+.35,-31))}}
+  if(lookingBack()||!(u==="race"||u==="count"&&!gridWaiting))cameraMove=null;
+  if(cameraMove){
+    const move=cameraMove;
+    move.elapsed+=Math.min(.05,v);
+    const t=Math.min(1,move.elapsed/.38),ease=t*t*(3-2*t);
+    // Re-evaluate each view on the moving road, avoiding world-space camera lag.
+    const pos=new bc(),orientation=new _i();
+    let sum=0,fov=0,chase=0;
+    cameraCycle.forEach((view,k)=>{
+      const weight=move.weights[k]=move.from[k]*(1-ease)+(view===R?ease:0);
+      if(weight<=0)return;
+      pose(view);
+      sum+=weight;
+      if(view<4)chase+=weight;
+      pos.addScaledVector(i.position,weight);
+      orientation.slerp(i.quaternion,weight/sum);
+      fov+=i.fov*weight;
+    });
+    i.position.copy(pos);
+    i.quaternion.copy(orientation);
+    i.fov=fov;
+    // Clear the cockpit before revealing the vehicle when pulling back.
+    P.visible=chase>0&&pos.sub(P.position).dot(new bc(0,0,1).applyQuaternion(P.quaternion))>3.6;
+    if(t===1)cameraMove=null;
+  }else pose(R);
+}
 if(u==="race"&&lookingBack()){
   // A temporary view in the vehicle frame. Steering and the saved camera stay unchanged.
   P.visible=false;
@@ -9757,14 +9784,24 @@ function preferredView(){
   }catch{}
   return Oc.indexOf("Far");
 }
+let cameraMove=null;
 function xm(index,save=true){
+  cameraMove=null;
   en=index;
   pl("camName").textContent=Oc[index];
   pl("camera").title=Oc[index]+" · C to change view";
   if(save)try{localStorage.setItem("vecr.camera",Oc[index])}catch{}
 }
 function lookingBack(){return !!N6.KeyV||aa.has("KeyV")}
-function wr(){if(!lookingBack())xm((en+1)%Oc.length)}pl("camera").onclick=()=>{wr();pl("camera").blur()};
+function wr(){
+  if(lookingBack())return;
+  // Restart from the current mix on a second tap, even halfway between views.
+  const from=cameraMove?.weights.slice()??cameraCycle.map(id=>Number(id===cameraCycle[en]));
+  xm((en+1)%Oc.length);
+  if(_l==="race"||(_l==="count"&&!gridWaiting))
+    cameraMove={from,weights:from.slice(),elapsed:0};
+}
+pl("camera").onclick=()=>{wr();pl("camera").blur()};
 pl("camera").addEventListener("touchstart",event=>{
   if(!touchBar.matches||!event.cancelable)return;
   event.preventDefault();

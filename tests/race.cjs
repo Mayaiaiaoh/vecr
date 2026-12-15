@@ -381,6 +381,22 @@ function exercise(){
        xm(camera);Vm+=.016;f2(.016)
      }
    }
+   if(id===4){
+     _l="race";El.s=80;xm(0);f2(.016);
+     const cam=window.lastCamera,far=cam.position.clone();
+     wr();f2(.016);
+     assert(cam.position.distanceTo(far)<.5&&cameraMove);
+     for(let j=0;j<11;j++)f2(.016);
+     const half=cam.position.clone();
+     assert(half.distanceTo(far)>10);
+     wr();f2(.016);assert(cam.position.distanceTo(half)<.5);
+     for(let j=0;j<25;j++)f2(.016);
+     assert(!cameraMove&&en===2);
+     const nose=cam.position.clone();xm(2);f2(.016);
+     assert(nose.distanceTo(cam.position)<.001);
+     wr();f2(.016);N6.KeyV=true;f2(.016);
+     assert(!cameraMove);N6.KeyV=false;
+   }
    // Sample all views at 60 Hz over the lap seam, timing line and approach jumps.
    _l="race";El.x=.42;El.v=34;
    for(let camera=0;camera<6;camera++){
