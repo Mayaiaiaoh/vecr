@@ -6,7 +6,7 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 assert(html.includes("#timingTower .own>b{color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
-assert(html.includes('<div id="readout"><button type="button" id="kit">'));
+assert(html.includes('<div id="readout"><div id="kit" aria-label="Pickup status">'));
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
 assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
@@ -89,7 +89,7 @@ function exercise(){
  const storage=localStorage;
  const prefs=new Map();
  localStorage={getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)};
- for(const [label,id] of [["High Nose",5],["Nose",4],["Close",1],["Chase",0],["Wide",2],["Far",3]]){
+ for(const [label,id] of [["High Nose",5],["Nose",4],["Close",1],["Chase",0],["Wide",2],["Cockpit",6],["Far",3]]){
    wr();assert.equal(preferredView(),en);
    assert.equal(Oc[en],label);assert.equal(cameraCycle[en],id);
    assert.equal(prefs.get("vecr.camera"),Oc[en]);
@@ -360,6 +360,11 @@ function exercise(){
      for(let j=0;j<uv.count;j++)panels.add(Math.floor(uv.getX(j)*4)+4*Math.floor((1-uv.getY(j))*6));
      assert.equal(panels.size,24);
    }
+   assert(previewScene.getObjectByName("Press cameras"));
+   if(qi.some(a=>a.tunnel||a.glass||a.cave||a.dive)){
+     const lamps=previewScene.getObjectByName("Tunnel response lights");
+     assert(lamps&&lamps.geometry.attributes.position.array.every(Number.isFinite));
+   }
    const bolt=previewScene.getObjectByName("Null lightning");
    assert.equal(!!bolt,id===4);
    if(id===4){
@@ -400,7 +405,7 @@ function exercise(){
    Mm(previewScene);
    for(const mode of [1,2,3,4,1]){
      wm=mode;Cm();
-     for(const camera of [0,1,2,3,4,5]){
+     for(const camera of [0,1,2,3,4,5,6]){
        xm(camera);Vm+=.016;f2(.016)
      }
    }
@@ -422,12 +427,14 @@ function exercise(){
    }
    // Sample all views at 60 Hz over the lap seam, timing line and approach jumps.
    _l="race";El.x=.42;El.v=34;
-   for(let camera=0;camera<6;camera++){
+   for(let camera=0;camera<cameraCycle.length;camera++){
      xm(camera);
      const backKey={code:"KeyV",target:{tagName:"BODY"}};
      El.s=Gc+5;f2(.016);
      const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
+     assert.equal(visorMix,camera===6?1:0);
      onkeydown(backKey);f2(.016);
+     assert.equal(visorMix,0);
      assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
      onkeydown({...backKey,repeat:true});f2(.016);
      assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
@@ -482,7 +489,7 @@ function exercise(){
    tn();assert.equal(_l,"pause");tn();assert.equal(_l,"count");assert(gridWaiting);
    It();
  }
- console.log("All maps, six camera positions, four quality levels and pause passed")
+ console.log("All maps, seven camera positions, four quality levels and pause passed")
 }
 
  assert(fa(100)>fa(75)&&fa(75)>fa(0)&&powerFactor(100)>powerFactor(0));
@@ -764,7 +771,24 @@ console.log("Contact and exit tests passed")
   H2(.03);assert.equal(El.taken,1);
   let next=reset(0);next.shield=2;zm(El);H2(.04);assert.equal(next.taken,0);
   next=reset(7);next.shield=2;zm(El);assert.equal(El.item,7);
-  pl("kit").onclick();assert.equal(El.energy,65);assert.equal(El.item,-1);
+  const status=pl("kit"),trigger=pl("fire");
+  c2();assert(!status.onclick&&!status.onpointerdown&&!status.touchstart);
+  assert(!status.innerHTML.includes("Tap here"));
+  trigger.dataset.k="KeyF";br(trigger,false);
+  const tap=(el,type,id,x)=>el[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:id,clientX:x}]});
+  tap(pl("screen"),"touchstart",91,4);
+  tap(trigger,"touchstart",92,innerWidth-8);
+  assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
+  assert.equal(El.item,7);assert(El.convertUntil>Fe);
+  tap(trigger,"touchend",92,innerWidth-8);
+  tap(trigger,"touchstart",93,innerWidth-8);
+  assert.equal(El.energy,65);assert.equal(El.item,-1);
+  tap(trigger,"touchend",93,innerWidth-8);
+  assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
+  tap(pl("screen"),"touchend",91,4);
+  reset(3);tap(trigger,"touchstart",94,innerWidth-10);
+  assert(El.shield>0&&El.item===-1&&!aa.has("ArrowRight"));
+  tap(trigger,"touchend",94,innerWidth-10);
   reset(6);El.energy=100;exchangeItem(El);assert.equal(El.item,6);
   const discard={code:"KeyG",target:{tagName:"BODY"}};
   onkeydown({...discard,repeat:true});assert.equal(El.item,6);
@@ -1408,5 +1432,24 @@ function exerciseEvents(){
  assert(pl("records").innerHTML.includes("0042")&&pl("records").innerHTML.includes("MAYA"));
  Wm();podiumRecord();assert(entry.hidden);
  console.log("Four-character race and lap tags, input, migration, ties, podium and reload passed");
+ const lampScene=new it,mat=new za(),surface={material:mat};
+ const emitter={group:new oe,exhaust:new ol(0x55ccff)};
+ shadowField([surface],8);
+ const lights=roadLamps([surface],[emitter],8);
+ const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>\n#include <opaque_fragment>"};
+ mat.onBeforeCompile(shader);
+ assert(shader.vertexShader.includes("vrWorld=")&&shader.fragmentShader.includes("vrBeam")&&shader.fragmentShader.includes("veLight"));
+ const oldQuality=wm;wm=3;
+ lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
+ lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
+ wm=oldQuality;
+ for(const [model,family] of [[0,"Canopy"],[9,"Cycle"],[13,"Formula"],[14,"Touring"]]){
+   const shell=cockpitShell(lampScene,model),cam=new te(71,.46,.18,4200);
+   shell(cam,1,El,Fe);const frame=lampScene.getObjectByName(family+" cockpit");
+   assert(frame.visible&&frame.geometry.attributes.position.array.every(Number.isFinite));
+   shell(cam,0,El,Fe);assert(!frame.visible);
+ }
+ Mm(lampScene);mat.dispose();
+ console.log("Road light uniforms, shadow integration and four cockpit families passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }
