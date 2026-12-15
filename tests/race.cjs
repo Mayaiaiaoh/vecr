@@ -604,8 +604,12 @@ function exercise(){
    for(const auto of [false,true]){
      turboAuto=auto;syncTurbo();
      Object.assign(El,{s:11,x:0,v:0,energy:75});me=xe=0;
-     fire(left,"touchstart",2);fire(button,"touchstart",5);
+     const simultaneous={type:"touchstart",changedTouches:[
+       {identifier:2,target:left,clientX:10},{identifier:5,target:button,clientX:innerWidth-10}]};
+     left.touchstart(simultaneous);button.touchstart(simultaneous);
+     assert.equal(rt.get("touch:2"),"ArrowLeft");assert.equal(rt.get("touch:5"),"KeyB");
      ym(.01);assert(El.burst&&El.v>0&&El.energy<75&&aa.has("ArrowLeft"));
+     boostReadout();assert.equal(pl("boostStatus").textContent,"Active");
      f2(.016);const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
      fire(rear,"touchstart",6);f2(.016);
      assert(lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
@@ -618,7 +622,9 @@ function exercise(){
      fire(left,"touchend",2);fire(button,"touchstart",7);
      me=.5;El.v=0;ym(.01);assert(!El.burst);
      me=0;El.energy=20.05;ym(.01);assert.equal(El.energy,20);
-     fire(button,"touchcancel",7);assert(!aa.has("KeyB"));
+     fire(button,"touchcancel",7);
+     El.burst=false;boostReadout();assert.equal(pl("boostStatus").textContent,"20%");
+     assert(!aa.has("KeyB"));
      Object.assign(El,{energy:75,v:0,wallSide:0});xe=.4;me=0;
      fire(button,"touchstart",10);fire(button,"touchend",10);
      ym(.01);assert(El.burst&&El.v>0&&xe>0);
