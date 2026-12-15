@@ -1648,6 +1648,10 @@ function exerciseOffline(){
 }
 
 function exerciseApex(){
+ const chargingCar={i:0,charging:true,coverage:1,pulseKind:"charge",pulseStart:Fe-.53};
+ assert.equal(padIntensity(chargingCar),.65);
+ chargingCar.coverage=.5;
+ assert.equal(padIntensity(chargingCar),.325);
  const prefs=new Map();
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
  Cr(0);It();xm(1);const view=en,model=le;

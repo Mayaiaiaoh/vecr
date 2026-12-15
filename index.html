@@ -7651,7 +7651,10 @@ function padPulse(r,kind){
 }
 function padIntensity(r){
   if(r.wallSide||r.done)return 0;
-  if(r.pulseKind&&Fe-r.pulseStart<.55)return (1-(Fe-r.pulseStart)/.55)*(r.pulseKind==="charge"&&r.charging?r.coverage??1:1);
+  if(r.pulseKind&&Fe-r.pulseStart<.55){
+    const pulse=1-(Fe-r.pulseStart)/.55;
+    return r.pulseKind==="charge"&&r.charging?Math.max(.65,pulse)*(r.coverage??1):pulse;
+  }
   return r.charging?.65*(r.coverage??1):0;
 }
 function padKind(r){
@@ -7672,7 +7675,9 @@ function padArcs(root){
   return (r,strength)=>{
     sparks.visible=strength>0&&!calmFX&&wm>1;
     if(!sparks.visible)return;
-    mat.color.setHex(padColors[padKind(r)]);mat.opacity=.48+.47*strength;
+    const charging=r.charging&&padKind(r)==="charge";
+    mat.color.setHex(charging?0x70ffba:padColors[padKind(r)]);
+    mat.opacity=charging?.54+.46*strength:.48+.47*strength;
     const phase=Math.floor(Fe*18)+r.i*17;
     for(let arc=0;arc<4;arc++){
       const dir=arc%2?1:-1;
@@ -7682,7 +7687,7 @@ function padArcs(root){
         const x=dir*(4.6-3.35*t+spread*.62*Math.sin(phase*7+k*63));
         const y=.21+1.45*t+spread*(.78+.57*Math.cos(phase*3+k*19));
         const z=(arc<2?2.65:-2.65)*(1-.55*t)+spread*.66*Math.sin(k*23+phase);
-        const w=(.035+.075*strength)*(1-.45*t);
+        const w=(.035+.075*strength)*(1-.45*t)*(charging?1.18:1);
         position.setXYZ(k,x,y-w,z-w);position.setXYZ(k+1,x,y+w,z+w);
       }
     }
@@ -7691,7 +7696,7 @@ function padArcs(root){
 }
 function padFeedback(r){
   const layer=pl("padGlow"),strength=r?padIntensity(r):0;
-  const opacity=String(strength*(calmFX?.17:.36));
+  const opacity=String(strength*(calmFX?.17:r?.charging&&padKind(r)==="charge"?.40:.36));
   if(strength){
     const kind=padKind(r);
     if(layer.dataset.kind!==kind){
