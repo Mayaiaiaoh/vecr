@@ -801,6 +801,41 @@ console.log("Contact and exit tests passed")
  stopCall();commentary=false;It();
 }
 {
+ const saved={El,G$,Vm,Ne,me,ft,lastCall,localStorage};
+ const prefs=new Map();
+ localStorage={getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)};
+ ft=false;Ne=true;me=0;Vm=100;lastCall=-100;_l="race";
+ const original=speechSynthesis.getVoices;
+ speechSynthesis.getVoices=()=>[{name:"Daniel",lang:"en-GB",localService:true},{name:"Samantha",lang:"en-US",localService:true}];
+ assert(assistant&&!commentary);
+ const n=speechSynthesis.lines.length;
+ El={s:50,energy:100,driving:true};G$=[];
+ onboardAlerts();assert.equal(speechSynthesis.lines.length,n);
+ El.burst=true;onboardAlerts();assert.equal(spoken.voice.name,"Samantha");
+ Vm++;G$=[{type:0,target:El,s:32,life:1}];onboardAlerts();
+ El.energy=21;Vm+=4;onboardAlerts();
+ G$=[];onboardAlerts();
+ Vm+=22;onboardAlerts();
+ El.energy=32;onboardAlerts();El.energy=24;onboardAlerts();
+ assert.deepEqual([...speechSynthesis.lines.slice(n)],["Boost activated.","Lock on.","Energy low."]);
+ El.energy=55;onboardAlerts();El.energy=22;onboardAlerts();
+ assert.equal(speechSynthesis.lines.length,n+4);
+ setPresentation("assistant",false);assert(!spoken);
+ assert.equal(localStorage.getItem("vecr.assistant"),"0");
+ G$=[{type:12,target:El,burst:{resolved:false},life:1}];Vm+=30;onboardAlerts();
+ setPresentation("assistant",true);onboardAlerts();
+ El.shield=1;onboardAlerts();ft=true;El.shield=0;onboardAlerts();
+ assert.equal(speechSynthesis.lines.length,n+4);
+ speechSynthesis.getVoices=original;
+ ft=false;G$=[];El.energy=90;El.burst=false;onboardAlerts();
+ El.burst=true;onboardAlerts();stopCall();
+ Vm+=8;El.burst=false;onboardAlerts();El.burst=true;onboardAlerts();
+ assert.equal(speechSynthesis.lines.length,n+5);
+ ({El,G$,Vm,Ne,me,ft,lastCall,localStorage}=saved);
+ console.log("Onboard AI priority, voice selection, cooldowns, rearming, preferences and mute passed");
+}
+
+{
  const scene=new it(),track=yc(10);
  for(let id=0;id<de.length;id++){
    const ship=Qr(id,garagePaint[id%garagePaint.length],1);
@@ -1270,7 +1305,9 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,10);
+      assert.equal(markup.split("<select ").length-1,11);
+      assert(markup.includes('aria-label="Onboard AI"><option >Off</option><option selected>On</option>'));
+      assert(markup.includes('aria-label="Announcer"><option selected>Off</option>'));
       assert(markup.indexOf("</select>")<markup.indexOf("<details>"));
       assert(markup.includes("OpenStreetMap contributors"));
     }
