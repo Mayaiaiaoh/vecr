@@ -3,7 +3,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
-assert(html.includes("#timingTower .own>b{color:#061325"));
+assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
 assert(html.includes('<div id="readout"><div id="kit" aria-label="Pickup status">'));
@@ -979,7 +979,10 @@ console.log("Contact and exit tests passed")
      }
      driveGlow(ship,1,20,0,true,1,false,true);
      assert(ship.hoverFans.every(h=>h.fan.rotation.y===5*h.side));
-   }else if([4,6,10,12,13].includes(id))assert.equal(ship.wheels.length,4);
+   }else if(id===6){
+     assert.equal(ship.wheels.length,2);
+     assert(ship.wheels.every(w=>!w.rear&&w.hub.position.z<0));
+   }else if([4,10,12,13].includes(id))assert.equal(ship.wheels.length,4);
    if(id===13){
      assert.equal(ship.wing.name,"C-16 active flap");
      assert.equal(ship.wheels.filter(w=>w.rear).length,2);
@@ -1557,7 +1560,14 @@ function exerciseEvents(){
  projected([driver],true,false);
  assert(shader.vertexShader.includes("passPoint")&&shader.uniforms.passColour.value[0].g>0);
  projected([driver],true,true);assert.equal(shader.uniforms.passColour.value[0].g,0);
+ assert.equal(landscapeLift(844,390,true),14);
+ assert.equal(landscapeLift(390,844,true),0);
+ assert.equal(landscapeLift(844,390,false),0);
+ hudText("call","BOOST");assert(pl("call").classList.contains("boostCall"));
+ hudText("call","GO!");assert(!pl("call").classList.contains("boostCall"));
  const particles=chargeBolts(lampScene,[emitter]),field=lampScene.getObjectByName("Charge bolts");
+ const ink=field.geometry.attributes.color;
+ assert(field.material.blending!==ge&&ink.getX(6)<.04&&ink.getY(6)>ink.getZ(6));
  particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
  assert(field.geometry.attributes.position.array.every(Number.isFinite));
  driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,4*12*12);

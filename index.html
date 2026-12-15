@@ -160,6 +160,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #lane{top:21%;font:900 italic 17px Arial;color:#5effa3;background:#031d20e8;padding:7px 15px;border-bottom:2px solid #46ff92}
 #lane:empty{display:none}
 #call{color:var(--acid)}
+#call.boostCall{transform:translateY(var(--boost-shift,0px))}
 @media(any-pointer:coarse){#launch{bottom:84px}}
 @media(max-width:760px){#launch{top:55%;bottom:auto;transform:translate(-50%,-50%)}#launch small{font-size:11px}#lane{top:32%;font-size:13px}#cap{font-size:10px}}
 @media(max-height:500px){#lane{top:16%}#launch{bottom:60px;top:auto;transform:translateX(-50%);padding:6px 20px}#bulbs{margin:4px 0}#launch small{font-size:11px}}
@@ -470,7 +471,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 #timingTower em{text-align:right;font-style:normal}
 #timingTower .purple{background:#8526d3;color:white}
 #timingTower .own{background:#dfff3e;color:#061325}
-#timingTower .own>b{color:#061325;text-shadow:none}
+#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325;text-shadow:none}
 #timingTower .own i{color:#152444!important}
 #timingTower .mate{background:#27526b}
 #timingTower.show button{pointer-events:auto;display:block;width:100%;padding:7px 0;font:inherit;letter-spacing:.06em;background:#182b45;color:#adf9ff}
@@ -7733,7 +7734,9 @@ function padArcs(root){
     sparks.visible=strength>0&&!calmFX&&wm>1;
     if(!sparks.visible)return;
     const charging=r.charging&&padKind(r)==="charge";
-    mat.color.setHex(charging?0x70ffba:padColors[padKind(r)]);
+    // Alpha blend the charge ribbons so overlapping arcs retain their colour.
+    mat.blending=charging?1:ge;
+    mat.color.setHex(charging?0x19ffd2:padColors[padKind(r)]);
     mat.opacity=charging?.54+.46*strength:.48+.47*strength;
     const phase=Math.floor(Fe*18)+r.i*17;
     for(let arc=0;arc<4;arc++){
@@ -8543,7 +8546,7 @@ for(const side of [-1,1]){
   }
 }else s(l,[[I,0,0,.08,.08],[-1,0,.24,1.35,.69],[2,0,.15,1.6,.61],[3.58,0,.15,.65,.25]]),s(n,[[-3,0,.65,.13,.03],[0,0,.91,1,.64],[1.62,0,.73,.53,.08]]),$===7&&s(u,[[0,0,.9,.04,.1],[2,0,1.15,.16,1.25],[3.6,0,1.5,.06,1.48]]);$<3&&(s(a,[[I,0,0,.12,.06],[-.8,0,0,1.23,.68],[2.9,0,0,1.04,.64],[3.8,0,.17,.73,.37]]),s(l,[[I-.1,0,.1,.08,.04],[-1,0,.35,1.18,.5],[2,0,.4,1.14,.56],[3.7,0,.5,.82,.16]]),s(n,[[-2.7,0,.68,.06,.05],[-.7,0,.9,.78,.55],[.8,0,.96,.75,.51],[1.75,0,.88,.36,.08]]),s(8577023,[[-2.3,0,.82,.03,.01],[-.7,0,1.466,.05,.008],[.85,0,1.48,.035,.01]]),d(B,0,.27,3.82,1.1,.12,.08));let v=si(1318960),p=si(594465),k=[],Y=Xe(128,128,(h,M)=>{let P=h.createRadialGradient(64,64,0,64,64,59);P.addColorStop(0,"#ffffff"),P.addColorStop(.25,"#ffffff99"),P.addColorStop(.68,"#ffffff14"),P.addColorStop(1,"#ffffff00"),h.fillStyle=P,h.fillRect(0,0,M,M)});Y.wrapS=Y.wrapT=1001;for(let h of[-1,1]){let M=h*Z;if($>=3&&$<8)if(!K&&d(H,M*.5,.05,1.9,Z,.45,1.4),$===3)s(l,[[-5.7,1.65*h,.16,.05,.07],[-1,2.45*h,.27,.84,.34],[2.8,M,.17,.84,.64],[3.5,M,0,.74,.58]]),J(N,.077,[[1.65*h,.2,-5.7],[3.12*h,.47,-1],[3*h,.65,1],[M,.64,3.51]]),s(u,[[-.45,M,.55,.11,.06],[2,3.1*h,1.1,.09,1.11],[3.2,3.27*h,1.36,.08,1.22]]),J(f,.065,[[M,.58,0],[3.1*h,2.19,2],[3.27*h,2.58,3.2]]);else if(K){
   const spider=$===4,span=spider?2.56:2.17;
-  for(const z of spider?[-2.48,2.19]:[-3.15,2.27]){
+  for(const z of spider?[-2.48,2.19]:[-3.15]){
     roadWheel(h,span,z,.79,spider?f:L);
     const x=h*span;
     for(const dz of [-1,1]){
@@ -8558,13 +8561,13 @@ for(const side of [-1,1]){
       R(h*1.83,1.08,z*.73,.264,.41,a);R(h*1.83,1.08,z*.73-.23,.164,.05,j);
     }else{
       s(l,[[z-1.22,x,.47,.17,.08],[z-.43,x,.89,.49,.15],[z+.45,x,.86,.52,.12],[z+1.16,x,.45,.31,.09]]);
-      d(z<0?j:B,x,.45,z+Math.sign(z)*1.18,.44,.079,.11);
+      d(j,x,.45,z-1.18,.44,.079,.11);
     }
   }
   if(!spider)for(const upper of [true,false]){
     const tip=h*(upper?3.29:3.49),y=upper?1.98:-.39;
-    s(l,[[.03,h*.73,.58,.32,.09],[1.16,h*1.42,upper?.98:.25,.64,.16],[2.58,tip,y,.25,.11],[3.51,tip,y,.18,.07]]);
-    J(upper?f:L,.043,[[h*.78,.63,.04],[h*1.55,upper?1.19:.22,1.24],[tip,y+.1,2.57],[tip,y+.1,3.49]]);
+    s(l,[[.03,h*.73,.65,.32,.09],[1.16,h*1.42,upper?1.05:.32,.64,.16],[2.58,tip,y,.25,.11],[3.51,tip,y,.18,.07]]);
+    J(upper?f:L,.043,[[h*.78,.71,.04],[h*1.55,upper?1.22:.22,1.24],[tip,y+.1,2.57],[tip,y+.1,3.49]]);
     d(u,tip,y,2.94,.15,.45,1.32);d(B,tip,y,3.62,.12,.24,.07);
   }
   s(a,[[.62,M,.12,.26,.17],[2.38,M,.08,.78,.68],[3.45,M,.06,.79,.69]]);
@@ -8825,21 +8828,21 @@ if(s.type>=6){
 s.type===5&&(Z.scale.setScalar(1+(.38-s.life)*14),D.material.opacity=s.life*1.8,F.material.opacity=s.life*2)}}}var bc=X,{sin:B$,cos:Wj,PI:Yu,min:km,max:Tc,floor:gm}=Math;// Each pair of boost wakes shares one dynamic mesh with the rest of the grid.
 // One buffer for the whole field, including the pilot in a nose camera.
 function chargeBolts(scene,ships){
-  // Four forked strokes per car, with a narrow white core and mint corona.
+  // A turquoise core and translucent green halo stay saturated over bright pads.
   const geo=new $i(),pos=new Ei(new Float32Array(ships.length*4*12*6*3*2),3);
   geo.setAttribute("position",pos);
   const colour=new Ei(new Float32Array(pos.count*4),4);
   for(let j=0;j<pos.count;j++){
-    if(j%12<6)colour.setXYZW(j,.09,1,.54,.36);
-    else colour.setXYZW(j,.72,1,.92,1);
+    if(j%12<6)colour.setXYZW(j,.002,.86,.27,.42);
+    else colour.setXYZW(j,.018,1,.76,.96);
   }
   geo.setAttribute("color",colour);
-  const arcs=new Si(geo,new ji({vertexColors:true,side:pi,transparent:true,depthWrite:false,blending:ge,forceSinglePass:true}));
+  const arcs=new Si(geo,new ji({vertexColors:true,side:pi,transparent:true,depthWrite:false,forceSinglePass:true}));
   arcs.name="Charge bolts";arcs.frustumCulled=false;scene.add(arcs);
   const p=new hi(),a=new hi(),b=new hi(),fork=new hi();
   let count=0;
   function segment(ship,from,to){
-    for(const w of [.135,.041])for(const index of [0,1,2,2,1,3]){
+    for(const w of [.135,.032])for(const index of [0,1,2,2,1,3]){
       p.copy(index<2?from:to);
       p.y+=index%2?w:-w;p.z+=index%2?w:-w;
       p.applyQuaternion(ship.quaternion).add(ship.position);
@@ -9844,8 +9847,8 @@ function distantBody(ship,model,colour){
     section(0,rally?2:1.44,split?-5.17:-4.42,3.6,rally?1.02:.74,colour);
     section(0,rally?1.52:.98,-2.27,2.1,split?1.12:1.85,0x23334f);
     for(const side of [-1,1]){
-      for(const z of [split?-3.15:-2.49,2.18])section(side*(rally?1.77:split?2.17:2.56),.56,z-1,z+1,1,colour);
-      if(split)for(const y of [-.39,1.98])body.quad(point(side,.49,.4),point(side,.49,1.6),point(3.4*side,y,3.55),point(3.4*side,y,2.5),colour);
+      for(const z of split?[-3.15]:[-2.49,2.18])section(side*(rally?1.77:split?2.17:2.56),.56,z-1,z+1,1,colour);
+      if(split)for(const y of [-.39,1.98])body.quad(point(side,.69,.4),point(side,.69,1.6),point(3.4*side,y,3.55),point(3.4*side,y,2.5),colour);
     }
   }else if(model===13){
     section(0,.69,-6,3.5,.54,colour);
@@ -10178,7 +10181,14 @@ if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0
     canvas.getContext("2d").drawImage(l.domElement,0,0);
   }
 }}var ln;try{ln=Mr(document.getElementById("screen"))}catch($){throw document.body.innerHTML="<h2>WebGL 2 required</h2><p>Open the downloaded game in a recent version of Chrome or Safari with graphics acceleration enabled.</p>",$}const schedule=[8,7,3,0,5,4,1,10,6,11,12,13,14,15,2,9];
-var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;var pauseDrawn=false;function Cm(){pauseDrawn=false;Ve=innerWidth,l$=innerHeight,i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Ve*ta,qm.height=l$*ta,ln.resize(Ve,l$,ta),Bi.setTransform(ta,0,0,ta,0,0)}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade"];
+var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;var pauseDrawn=false;function landscapeLift(w,h,touch){
+  return touch&&w>h?Math.min(18,Math.round(h*.035)):0;
+}
+function Cm(){
+  pauseDrawn=false;Ve=innerWidth;l$=innerHeight;
+  const lift=landscapeLift(Ve,l$,matchMedia("(any-pointer:coarse)").matches);
+  pl("call").style.setProperty("--boost-shift",-lift+"px");
+  i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Ve*ta,qm.height=l$*ta,ln.resize(Ve,l$,ta),Bi.setTransform(ta,0,0,ta,0,0)}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade"];
 var _c=[Tm,"#ff315b","#36dafa","#9e6cff","#ff9026","#30f7b0","#ff58d8","#4585ff"],Pr=["YOU","SABLE","NOVA","BLAZE","VOLT","FLUX","KITE","SPECTRE","ION","EMBER","LYNX","FROST","ECHO","JINX","ATLAS","VIPER"],Pe=$=>($%Gc+Gc)%Gc,h$=($,l,i)=>ue(l,Re($,i)),F6=seconds=>{const cs=Math.round(seconds*100);return String(ie(cs/6000)).padStart(2,"0")+":"+String(ie(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0")},G$=[],Ne=!0,Gm=["Ion comet","Surge wave","Prism trap","Halo shield","Overdrive","Gravity well","Phase shift","Energy siphon","Magnetic pulse","Echo","Slipstream burst","Reactor surge","Assault cannon","Wake snare","Boost jammer","Pit drone"],
 $2=["Tracks the next pilot","Sweeps every lane","Drops behind you","Blocks hits for 6s","2s boost + 15 energy","Slows a pack ahead","Pass through traffic for 3s","Take up to 20 energy","Push nearby rivals apart","Divert comets for 5s","Draft for a 2.5s boost","Stronger pads for 10s","Pulse burst at nearest rival · front or rear","Slow the nearest pursuer for 1.4s","Cancel nearby rival boosts","Repair hull + 24 energy"];
 const kitIcons=["✦","≋","△","⬡","»","◎","◈","↯","✳","◌","⇈","⊕","✺","▽","ϟ","✚"];
@@ -10530,7 +10540,7 @@ function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;
   // In short landscape viewports the compact tower and map share a vertical band.
   const moveMap=l$<530&&Ve>l$&&_l==="race"&&!trial&&tower.line&&Fe<tower.until;
   tower.offset=(tower.offset||0)+((moveMap?148:0)-(tower.offset||0))*.24;
-  let $=Re(Ve*.15,l$*.24),l=Ve*.04+tower.offset,i=l$*.93-(matchMedia("(any-pointer:coarse)").matches?80:0)-31;drawMapTimes(l,i);function e(H){let c=qi.spa?spaPoint(qi,H):qi[Pe(ie(H))].pos;return[l+$*(.5+c.x/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500))),i-$*(.47-(c.z-(Gc===1200?220:0))/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500)))]}Bi.beginPath();for(let H=0;H<=Gc;H+=4)Bi.lineTo(...e(H));Bi.lineWidth=7,Bi.strokeStyle="#08112cd9",Bi.stroke(),Bi.lineWidth=2,Bi.strokeStyle="#cedff9",Bi.stroke();if(qi.polar){
+  let $=Re(Ve*.15,l$*.24),l=Ve*.04+tower.offset,i=l$*.93-(touchBar.matches?80:0)-31-landscapeLift(Ve,l$,touchBar.matches);drawMapTimes(l,i);function e(H){let c=qi.spa?spaPoint(qi,H):qi[Pe(ie(H))].pos;return[l+$*(.5+c.x/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500))),i-$*(.47-(c.z-(Gc===1200?220:0))/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500)))]}Bi.beginPath();for(let H=0;H<=Gc;H+=4)Bi.lineTo(...e(H));Bi.lineWidth=7,Bi.strokeStyle="#08112cd9",Bi.stroke(),Bi.lineWidth=2,Bi.strokeStyle="#cedff9",Bi.stroke();if(qi.polar){
     Bi.beginPath();for(let j=11;j<=971;j+=4)Bi.lineTo(...e(j));
     Bi.strokeStyle="#79eaff";Bi.lineWidth=2.5;Bi.stroke();
     const [x,y]=e(971);Bi.fillStyle=Tm;Bi.fillRect(x-3,y-3,6,6);
@@ -11365,7 +11375,10 @@ for(const c of re){
 function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.55+Math.min(1.05,(El.draftTime||0)*1.38):0)+gradeSpeed(qi[Pe(ie(El.s))])}
 function hudText(id,value){
   const node=pl(id),text=String(value);
-  if(node.textContent!==text)node.textContent=text;
+  if(node.textContent!==text){
+    node.textContent=text;
+    if(id==="call")node.classList.toggle("boostCall",text==="BOOST"||text==="BOOST + CHARGE"||text==="REACTOR BOOST");
+  }
 }
 function d2(){boostReadout();shieldReadout();onboardAlerts();if(!trial&&!knockout&&_l!=="end"){timingTower();raceCalls()}pl("zone").style.color="";let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),hudText("speed",Math.round(El.v*qi.step*3.6)),hudText("rank",trial?.qualifying?"Q":trial?"TT":ca),pl("fieldSize").hidden=!!trial,hudText("lap",trial?"1/1":h$(El.crossings,1,3)+"/3"),hudText("elapsedTime",F6(Fe)),hudText("raceCircuit",Je[Qi][0]+(Oe?" · "+(dt+1)+"/"+Je.length:"")),pl("bar").classList.toggle("live",El.charging&&!calmFX),pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,hudText("charge",(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%"),!touchBar.matches&&hudText("cap",El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h");let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);hudText("lane",i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":""),pl("launch").hidden=_l!=="count",
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
