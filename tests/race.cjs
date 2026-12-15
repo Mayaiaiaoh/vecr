@@ -109,14 +109,14 @@ function exercise(){
  const storage=localStorage;
  const prefs=new Map();
  localStorage={getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)};
- for(const [label,id] of [["High Nose",5],["Nose",4],["Close",1],["Chase",0],["Wide",2],["Cockpit",6],["Far",3]]){
+ for(const [label,id] of [["High Nose",5],["Nose",4],["Cockpit",6],["Close",1],["Chase",0],["Wide",2],["Far",3]]){
    wr();assert.equal(preferredView(),en);
    assert.equal(Oc[en],label);assert.equal(cameraCycle[en],id);
    assert.equal(prefs.get("vecr.camera"),Oc[en]);
  }
  prefs.set("vecr.camera","unknown");assert.equal(Oc[preferredView()],"Far");
  localStorage={getItem(){throw Error()},setItem(){throw Error()}};
- xm(0);assert.equal(Oc[preferredView()],"Far");
+ xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
  assert.equal(raceTracks.length,8);
@@ -143,7 +143,8 @@ function exercise(){
  turbo.touchstart({...ev,changedTouches:[{identifier:4}]});pl("camera").touchstart(ev);
  assert(aa.has("ArrowLeft"));assert.equal(turboAuto,!start);assert.equal(cameraCycle[en],5);
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],4);
- toggleTurbo();s2();setThrottle(true);xm(0);_l="menu";
+ pl("camera").touchstart(ev);assert.equal(cameraCycle[en],6);
+ toggleTurbo();s2();setThrottle(true);xm(Oc.indexOf("Far"));_l="menu";
  console.log("Mobile camera, throttle, steering and turbo passed");
  assert.equal(schedule.length,16);
  assert.equal(new Set(schedule).size,16);
@@ -433,7 +434,7 @@ function exercise(){
      }
    }
    if(id===4){
-     _l="race";El.s=80;xm(0);f2(.016);
+     _l="race";El.s=80;xm(Oc.indexOf("Far"));f2(.016);
      const cam=window.lastCamera,far=cam.position.clone();
      wr();f2(.016);
      assert(cam.position.distanceTo(far)<.5&&cameraMove);
@@ -442,10 +443,10 @@ function exercise(){
      assert(half.distanceTo(far)>10);
      wr();f2(.016);assert(cam.position.distanceTo(half)<.5);
      for(let j=0;j<25;j++)f2(.016);
-     assert(!cameraMove&&en===2);
-     const nose=cam.position.clone();xm(2);f2(.016);
+     assert(!cameraMove&&Oc[en]==="Nose");
+     const nose=cam.position.clone();xm(Oc.indexOf("Nose"));f2(.016);
      assert(nose.distanceTo(cam.position)<.001);
-     wr();f2(.016);N6.KeyV=true;f2(.016);
+     wr();assert.equal(Oc[en],"Cockpit");f2(.016);N6.KeyV=true;f2(.016);
      assert(!cameraMove);N6.KeyV=false;
    }
    // Sample all views at 60 Hz over the lap seam, timing line and approach jumps.
@@ -455,7 +456,7 @@ function exercise(){
      const backKey={code:"KeyV",target:{tagName:"BODY"}};
      El.s=Gc+5;f2(.016);
      const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
-     assert.equal(visorMix,camera===6?1:0);
+     assert.equal(visorMix,cameraCycle[camera]===6?1:0);
      onkeydown(backKey);f2(.016);
      assert.equal(visorMix,0);
      assert(forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
@@ -556,7 +557,7 @@ function exercise(){
    const [a,b]=qi.pickupSites;
    El.s=a;El.x=.86;H2(.01);assert.equal(El.item,-1);
    El.x=qi[a].pickup.lane;H2(.01);assert.equal(El.item,rivalOffer(Qi,0,0));assert.equal(El.pulseKind,"pickup");
-   xm(0);f2(.016);
+   xm(Oc.indexOf("Far"));f2(.016);
    const model=new oe,animate=padArcs(model),effect=model.getObjectByName("Pad arcs");
    animate(El,padIntensity(El));assert(effect.visible);
    assert(effect.geometry.attributes.position.array.every(Number.isFinite));
@@ -819,6 +820,12 @@ console.log("Contact and exit tests passed")
   // Start inside the pickup label, cross to the other side, and slide back over the label.
   screenTouch("touchstart",91,45);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight")&&El.item===7);
+  screenTouch("touchstart",94,innerWidth-50);
+  assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
+  screenTouch("touchmove",91,48);
+  assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
+  screenTouch("touchend",94,innerWidth-50);
+  assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
   screenTouch("touchmove",91,innerWidth-35);
   assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
   screenTouch("touchmove",91,50);
@@ -1134,7 +1141,7 @@ for(const id of schedule){
  assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
  assert(pl("ceremony").hidden&&gridWaiting&&pl("veLoad").classList.contains("ready"));
  const gridS=El.s;
- xm(dt%6);cinematics=true;
+ xm(dt%cameraCycle.length);cinematics=true;
  f2(.016);for(let i=0;i<360;i++)ym(.01);
  assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("countDigit").hidden);
  const gridEye=window.lastCamera.position.clone();
@@ -1169,7 +1176,7 @@ for(const id of schedule){
   if(!El.blockExit||El.blockExit<=Fe)last=0;
   ym(.012);
   if(!last&&El.blockExit>Fe){if(El.cleanUntil>Fe)calls++;else hits++;last=1}
-  if(i%300===0){xm((i/300)%6);Vm+=.14;f2(.016);d2()}
+  if(i%300===0){xm((i/300)%cameraCycle.length);Vm+=.14;f2(.016);d2()}
   assert(Number.isFinite(El.x+El.v+El.dx+El.s))
  }
  assert.equal(_l,"end");assert.equal(El.laps.length,3);
@@ -1510,7 +1517,14 @@ function exerciseEvents(){
  Wm();assert(logTime("lap",34));podiumRecord();assert(!entry.hidden);
  tag.value="0042";tag.oninput();submit();
  circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"0042");assert.equal(circuitBook(Qi).raceTag,"MAYA");
- assert(pl("records").innerHTML.includes("0042")&&pl("records").innerHTML.includes("MAYA"));
+ assert(pl("records").innerHTML.includes('Best lap: <strong class="holder">0042</strong>'));
+ assert(pl("records").innerHTML.includes('Best race: <strong class="holder">MAYA</strong>'));
+ assert.equal(F6(59.999),"01:00.00");
+ assert.equal(F6(60.01),"01:00.01");
+ assert.equal(resolutionStep(1,30),.86);
+ assert.equal(resolutionStep(.7,40),.66);
+ assert.equal(resolutionStep(.8,55),.8);
+ assert.equal(resolutionStep(.98,60),1);
  Wm();podiumRecord();assert(entry.hidden);
  console.log("Four-character race and lap tags, input, migration, ties, podium and reload passed");
  const lampScene=new it,mat=new za(),surface={material:mat};
@@ -1665,7 +1679,7 @@ function exerciseApex(){
  assert.equal(padIntensity(chargingCar),.325);
  const prefs=new Map();
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
- Cr(0);It();xm(1);const view=en,model=le;
+ Cr(0);It();xm(Oc.indexOf("High Nose"));const view=en,model=le;
  {
    const draw=f2,oldState=_l,clock=Vm;
    let draws=0;
