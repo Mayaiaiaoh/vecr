@@ -598,7 +598,7 @@ console.log("Contact and exit tests passed")
      for(const hub of hubs){
        const size=new t$().setFromObject(hub).getSize(new hi());
        assert(size.y<size.x*.4&&Math.abs(size.x-size.z)<.01);
-       assert(Math.abs(hub.position.x)<1.8&&hub.position.y+size.y/2<-.45);
+       assert(Math.abs(hub.position.x)+size.x/2<=1.75&&hub.position.y+size.y/2<-.45);
        assert(hub.getObjectByName("Cirrus tread"));
        assert(hub.children.some(m=>m.material===ship.hoverFans[0].rotor&&m.position.y<-.2));
        for(const tilt of [-.16,.16]){

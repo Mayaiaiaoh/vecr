@@ -6821,8 +6821,8 @@ if($===14){
     for(let k=0;k<5;k++)d(k===4?L:B,side*(.57+k*.226),.375,3.537,.184,.18,.055);
     for(const z of [-2.76,2.3]){
       // The knuckle stays under the sill. The outer rim faces the road.
-      const x=side*1.59;
-      d(dark,side*1.37,-.46,z,.69,.2,.52);
+      const x=side*1.03;
+      d(dark,x,-.46,z,.54,.2,.52);
       const hub=new oe;hub.name="Cirrus hover wheel";hub.position.set(x,-.715,z);t.add(hub);
       const ring=(radius,thickness,y,mat)=>{
         const mesh=zl(hub,new H$(radius,thickness,8,32),mat,0,y,0);
@@ -7827,7 +7827,7 @@ function distantBody(ship,model,colour){
     section(0,1.29,-1.62,1.1,1.55,0x223551);
     for(const side of [-1,1]){
       for(const z of [-2.76,2.3]){
-        const x=side*1.59;
+        const x=side*1.03;
         for(let j=0;j<8;j++){
           const edge=(k,y)=>point(x+.71*Math.cos(k*ri/4),y,z+.71*Math.sin(k*ri/4));
           body.quad(edge(j,-.5),edge(j+1,-.5),edge(j+1,-.9),edge(j,-.9),0x171922);
