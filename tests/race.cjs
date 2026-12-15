@@ -31,7 +31,7 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
-const tests='('+(process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1359,7 +1359,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,12);
+      assert.equal(markup.split("<select ").length-1,14);
+      assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="AI voice"'));
       assert(markup.includes('aria-label="Onboard AI"><option >Off</option><option selected>On</option>'));
       assert(markup.includes('aria-label="Announcer"><option selected>Off</option>'));
@@ -1572,4 +1573,67 @@ function exerciseOffline(){
  }
  Mm(ledScene);metal.dispose();asphalt.dispose();
  console.log("Bounded highlights, playback and trackside events passed");
+}
+
+function exerciseApex(){
+ const prefs=new Map();
+ localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
+ Cr(0);It();xm(1);const view=en,model=le;
+ const before=JSON.stringify(pilotLog);
+ menuIdle(100);menuIdle(30099);assert.equal(_l,"menu");
+ menuIdle(30100);assert.equal(_l,"demo");assert(!pl("demoNotice").hidden);
+ const draw=ln.draw;
+ let camera;
+ ln.draw=(...args)=>{camera=args[5];draw(...args)};
+ f2(.016);assert.equal(camera,5);assert.equal(en,view);
+ let swallowed=false;const firstDemo=Qi;
+ onkeydown({type:"keydown",code:"Space",preventDefault(){swallowed=true}});
+ assert(swallowed&&_l==="menu");assert.notEqual(Qi,firstDemo);assert(pl("demoNotice").hidden);
+ onkeydown({type:"keydown",repeat:true,code:"Space"});assert.equal(_l,"menu");
+ onkeyup({code:"Space"});
+ pl("setup").onclick();menuIdle(34000);menuIdle(86000);assert.equal(_l,"menu");It();
+ d$=true;menuIdle(90000);menuIdle(150000);assert.equal(_l,"menu");d$=false;
+ menuIdle(151000);menuIdle(181000);assert.equal(_l,"demo");
+ const secondDemo=Qi;demoInput({type:"pointerdown"});assert.equal(_l,"menu");assert.notEqual(Qi,secondDemo);
+ let suppressed=false;demoInput({type:"click",stopImmediatePropagation:()=>suppressed=true});assert(suppressed);
+ const buttons=Array.from({length:16},()=>({pressed:false,value:0}));
+ window.navigator={getGamepads:()=>[{mapping:"standard",buttons,axes:[.02,.04]}]};
+ pollPad();startAttract();const gamepadDemo=Qi;buttons[9].pressed=true;pollPad();assert.equal(_l,"menu");assert.notEqual(Qi,gamepadDemo);
+ buttons[9].pressed=false;pollPad();
+ const snapshot=JSON.stringify([...prefs]);
+ console.log("Idle threshold, camera, panel exclusions, key, pointer and controller dismissal passed");
+ for(const id of schedule){
+   Qi=id;h6();const lineup=Ha.join(),demoLength=Gc;
+   menuIdle(0);menuIdle(30001);assert.equal(_l,"demo");
+   let maxS=0;
+   for(let j=0;j<25001&&_l==="demo";j++){
+     ym(.012);maxS=Math.max(maxS,El.s);
+     if(j%400===0&&_l==="demo"){f2(.016);assert.equal(camera,5)}
+     assert(Number.isFinite(El.s+El.v+El.dx));
+   }
+   assert.equal(_l,"menu");assert(maxS>demoLength+10&&demoDistance===1);
+   assert.notEqual(Qi,id);assert(schedule.includes(Qi));assert.equal(pl("raceCaption").textContent,"Race · "+Je[Qi][0]);
+   assert.equal(le,model);assert.equal(Ha.join(),lineup);assert.equal(en,view);
+   assert.equal(JSON.stringify([...prefs]),snapshot);assert.equal(JSON.stringify(pilotLog),before);
+   assert.equal(highlights.length,0);assert(pl("demoNotice").hidden&&pl("ceremony").hidden);
+   console.log(Je[id][0],"demo completed");
+ }
+ ln.draw=draw;
+ apex.sky=4;apex.weather=2;an(true);
+ assert(circuitWeather(3,5).rain>.7);
+ const season=readSeason();It();apex.sky=0;apex.weather=1;restoreSeason(season);
+ assert.equal(conditions().sky,4);assert.equal(conditions().weather,2);
+ f2(.02);It();assert.equal(circuitWeather(3,39).sand,0);
+ for(const sky of [0,1,2,3,4]){apex.sky=sky;h6();f2(.016)}
+ trial={daily:{}};assert.equal(circuitWeather(3,39).sand,1);trial=null;
+ apex.weather=0;apex.sky=0;an(false);beginCountdown();_e=.1;N6.KeyW=true;
+ for(let i=0;i<10;i++)ym(.01);
+ assert(El.launched&&El.v>4);N6.KeyW=false;
+ assert(bindKey("KeyA","KeyD"));assert.equal(mappedKey("KeyA"),"KeyD");assert(!bindKey("KeyB","Escape"));
+ apex.shift=1;El.v=20;steeringTap("KeyA");Fe+=.14;steeringTap("KeyA");assert.equal(El.shiftSide,-1);
+ shiftCraft(1);assert.equal(El.shiftSide,-1);
+ window.navigator.getGamepads=()=>[];pollPad();assert.equal(_l,"pause");assert(!padState.x);
+ driverSettings();assert(pl("panel").innerHTML.includes("Standard gamepad"));It();
+ offlineMenu();assert(pl("offlineStatus").textContent.length>0);
+ console.log("Race conditions, championship reload, launch, bindings, shift and pad disconnect passed");
 }
