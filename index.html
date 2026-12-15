@@ -111,7 +111,18 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #tiltTrack{height:6px;background:linear-gradient(90deg,#304363 49%,white 49% 51%,#304363 51%);margin:16px 6px;position:relative}
 #tiltDot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:var(--acid)}
 #tiltStatus{color:#b7f6ff;letter-spacing:0}
-#panel button{margin-bottom:6px}
+#panel button{margin-bottom:6px;max-width:calc(100% - 4px);overflow-wrap:anywhere}
+#panel button.main{min-width:min(306px,calc(100% - 4px));padding-inline:16px}
+#panel{overscroll-behavior:contain;overflow-wrap:anywhere}
+#menu[inert]{opacity:.32;pointer-events:none}
+#menu[inert] #single::before{animation:none}
+#menu button:focus-visible,#panel :is(button,select):focus-visible,#garageBox button:focus-visible{outline:2px solid white;outline-offset:-3px}
+@media(max-width:380px){
+  #panel{padding:15px}
+  #panel button{font-size:14px;padding:11px 10px}
+  #panel button.main{font-size:18px}
+  #panel section{font-size:13px;gap:5px}
+}
 @media(max-height:510px){#panel{padding:12px 16px}#panel h2,#panel p{margin:6px 0}#panel p{font-size:14px}}
 
 #records{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font:bold 10px Arial;letter-spacing:1px;text-transform:uppercase;color:#bdd2ed}
@@ -8806,11 +8817,21 @@ pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("countDigit").hidden=_l!=="count"||gridWaiting,
 pl("countDigit").textContent=String(Math.ceil(_e)),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid,
-pl("gridHint").textContent=trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+pl("gridHint").textContent=trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){pl("menu").inert=false;pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   d$=!1;_m();Wm();
   if(trial){trial.frames=[];trial.full=false;sampleTrial()}
   if(Oe&&!trial)checkpoint(dt);
-  h6(),_l="count",Ba(),gridIntro(),announce(Je[Qi][0]+(trial?.qualifying?". Qualifying. One timed lap.":". Grid position "+El.slot),true),pl("start").blur()}function It(){qualifiedGrid=null;boardRequest++;if(trial){Ne=trial.pickups;trial=null}gridWaiting=false;d$=!1,Oe&&(Qi=st),Oe=!1,Wm(),_l="menu",Ba(),h6()}function $n($,l,i){let e=pl("panel");e.hidden=!1,e.innerHTML="<h2>"+$+"</h2>"+l;for(let[t,a]of Object.entries(i)){let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}}var gr;function tn(){N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseMenu())}
+  h6(),_l="count",Ba(),gridIntro(),announce(Je[Qi][0]+(trial?.qualifying?". Qualifying. One timed lap.":". Grid position "+El.slot),true),pl("start").blur()}function It(){qualifiedGrid=null;boardRequest++;if(trial){Ne=trial.pickups;trial=null}gridWaiting=false;d$=!1,Oe&&(Qi=st),Oe=!1,Wm(),_l="menu",Ba(),h6()}function $n($,l,i){
+  const e=pl("panel");
+  pl("menu").inert=_l==="menu";
+  e.hidden=false;e.scrollTop=0;
+  e.setAttribute("role","dialog");e.setAttribute("aria-label",$);
+  e.innerHTML="<h2>"+$+"</h2>"+l;for(let[t,a]of Object.entries(i)){let H=document.createElement("button");H.textContent=t,H.onclick=a,e.querySelector("button")||(H.className="main"),e.append(H)}
+  if(_l==="menu"){
+    e.tabIndex=-1;
+    e.focus?.({preventScroll:true});
+  }
+}var gr;function tn(){N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseMenu())}
 // Mobile controls. Sensor access lasts only for this page session.
 const mobileInput = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let turboAuto=mobileInput;
@@ -9004,6 +9025,8 @@ xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"
     if($.code==="Space"&&!$.repeat&&$.target.tagName!=="BUTTON"){$.preventDefault();pl("replayToggle").onclick()}
     return;
   }
+  // Leave Space to the focused control when navigating menus by keyboard.
+  if($.code==="Space"&&$.target.tagName==="BUTTON"&&(_l==="garage"||!pl("panel").hidden))return;
   if($.code==="Space"&&!$.repeat&&$.target.tagName!=="SELECT"&&pl("panel").hidden){
     if(_l==="menu"){
       if($.target.tagName==="BUTTON"&&![pl("single"),pl("start")].includes($.target))return;
@@ -9099,7 +9122,7 @@ function trackIcon(id){
   const dive=id===5?'<polyline style="fill:none;stroke:#bf92ff;stroke-width:3" points="'+points(route.filter(a=>a.dive))+'"/>':"";
   return '<svg viewBox="-5 -5 110 90"><polygon points="'+points(route)+'"/>'+dive+'</svg>';
 }
-var qr="",st=schedule[0];for(let $ of schedule){let l=document.createElement("button");l.innerHTML=trackIcon($)+"<span><b>"+Je[$][0]+"</b></span>",l.style.setProperty("--track",["#ff9274","#77ebff","#cb94ff","#ffcb56","#ff30cb","#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][$]??("#"+Je[$][3].toString(16).padStart(6,"0"))),l.dataset.n=$,l.onclick=()=>{d$=Qi!==$||!d$,bm=0,Qi=$,h6(),l.blur()},pl("tracks").append(l)}
+var qr="",st=schedule[0];for(let $ of schedule){let l=document.createElement("button");l.innerHTML=trackIcon($)+"<span><b>"+Je[$][0]+"</b></span>",l.style.setProperty("--track",["#ff9274","#77ebff","#cb94ff","#ffcb56","#ff30cb","#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][$]??("#"+Je[$][3].toString(16).padStart(6,"0"))),l.dataset.n=$,l.onclick=event=>{d$=Qi!==$||!d$;bm=0;Qi=$;h6();if(event?.detail!==0)l.blur()},pl("tracks").append(l)}
 // Keep the action rows the same height for every circuit.
 function fitMenuNames(){
   const race=pl("single"),caption=pl("raceCaption");

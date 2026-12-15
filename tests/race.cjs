@@ -1026,6 +1026,13 @@ function exerciseMenu(){
    if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture();map.onclick(ev)}
    assert(!d$&&!pl("menu").classList.contains("previewing"));
   }
+  for(const key of ["trial","setup","help"]){
+    pl(key).onclick();
+    assert(pl("menu").inert&&!pl("panel").hidden);
+    onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
+    assert(!pl("menu").inert&&pl("panel").hidden&&_l==="menu");
+  }
+  console.log("Time trial, setup and controls isolate the menu and close on Escape");
   console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
   assert.equal(n,16);
 }
