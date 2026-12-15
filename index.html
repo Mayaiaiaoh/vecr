@@ -103,14 +103,6 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #tracks{margin-top:6px}
 #menu.previewing #tip{color:var(--acid)}
 @media(min-aspect-ratio:1/1){#menu{width:min(370px,45vw)}}
-@media(max-aspect-ratio:1/1){
- #menu.previewing{width:92vw;top:6%;max-height:49vh;transform:none}
- #menu.previewing h1,#menu.previewing .label{display:none}
- #menu.previewing #tracks svg{width:25px;height:min(3vh,24px)}
- #menu.previewing #tracks button{padding:3px;font-size:12px}
- #menu.previewing #single,#menu.previewing .row button{padding:5px;margin:2px 0}
- #menu.previewing #single{font-size:16px}
-}
 @media(max-height:740px) and (orientation:landscape){#tracks svg{height:22px}#menu h1 svg{max-height:12vh}#tracks button{padding:3px}}
 
 #steerOptions{display:flex;gap:6px}
@@ -272,7 +264,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 </g></g></svg></h1>
 <div class="label"><span id="info"></span></div>
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
-<small id="description"></small><div id="records" aria-live="polite"></div><div class="row" id="raceModes"><button class="main" id="single">Single race</button><button id="trial">Time trial</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div></div>
+<small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Time trial</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
+<button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><button type="button" id="kit"></button><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><strong id="speed">0</strong> <small>km/h</small><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="thrust" data-k="Space">Thrust</button></div>
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
@@ -289,18 +282,19 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #menu .row{flex-wrap:nowrap}
 #menu .row button{min-width:0;flex:1}
 @media(max-height:550px),(max-aspect-ratio:1/1) and (max-height:850px){
- #menu.previewing #tracks button{flex-direction:row;gap:1px;font-size:10px}
- #menu.previewing #tracks button svg{width:25%;height:18px}
- #menu.previewing #tracks button span{min-height:2em}
- #menu.previewing #tip,#menu.previewing #description{display:none}
  #menu .row{margin-top:3px}
- #menu #raceModes button,#menu.previewing .row button{padding:4px 1px;margin:0;font-size:11px}
+ #menu #raceModes button{padding:4px 1px;margin:0;font-size:11px}
 }
-@media(max-aspect-ratio:1/1) and (max-height:700px){
- #menu.previewing{top:2%;max-height:53vh}
- #menu.previewing #records b{display:inline;font-size:11px}
- #menu.previewing #records{letter-spacing:0}
-}
+#menuActions{position:relative;display:flow-root}
+#menu.previewing #menuActions .row{visibility:hidden}
+#menu #single{display:grid;justify-content:center;white-space:nowrap;overflow:hidden}
+#raceCaption{width:max-content}
+#menu #mapPanel{display:none;position:absolute;inset:0;width:100%;height:100%;padding:0;border:1px solid var(--route);background:#071329;overflow:hidden;touch-action:none;cursor:grab;transform:none}
+#menu.previewing #mapPanel{display:block}
+#menu #mapPanel:active{cursor:grabbing}
+#menu #mapPanel:focus-visible{outline:2px solid white;outline-offset:-3px}
+#menu #menuPlot{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
+#mapPanel:after{content:"×";position:absolute;right:6px;top:4px;font:21px/1 Arial;color:white;background:#071329ab;width:24px;height:24px}
 #timingTower{position:fixed;top:41.5%;left:max(1.5vw,env(safe-area-inset-left));z-index:6;transform:translate(calc(-125% - env(safe-area-inset-left)),-50%);opacity:0;transition:transform .32s ease,opacity .28s;pointer-events:none;background:#061325dc;color:#f2f7ff;font:700 clamp(11px,1.56vh,14px) Arial,sans-serif;font-variant-numeric:tabular-nums;border-radius:6px;overflow:hidden;box-shadow:0 6px 22px #0004}
 #timingTower.show{opacity:1;transform:translate(0,-50%)}
 #timingTower header{display:flex;justify-content:space-between;padding:.55em;background:#182b45;color:#adf9ff;text-transform:uppercase;letter-spacing:.09em}
@@ -7019,7 +7013,19 @@ function glassRuns(scene,track,point,id) {
     stripes.renderOrder=-1;
   }
 }
-function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(256,512,(n,m,r)=>{n.fillStyle="#003838",n.fillRect(0,0,m,r);for(let s=0;s<32;s++)n.fillStyle="#0a5650",n.fillRect(0,s*16,m,2);n.fillStyle="#4eff88";for(let s of[0,240])n.fillRect(s,0,16,r);for(let s of[0,1]){let d=s*256;n.beginPath();for(let[f,B]of[[142,20],[55,145],[119,145],[99,237],[205,100],[141,100],[165,20]])n.lineTo(f,d+B);n.fill()}}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0||B===21){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);lane.name="Charging strip";t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.polar?1.38:$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){drakesIsland(i,t);let Z=-606-t.x,D=-1139-t.z,F=(63-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}if($.town)n=Math.max(n,Math.hypot(-806-t.x,2479-t.z)+195);let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N,centered=false){let L=D<=F,J=centered||L?0:Math.min(D*.54,370+D*.055),R=!centered&&L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),$.spa||$.gp?8800:4200,5e3*Math.cos(v)),e.lookAt(0,0,0),e.updateProjectionMatrix(),I.forEach((p,k)=>{let Y=(previewCount+11+u*66-k*3)%previewCount,A=Math.floor(Y);p.position.copy(H[A]).lerp(H[(A+1)%previewCount],Y-A),p.position.y+=26}),Z.render(i,e)}}}function pr($,l,i){let e=[];
+function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(256,512,(n,m,r)=>{n.fillStyle="#003838",n.fillRect(0,0,m,r);for(let s=0;s<32;s++)n.fillStyle="#0a5650",n.fillRect(0,s*16,m,2);n.fillStyle="#4eff88";for(let s of[0,240])n.fillRect(s,0,16,r);for(let s of[0,1]){let d=s*256;n.beginPath();for(let[f,B]of[[142,20],[55,145],[119,145],[99,237],[205,100],[141,100],[165,20]])n.lineTo(f,d+B);n.fill()}}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0||B===21){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);lane.name="Charging strip";t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.polar?1.38:$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){drakesIsland(i,t);let Z=-606-t.x,D=-1139-t.z,F=(63-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}if($.town)n=Math.max(n,Math.hypot(-806-t.x,2479-t.z)+195);let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N,centered=false,inset=false){let L=D<=F,J=centered||L?0:Math.min(D*.54,370+D*.055),R=!centered&&L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),$.spa||$.gp?8800:4200,5e3*Math.cos(v)),e.lookAt(0,0,0);
+if(inset){
+  // Frame the actual road and flag to use the shallow panel at every angle.
+  e.updateMatrixWorld();
+  const cameraBounds=new t$(),point=new X;
+  for(const pos of H)cameraBounds.expandByPoint(point.copy(pos).applyMatrix4(e.matrixWorldInverse));
+  cameraBounds.expandByPoint(point.copy(j).add(new X(90,190,0)).applyMatrix4(e.matrixWorldInverse));
+  const mid=cameraBounds.getCenter(point),size=cameraBounds.getSize(new X);
+  const scale=Math.max((size.x+190)/D,(size.y+190)/F)*.55;
+  e.left=mid.x-D*scale;e.right=mid.x+D*scale;
+  e.bottom=mid.y-F*scale;e.top=mid.y+F*scale;
+}
+e.updateProjectionMatrix(),I.forEach((p,k)=>{let Y=(previewCount+11+u*66-k*3)%previewCount,A=Math.floor(Y);p.position.copy(H[A]).lerp(H[(A+1)%previewCount],Y-A),p.position.y+=26}),Z.render(i,e)}}}function pr($,l,i){let e=[];
 for(const ship of i){
   // Fit each chassis in its own local coordinates before the grid is placed.
   const box=new t$().setFromObject(ship.body),half=box.getSize(new hi()).multiplyScalar(.5);
@@ -7761,7 +7767,21 @@ if(u==="garage"){
   studio??=showroom(le,garagePaint[Uc]);
   studio.draw(l,s,d,N,p);return;
 }
-if(A&&u==="menu"){t||(t=Ar(r,a)),t.show(l,s,d,N,p);return}m.userData.town?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0||u==="count"&&gridWaiting&&cinematics),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+// Copy a small viewport into the menu before drawing the normal flyby.
+if(A&&u==="menu"){
+  const canvas=pl("menuPlot"),w=canvas.clientWidth,h=canvas.clientHeight;
+  if(w&&h){
+    t??=Ar(r,a);
+    const ratio=l.getPixelRatio(),width=Math.floor(w*ratio),height=Math.floor(h*ratio);
+    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+    l.setViewport(0,0,w,h);
+    try{
+      t.show(l,w,h,N,p,true,true);
+      canvas.getContext("2d").drawImage(l.domElement,0,l.domElement.height-height,width,height,0,0,width,height);
+    }finally{l.setViewport(0,0,s,d)}
+  }
+}
+m.userData.town?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0||u==="count"&&gridWaiting&&cinematics),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){
@@ -8823,6 +8843,27 @@ function br(el, screen) {
   el.onpointerup = el.onpointercancel = el.onlostpointercapture = r2;
 }
 br(pl("screen"),true);
+{
+  const panel=pl("mapPanel");
+  let drag=null,moved=false;
+  panel.onpointerdown=ev=>{
+    if(!ev.isPrimary||ev.button!==0)return;
+    panel.setPointerCapture(ev.pointerId);
+    moved=false;drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,angle:bm};
+  };
+  panel.onpointermove=ev=>{
+    if(!drag||ev.pointerId!==drag.id)return;
+    const dx=ev.clientX-drag.x;
+    if(Math.hypot(dx,ev.clientY-drag.y)>5)moved=true;
+    if(moved)bm=drag.angle+dx*.018;
+  };
+  panel.onlostpointercapture=panel.onpointercancel=()=>{drag=null};
+  panel.onclick=ev=>{
+    if(moved&&ev.detail)return;
+    d$=false;bm=0;h6();
+    if(!ev.detail)pl("single").focus();
+  };
+}
 document.querySelectorAll("[data-k]").forEach(button => br(button,false));
 function trackIcon(id){
   const route=yc(id),box=new t$().setFromPoints(route.map(t=>t.pos));
@@ -8833,8 +8874,10 @@ function trackIcon(id){
   return '<svg viewBox="-5 -5 110 90"><polygon points="'+points(route)+'"/>'+dive+'</svg>';
 }
 var qr="",st=schedule[0];for(let $ of schedule){let l=document.createElement("button");l.innerHTML=trackIcon($)+"<span><b>"+Je[$][0]+"</b></span>",l.style.setProperty("--track",["#ff9274","#77ebff","#cb94ff","#ffcb56","#ff30cb","#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][$]??("#"+Je[$][3].toString(16).padStart(6,"0"))),l.dataset.n=$,l.onclick=()=>{d$=Qi!==$||!d$,bm=0,Qi=$,h6(),l.blur()},pl("tracks").append(l)}
-// Keep only the menu labels on one line, including when the preview narrows the grid.
+// Keep the action rows the same height for every circuit.
 function fitMenuNames(){
+  const race=pl("single"),caption=pl("raceCaption");
+  if(race.clientWidth&&caption.offsetWidth)caption.style.transform="scaleX("+Math.min(1,(race.clientWidth-18)/caption.offsetWidth)+")";
   const description=pl("description");
   if(description.clientWidth){
     description.style.transform="scaleX("+Math.min(1,description.clientWidth/description.scrollWidth)+")";
@@ -8854,7 +8897,9 @@ if(typeof ResizeObserver!=="undefined"){
 function h6(){
   const save=readSeason();
   pl("start").textContent=save?"Resume · R"+(save.round+1):"Championship";
-  document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$),pl("tip").textContent=d$?"Drag to rotate  \xB7  Tap again to close":"Tap a circuit for a 3D preview",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,paintKey(),Ne,trial?"solo"+trial.best?.model+":"+trial.best?.time:"grid",...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of pl("tracks").children)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",fitMenuNames(),pl("single").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=de[le][0]+" "+de[le][1]+" <b>//</b> "+["Rookie","Pro","Elite"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race")}// Save render data only. Replays never step the simulation or award points.
+  document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$);
+  pl("mapPanel").style.setProperty("--route","#"+Je[Qi][3].toString(16).padStart(6,"0"));
+  pl("tip").textContent=d$?"Drag to rotate · Tap to close":"Tap a circuit for a 3D preview",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,paintKey(),Ne,trial?"solo"+trial.best?.model+":"+trial.best?.time:"grid",...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of pl("tracks").children)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],fitMenuNames(),pl("info").innerHTML=de[le][0]+" "+de[le][1]+" <b>//</b> "+["Rookie","Pro","Elite"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race")}// Save render data only. Replays never step the simulation or award points.
 function recordFrame(){
   const t=El.done||Fe,last=highlights.at(-1);
   if(last&&(t<=last.t||(!El.done&&t-last.t<.039)))return;

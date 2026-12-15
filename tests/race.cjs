@@ -6,10 +6,10 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
-const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle:noop},dataset:{},children:[],blur:noop})
+const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
-const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;const stage=sc.getObjectByName("Finish podium")
+const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
   sc.updateMatrixWorld()
@@ -23,11 +23,11 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
-const tests='('+exercise.toString()+')();'
+const tests='('+(process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
-  '({setPixelRatio(){},setSize(){},render:checkScene})')
+  '({setPixelRatio(){},domElement:{height:1024},setSize(){},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
 assert.notEqual(game.length,src.length,"Renderer entry changed")
 // Exercise the browser startup path with a streaming parser and a stub GPU.
 {
@@ -35,7 +35,7 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  const page={...sandbox,document:{...sandbox.document,currentScript:{},getElementById:k=>nodes[k]??=el()},
    requestAnimationFrame:fn=>queue.push(fn)};
  page.window=page;
- const boot=game.replace("({setPixelRatio()","({domElement:{width:0,height:0},setPixelRatio()");
+ const boot=game;
  const images=html.split('<script type="text/javascript">window.vecrSkies(')[1].split("</script>")[0];
  vm.runInNewContext(boot,page);
  assert.equal(nodes.tracks.children.length,16);
@@ -322,9 +322,12 @@ function exercise(){
          const cam=window.lastCamera;
          const local=cam.position.clone().sub(spaPoint(qi,start)).applyQuaternion(base.q.clone().invert());
          assert(Math.abs(local.x)<De*base.width,"Spa pit wall obstructs preview");
-         d$=true;f2(.016);
-         assert(window.lastCamera.isOrthographicCamera);
-         assert(window.lastCamera.position.y>8000);
+         const plot=pl("menuPlot");
+         plot.clientWidth=320;plot.clientHeight=h<400?82:140;
+         window.lastPlot=null;d$=true;f2(.016);
+         assert(window.lastPlot.isOrthographicCamera&&window.lastPlot.position.y>8000);
+         assert(window.lastCamera.isPerspectiveCamera);
+         assert.equal(window.viewport.join(","),[0,0,w,h].join(","));
        }
      }
      d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
@@ -962,4 +965,26 @@ console.log("Championship points, podium, team continuity, standings and restart
  console.log("Moving shade, tunnel exclusion and impact trail geometry passed");
  It();localStorage=originals.storage;Ym=originals.auto;Ne=originals.items;memorySeason=originals.season;
 }
+}
+
+// Run independently so track changes do not alter seeded championship outcomes.
+function exerciseMenu(){
+  const map=pl("mapPanel"),plot=pl("menuPlot");
+  plot.clientWidth=315;plot.clientHeight=100;
+  let n=0;
+  for(const button of pl("tracks").children){
+   button.onclick();assert(d$);assert.equal(Qi,+button.dataset.n);
+   assert(pl("menu").classList.contains("previewing"));
+   assert(pl("raceCaption").textContent.endsWith(Je[Qi][0]));
+   f2(.016);
+   assert(window.lastPlot.isOrthographicCamera&&window.lastCamera.isPerspectiveCamera);
+   assert.equal(plot.width,315);assert.equal(plot.height,100);
+   const ev={pointerId:1,isPrimary:true,button:0,clientX:50,clientY:15,detail:1};
+   map.onpointerdown(ev);map.onpointermove({...ev,clientX:90});map.onlostpointercapture();map.onclick(ev);
+   assert(d$&&bm>0);
+   if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture();map.onclick(ev)}
+   assert(!d$&&!pl("menu").classList.contains("previewing"));
+  }
+  console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
+  assert.equal(n,16);
 }
