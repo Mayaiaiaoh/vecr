@@ -6423,6 +6423,7 @@ for(const name of ["pointermove","touchmove","scroll","focus","blur","visibility
   window.addEventListener(name,event=>{
     idleSince=null;
     if(document.hidden||(name==="blur"&&event.target===window))endAttract();
+    if(name==="visibilitychange"&&document.hidden&&(_l==="race"||_l==="count"))tn();
   },true);
 function demoStep(dt){
   Fe+=dt;surfaceWet=circuitWeather(Qi,Fe).wet;
@@ -9884,7 +9885,7 @@ let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length)
     if(!wheel.rear)wheel.hub.rotation.y=-.19*(O.i?O.dx:L);
   }
 }
-if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(u==="count"&&!O.i?0:N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:O.i?-O.dx*.088-O.slide*.19:-O.noseYaw,O.i?-O.dx*.16:-O.lean,"YXZ");if(!y){
+if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(!O.i&&(u==="count"||u==="race"&&Fe===0)?0:N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:O.i?-O.dx*.088-O.slide*.19:-O.noseYaw,O.i?-O.dx*.16:-O.lean,"YXZ");if(!y){
   b.body.rotation.x+=O.trim||0;
   if(!b.wheels.length)b.body.position.y+=(O.heave||0)/T.scale.x;
 }
@@ -9991,7 +9992,7 @@ if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0
     canvas.getContext("2d").drawImage(l.domElement,0,0);
   }
 }}var ln;try{ln=Mr(document.getElementById("screen"))}catch($){throw document.body.innerHTML="<h2>WebGL 2 required</h2><p>Open the downloaded game in a recent version of Chrome or Safari with graphics acceleration enabled.</p>",$}const schedule=[8,7,3,0,5,4,1,10,6,11,12,13,14,15,2,9];
-var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;function Cm(){Ve=innerWidth,l$=innerHeight,i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Ve*ta,qm.height=l$*ta,ln.resize(Ve,l$,ta),Bi.setTransform(ta,0,0,ta,0,0)}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade"];
+var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;var pauseDrawn=false;function Cm(){pauseDrawn=false;Ve=innerWidth,l$=innerHeight,i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Ve*ta,qm.height=l$*ta,ln.resize(Ve,l$,ta),Bi.setTransform(ta,0,0,ta,0,0)}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade"];
 var _c=[Tm,"#ff315b","#36dafa","#9e6cff","#ff9026","#30f7b0","#ff58d8","#4585ff"],Pr=["YOU","SABLE","NOVA","BLAZE","VOLT","FLUX","KITE","SPECTRE","ION","EMBER","LYNX","FROST","ECHO","JINX","ATLAS","VIPER"],Pe=$=>($%Gc+Gc)%Gc,h$=($,l,i)=>ue(l,Re($,i)),F6=$=>String(ie($/60)).padStart(2,"0")+":"+($%60).toFixed(2).padStart(5,"0"),G$=[],Ne=!0,Gm=["Ion comet","Surge wave","Prism trap","Halo shield","Overdrive","Gravity well","Phase shift","Energy siphon","Magnetic pulse","Echo","Slipstream burst","Reactor surge","Assault cannon","Wake snare","Boost jammer","Pit drone"],
 $2=["Tracks the next pilot","Sweeps every lane","Drops behind you","Blocks hits for 6s","2s boost + 15 energy","Slows a pack ahead","Pass through traffic for 3s","Take up to 20 energy","Push nearby rivals apart","Divert comets for 5s","Draft for a 2.5s boost","Stronger pads for 10s","Pulse burst at nearest rival · front or rear","Slow the nearest pursuer for 1.4s","Cancel nearby rival boosts","Repair hull + 24 energy"];
 const kitIcons=["✦","≋","△","⬡","»","◎","◈","↯","✳","◌","⇈","⊕","✺","▽","ϟ","✚"];
@@ -12583,7 +12584,24 @@ if(document.currentScript){
   return;
 }
 h6();
-var Xr;function Cr($){pollPad();menuIdle($);let l=Xr===undefined?0:Math.max(0,Re(.1,($-Xr)/1e3));Xr=$;let i=l;for(_l!=="pause"&&(Vm+=l);l>0;)ym(Re(l,.012)),l-=.012;B2(),f2(i),loader&&finishLoad(),pl("hud").hidden||d2(),requestAnimationFrame(Cr)}requestAnimationFrame(Cr);})();
+var Xr;
+function Cr(now){
+  pollPad();
+  menuIdle(now);
+  let remaining=Xr===undefined?0:Math.max(0,Re(.1,(now-Xr)/1e3));
+  Xr=now;
+  // Poll resume controls, but leave the paused frame intact until a resize.
+  if(_l==="pause"&&pauseDrawn){requestAnimationFrame(Cr);return}
+  pauseDrawn=_l==="pause";
+  const dt=remaining;
+  if(!pauseDrawn)Vm+=dt;
+  for(;remaining>0;remaining-=.012)ym(Re(remaining,.012));
+  B2();
+  f2(dt);
+  if(loader)finishLoad();
+  if(!pl("hud").hidden)d2();
+  requestAnimationFrame(Cr);
+}requestAnimationFrame(Cr);})();
 /*! Bundled license information:
 
 three/build/three.core.js:

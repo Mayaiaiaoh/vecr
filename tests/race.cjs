@@ -1655,6 +1655,16 @@ function exerciseApex(){
  const prefs=new Map();
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
  Cr(0);It();xm(1);const view=en,model=le;
+ {
+   const draw=f2,oldState=_l,clock=Vm;
+   let draws=0;
+   f2=()=>draws++;
+   _l="pause";Cr(16);Cr(32);Cr(48);
+   assert.equal(draws,1);assert.equal(Vm,clock);
+   Cm();Cr(64);Cr(80);assert.equal(draws,2);
+   _l=oldState;Cr(96);assert.equal(draws,3);
+   f2=draw;
+ }
  const before=JSON.stringify(pilotLog);
  for(const [model,hull] of chassisHulls.entries())for(const width of [1,1.6])for(const side of [-1,1]){
    const road={width,lane:{x:.3}},half=hull.span/(De*width);
