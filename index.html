@@ -7939,7 +7939,13 @@ function nearbyTraffic(){
     }
   }
 }
-function Mr($){let ghost,lighting,spray,rostrum,damage;let l=new qc({canvas:$,antialias:!0,alpha:!1,powerPreference:"high-performance"}),i=new te(65,1,.18,4200),e=new it,t,a,H,c=[],n,m,r,s,d,f=0,B=0,j=0;const optics=radiancePass(l);
+function makeRenderer($){return new qc({canvas:$,antialias:!0,alpha:!1,powerPreference:"high-performance"})}
+function mapResolution(w,h){
+  // Supersample fine track edges independently of adaptive race quality.
+  const scale=Math.min(Math.max(2,devicePixelRatio),3,2560/Math.max(w,h),Math.sqrt(1500000/(w*h)));
+  return [Math.max(1,Math.round(w*scale)),Math.max(1,Math.round(h*scale))];
+}
+function Mr($){let mapRenderer,ghost,lighting,spray,rostrum,damage;let l=makeRenderer($),i=new te(65,1,.18,4200),e=new it,t,a,H,c=[],n,m,r,s,d,f=0,B=0,j=0;const optics=radiancePass(l);
 let studio,world,density=1,scale=1,elapsed=0,frames=0;
 function adapt(seconds,mode){
   if(mode!=="race"||seconds<=0||seconds>=.1)return;
@@ -7957,18 +7963,28 @@ if(u==="garage"){
   studio??=showroom(le,garagePaint[Uc]);
   studio.draw(l,s,d,N,p);return;
 }
-// Copy a small viewport into the menu before drawing the normal flyby.
+// Render straight into the preview to avoid copying fractional viewport edges.
 if(A&&u==="menu"){
   const canvas=pl("menuPlot"),w=canvas.clientWidth,h=canvas.clientHeight;
   if(w&&h){
     t??=Ar(r,a);
-    const ratio=l.getPixelRatio(),width=Math.floor(w*ratio),height=Math.floor(h*ratio);
-    if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-    l.setViewport(0,0,w,h);
-    try{
-      t.show(l,w,h,N,p,true,true);
-      canvas.getContext("2d").drawImage(l.domElement,0,l.domElement.height-height,width,height,0,0,width,height);
-    }finally{l.setViewport(0,0,s,d)}
+    if(mapRenderer===undefined){
+      try{mapRenderer=makeRenderer(canvas)}catch{mapRenderer=null}
+    }
+    if(mapRenderer){
+      const [width,height]=mapResolution(w,h);
+      if(canvas.width!==width||canvas.height!==height)mapRenderer.setSize(width,height,false);
+      t.show(mapRenderer,w,h,N,p,true,true);
+    }else{
+      // Devices with only one WebGL context can still use the main viewport.
+      const ratio=l.getPixelRatio(),width=Math.floor(w*ratio),height=Math.floor(h*ratio);
+      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+      l.setViewport(0,0,w,h);
+      try{
+        t.show(l,w,h,N,p,true,true);
+        canvas.getContext("2d").drawImage(l.domElement,0,l.domElement.height-height,width,height,0,0,width,height);
+      }finally{l.setViewport(0,0,s,d)}
+    }
   }
 }
 m.userData.town?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0||u==="count"&&gridWaiting&&cinematics),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
@@ -8024,6 +8040,11 @@ if(u==="count"&&gridWaiting&&cinematics)gridCamera(i,r,C);
 ghost(u==="race"||u==="pause");rostrum(u==="end",i,c,N);if(u==="replay")replayCamera(i,r,P,M);
 if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,
   plot(preview,canvas,seconds){
+    const side=Math.min(canvas.clientWidth,canvas.clientHeight);
+    if(side>0){
+      const size=Math.max(1000,Math.min(2048,Math.ceil(side*Math.max(2,devicePixelRatio))));
+      if(canvas.width!==size)canvas.width=canvas.height=size;
+    }
     if(l.domElement.width!==canvas.width||l.domElement.height!==canvas.height){
       l.setPixelRatio(1);l.setSize(canvas.width,canvas.height,false);
     }

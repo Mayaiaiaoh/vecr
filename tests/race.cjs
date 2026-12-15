@@ -32,11 +32,11 @@ const tests='('+(process.argv.includes('--menu')?exerciseMenu:exercise).toString
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
-  '({setPixelRatio(){},domElement:{height:1024},setSize(){},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
+  '({setPixelRatio(){},domElement:$,setSize(w,h){$.width=w;$.height=h},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
 assert.notEqual(game.length,src.length,"Renderer entry changed")
 // Exercise the browser startup path with a streaming parser and a stub GPU.
 {
- const queue=[],nodes={coursePlot:{...el(),width:1000,height:1000}};
+ const queue=[],nodes={coursePlot:{...el(),width:1000,height:1000,clientWidth:880,clientHeight:760}};
  const page={...sandbox,document:{...sandbox.document,currentScript:{},getElementById:k=>nodes[k]??=el()},
    requestAnimationFrame:fn=>queue.push(fn)};
  page.window=page;
@@ -45,6 +45,7 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  assert.notEqual(boot,game);
  const images=html.split('<script type="text/javascript">window.vecrSkies(')[1].split("</script>")[0];
  vm.runInNewContext(boot,page);
+ assert.equal(nodes.coursePlot.width,1520);assert.equal(nodes.coursePlot.height,1520);
  assert.equal(nodes.tracks.children.length,16);
  assert(nodes.loadName.textContent&&sandbox.lastCamera.isOrthographicCamera);
  assert(!nodes.veLoad.classList.contains("ready"));
@@ -354,10 +355,10 @@ function exercise(){
          assert(Math.abs(local.x)<De*base.width,"Spa pit wall obstructs preview");
          const plot=pl("menuPlot");
          plot.clientWidth=320;plot.clientHeight=h<400?82:140;
-         window.lastPlot=null;d$=true;f2(.016);
+         const viewport=window.viewport;window.lastPlot=null;d$=true;f2(.016);
          assert(window.lastPlot.isOrthographicCamera&&window.lastPlot.position.y>8000);
          assert(window.lastCamera.isPerspectiveCamera);
-         assert.equal(window.viewport.join(","),[0,0,w,h].join(","));
+         assert.equal(window.viewport,viewport);assert.equal(plot.width,640);
        }
      }
      d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
@@ -1085,6 +1086,11 @@ console.log("Championship points, podium, team continuity, standings and restart
 // Run independently so track changes do not alter seeded championship outcomes.
 function exerciseMenu(){
   const map=pl("mapPanel"),plot=pl("menuPlot");
+  const oldRatio=devicePixelRatio;
+  devicePixelRatio=3;
+  assert.equal(mapResolution(315,100).join(","),"945,300");
+  assert(mapResolution(2000,1000).reduce((w,h)=>w*h)<1502000);
+  devicePixelRatio=oldRatio;
   plot.clientWidth=315;plot.clientHeight=100;
   let n=0;
   for(const button of pl("tracks").children){
@@ -1093,7 +1099,7 @@ function exerciseMenu(){
    assert(pl("raceCaption").textContent.endsWith(Je[Qi][0]));
    f2(.016);
    assert(window.lastPlot.isOrthographicCamera&&window.lastCamera.isPerspectiveCamera);
-   assert.equal(plot.width,315);assert.equal(plot.height,100);
+   assert.equal(plot.width,630);assert.equal(plot.height,200);
    const ev={pointerId:1,isPrimary:true,button:0,clientX:50,clientY:15,detail:1};
    map.onpointerdown(ev);map.onpointermove({...ev,clientX:90});map.onlostpointercapture();map.onclick(ev);
    assert(d$&&bm>0);
