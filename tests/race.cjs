@@ -31,7 +31,7 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
-const tests='('+(process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -864,7 +864,7 @@ console.log("Contact and exit tests passed")
  G$=[];onboardAlerts();
  Vm+=22;onboardAlerts();
  El.energy=32;onboardAlerts();El.energy=24;onboardAlerts();
- assert.deepEqual([...speechSynthesis.lines.slice(n)],["Boost activated.","Lock on.","Energy low."]);
+ assert.deepEqual([...speechSynthesis.lines.slice(n)],["Boost.","Lock on.","Energy low."]);
  El.energy=55;onboardAlerts();El.energy=22;onboardAlerts();
  assert.equal(speechSynthesis.lines.length,n+4);
  setPresentation("assistant",false);assert(!spoken);
@@ -1359,7 +1359,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,11);
+      assert.equal(markup.split("<select ").length-1,12);
+      assert(markup.includes('aria-label="AI voice"'));
       assert(markup.includes('aria-label="Onboard AI"><option >Off</option><option selected>On</option>'));
       assert(markup.includes('aria-label="Announcer"><option selected>Off</option>'));
       assert(markup.indexOf("</select>")<markup.indexOf("<details>"));
@@ -1418,21 +1419,21 @@ function exerciseEvents(){
  Oe=true;rivalId=4;duels[4]=12;
  assert.equal(duelStrength(4),1);assert.equal(duelStrength(3),0);
  Oe=false;ft=false;pl("setup").onclick();pl("testVoice").onclick();
- assert.equal(spoken.text,"Boost activated.");assert.equal(spoken.volume,.68);
+ assert.equal(spoken.text,"Boost.");assert.equal(spoken.volume,.68);
  const nodes=[],audio={currentTime:0,destination:{},
    createGain:()=>({gain:{setTargetAtTime(){}},connect(){}}),
    createBuffer(c,n,rate){const samples=new Float32Array(n);return {duration:n/rate,getChannelData:()=>samples}},
    createBufferSource(){const source={connect(){},start(t){this.t=t},stop(){this.stopped=true}};nodes.push(source);return source}
  };
  cabinResponse(spoken,spoken.text,audio);spoken.onstart();
- assert.equal(nodes.length,2);assert(nodes[1].t>nodes[0].t);
+ assert.equal(nodes.length,1);assert.equal(nodes[0].t,0);
  for(const word of Object.keys(cabinWords)){
    const samples=reflectedWord(audio,word).getChannelData(0);
    assert(samples.slice(0,768).every(v=>v===0));
    assert(samples.some(v=>v>.001)&&samples.every(v=>Math.abs(v)<.06));
  }
- audio.currentTime=.22;spoken.onboundary({name:"word",charIndex:6});
- assert(nodes[1].stopped&&nodes[2].t===.22);
+ audio.currentTime=.22;spoken.onboundary({name:"word",charIndex:0});
+ assert.equal(nodes.length,1);
  It();assert(!spoken&&!cabinStop&&nodes.every(s=>s.stopped));
  circuitBooks.clear();
  store.set(timeKey(Qi),JSON.stringify({lap:40,race:126,raceTag:"AB12",lapTag:"<i/>"}));
@@ -1474,4 +1475,101 @@ function exerciseEvents(){
  Mm(lampScene);mat.dispose();
  console.log("Road light uniforms, shadow integration and four cockpit families passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
+}
+
+function exerciseOffline(){
+ const store=new Map();
+ localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ Qi=3;an(false);
+ assert(qi.every(a=>!a.air&&!a.launch));
+ assert.equal(qi.filter((a,i)=>a.cave&&!qi[i-1]?.cave).length,6);
+ assert(!El.ghostRun);tn();assert(!pl("panel").innerHTML.includes("Recorded ghost"));tn();
+ const button=name=>pl("panel").children.findLast(b=>b.textContent===name);
+ circuitBook(Qi).race=204;Om();tn();
+ assert(El.ghostRun.pace&&pl("panel").innerHTML.includes("Estimated pace"));
+ button("GHOST · OFF").onclick();assert(ghostVisible());tn();
+ const pace=paceLine(qi,204);assert.equal(ghostPose(pace,204000).s,11+3*Gc);
+ _l="race";gridWaiting=false;Fe=.012;El.oldS=El.s;El.oldX=El.x;captureRace();
+ El.s=156;El.x=.32;Fe=8;captureRace();
+ Fe=El.done=199.5;El.s=11+3*Gc;captureRace();
+ assert(logTime("race",El.done));storeRaceGhost();raceRuns.clear();
+ const recorded=raceGhost(Qi);
+ assert.equal(recorded.frames.length,3);assert.equal(ghostPose(recorded.frames,8000).x,.32);
+ assert(!validTrace(null)&&!validTrace({...recorded,frames:[]}));
+ const sc=new it;const display=makeGhost(sc,qi,recorded);
+ Fe=8;El.s=156;display(true);assert(sc.getObjectByName("Personal best ghost").visible);
+ display(false);assert(!sc.getObjectByName("Personal best ghost").visible);Mm(sc);
+ ghostPreferences.clear();Om();tn();assert(ghostVisible());button("GHOST · ON").onclick();assert(!ghostVisible());tn();
+ console.log("Six grounded Solara caves, pace estimates, race ghost recording, pause toggle and reload passed");
+ const track=qi;
+ for(const side of [-1,1]){
+   Om();_l="race";gridWaiting=false;El.v=20;Ym=true;
+   N6[side<0?"KeyZ":"KeyX"]=true;ym(.012);assert(El.dx*side>0&&El.v<20);
+ }
+ const land=pitch=>{
+   const car={s:0,trim:0,heave:0,heaveRate:0,takeoff:22,v:22,i:1};
+   for(let k=0;k<90;k++)rideControl(car,{air:.7,f:track[0].f},track[1],.012,pitch);
+   rideControl(car,track[0],track[1],.012,pitch);
+   assert(car.heave<0&&Number.isFinite(car.heaveRate));return car.v;
+ };
+ assert(land(-.37)>land(1));
+ ft=false;assistant=true;G$=[];Vm=100;lastCall=99.8;me=0;
+ El.energy=90;El.onboard=null;El.jet=0;
+ energyBoost(El,.012,true);energyBoost(El,.012,false);onboardAlerts();
+ assert.equal(spoken.text,"Boost.");stopCall();
+ const n=speechSynthesis.lines.length;
+ Vm+=.2;onboardAlerts();energyBoost(El,.012,true);onboardAlerts();
+ assert.equal(speechSynthesis.lines.length,n);
+ Vm+=11;El.burst=false;onboardAlerts();El.burst=true;onboardAlerts();
+ assert.equal(speechSynthesis.lines.length,n+1);
+ console.log("Left and right air brakes, pitch, landing and short tap Boost call passed");
+ It();careerMenu();button("Sign · "+de[le][0]).onclick();assert.equal(ma,0);
+ for(let k=0;k<9;k++){
+   if(k&&k%3===0){It();careerMenu();button("Sign · "+de[le][0]).onclick()}
+   Om();El.laps=[45];creditPilot(1,El,k===8,1,true);creditPilot(1,El,true,1,true);
+   assert.equal(pilotLog.races,k+1);
+ }
+ const log=readPilot();assert.equal(log.level,3);assert.equal(log.contracts,3);
+ assert.equal(log.titles,1);assert.equal(log.cups,1);assert.equal(log.medals[Qi],3);
+ assert(liveries.every(row=>row[1]()));
+ It();careerMenu();button("Wear Crown").onclick();assert.equal(_l,"garage");assert.equal(Uc,8);
+ It();ma=3;an(true);assert.equal(readSeason().level,3);assert(Number.isFinite(qualifyingTime(1)));
+ console.log("Contracts, class progression, liveries, medals and Phantom championship passed");
+ clips={};highlights=[];
+ for(let k=0;k<500;k++){
+   Fe=k*.05;El.s=60+k;re[1].s=100+k*.5;El.strike=k<40?-1:2;
+   recordFrame();
+ }
+ assert(clips.contact.frames.length>40&&clips.pass.frames.length>40);
+ openReplay(()=>{});assert.equal(reel.cuts.length,3);
+ for(const cut of reel.cuts){
+   reel.t=cut.frames.at(-1).t;drawReplay(.05);
+ }
+ assert.equal(reel.index,2);assert(!reel.playing);pl("leaveReplay").onclick();
+ for(const [id,k] of [[1,450],[2,1350],[3,340],[4,166],[8,269],[10,626],[12,205]]){
+   const scene=new it,t=yc(id),show=circuitMoment(scene,t,id);
+   show(4,t[k].pos,{s:k},"race");scene.updateMatrixWorld();
+   assert(scene.children[0].visible);
+   scene.traverse(obj=>{
+     assert(obj.matrixWorld.elements.every(Number.isFinite));
+     if(obj.geometry)assert(obj.geometry.attributes.position.array.every(Number.isFinite));
+   });
+   show(4,t[0].pos,{s:0},"race");assert(!scene.children[0].visible);Mm(scene);
+ }
+ const billboard=new oe(),ledScene=new it(),metal=new za(),asphalt=new za();
+ const ad=zl(billboard,new He(24.8,5.3),new ji({map:Xe(16,16,()=>{})}));
+ ad.name="Sponsor LED";ledScene.add(billboard);metal.name="Team lacquer";
+ const mirror=panelReflection(ledScene,[{material:asphalt}],[metal]);
+ wm=3;mirror(new hi(5,0,0),.8,false);
+ for(const m of [metal,asphalt]){
+   const shader={uniforms:{},fragmentShader:"#include <opaque_fragment>"};
+   m.onBeforeCompile(shader);
+   assert(shader.fragmentShader.includes("texture2D(ledPanel,panelUV)"));
+   assert.equal(shader.uniforms.ledLevel.value,1);
+   assert.equal(shader.uniforms.ledPanel.value,ad.material.map);
+   mirror(new hi(110,0,0),.8,false);assert.equal(shader.uniforms.ledLevel.value,0);
+   mirror(new hi(5,0,0),.8,false);
+ }
+ Mm(ledScene);metal.dispose();asphalt.dispose();
+ console.log("Bounded highlights, playback and trackside events passed");
 }
