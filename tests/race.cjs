@@ -3,6 +3,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
+assert(html.includes("#timingTower .own>b{color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
 assert(html.includes('<div id="readout"><button type="button" id="kit">'));
@@ -30,7 +31,7 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
-const tests='('+(process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -252,6 +253,28 @@ function exercise(){
      const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
      assert(previewScene.getObjectByName(landmark[id]??Je[id][1]));
      assert.equal(qi.some(t=>t.tunnel),id===10);
+     if(id===10){
+       const wall=previewScene.getObjectByName("Monte Carlo façades");
+       const trim=previewScene.getObjectByName("Monaco terraces");
+       assert(trim.userData.casino&&wall.material.map.image.width===1536);
+       assert(trim.geometry.attributes.position.count<180000);
+       const grid=new Map();
+       for(const {pos} of qi){
+         const key=Math.floor(pos.x/64)+1000*Math.floor(pos.z/64);
+         if(!grid.has(key))grid.set(key,[]);
+         grid.get(key).push(pos);
+       }
+       for(const mesh of [wall,trim]){
+         const p=mesh.geometry.attributes.position;
+         assert(p.array.every(Number.isFinite));
+         for(let k=0;k<p.count;k+=2){
+           const x=p.getX(k),z=p.getZ(k),key=Math.floor(x/64)+1000*Math.floor(z/64);
+           for(let a=-1;a<=1;a++)for(let b=-1;b<=1;b++)
+             for(const v of grid.get(key+a+b*1000)||[])
+               assert((v.x-x)**2+(v.z-z)**2>36**2,"Monaco building inside road clearance");
+         }
+       }
+     }
      if(id===15){
        const mountain=previewScene.getObjectByName("Mount Fuji");
        assert(mountain.material.vertexColors&&!mountain.material.fog);
@@ -1317,4 +1340,53 @@ function exerciseMenu(){
   console.log("Time trial, setup and controls isolate the menu and close on Escape");
   console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
   assert.equal(n,16);
+}
+
+function exerciseEvents(){
+ const store=new Map();
+ localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
+ assert.equal(circuitWeather(3,0).sand,0);
+ assert.equal(circuitWeather(3,39).sand,1);
+ assert.equal(circuitWeather(3,81).sand,0);
+ assert(circuitWeather(15,40).rain>.8&&circuitWeather(1,54).mist>.5);
+ const daily=dailyDraw("2026-12-15"),home=Qi,model=le;
+ assert.equal(daily.id,dailyDraw(daily.day).id);
+ assert.notEqual(daily.id,dailyDraw("2026-12-16").id);
+ startDaily(daily);assert.equal(Qi,daily.id);assert.equal(le,daily.model);
+ assert(!trial.best&&!Ne&&re.length===1);
+ beginCountdown();Ym=true;ft=true;
+ for(let f=0;f<30000&&_l!=="trialResult";f++){
+   ym(.012);
+   if(f%12===0)d2();
+ }
+ assert.equal(_l,"trialResult");assert.equal(El.splits.index,2);
+ assert(store.has("vecr.daily.1"));assert(!store.has(timeKey(Qi)+".trial1"));
+ beginTrial();assert(trial.best);assert(ghostSplit(trial.best.frames,11+Gc/3)>0);
+ It();assert.equal(Qi,home);assert.equal(le,model);
+ assert(!readRun(daily.id));
+ beginKnockout();assert(pl("qualify").hidden);
+ _l="race";El.s=500;
+ for(let n=0;n<15;n++){
+   Fe=20+n*8;knockoutTick();assert.equal(knockout.left,15-n);
+ }
+ assert.equal(ca,1);assert.equal(_l,"trialResult");
+ beginKnockout();_l="race";Fe=20;knockoutTick();
+ assert.equal(ca,16);assert.equal(_l,"trialResult");It();
+ assert(!knockout);
+ const scene=new it(),wake=towWake(scene,qi);
+ El.draftTarget=re[1];El.draftTime=.7;El.s=15;re[1].s=19;
+ wake(El,0,true);const mesh=scene.getObjectByName("Slipstream");
+ assert(mesh.visible&&mesh.geometry.attributes.position.array.every(Number.isFinite));
+ wake(El,1,false);assert(!mesh.visible);
+ const ship=Qr(le,"#fa7540",1),damage=damageFX(scene,[ship]);
+ El.damage=.86;El.strikeSide=1;damage([El],.2,true);
+ if(!calmFX)assert(scene.getObjectByName("Hull discharge").visible);
+ El.damage=0;damage([El],.2,true);assert(!scene.getObjectByName("Hull discharge").visible);
+ const frame=(t,s)=>({t,cars:[{s,x:.2},{s:15}]});
+ assert.equal(replayPass([frame(1,14),frame(2,16)],5).t,2);
+ Oe=true;rivalId=4;duels[4]=12;
+ assert.equal(duelStrength(4),1);assert.equal(duelStrength(3),0);
+ Oe=false;ft=false;pl("setup").onclick();pl("testVoice").onclick();
+ assert.equal(spoken.text,"Boost activated.");assert.equal(spoken.volume,1);It();assert(!spoken);
+ console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }
