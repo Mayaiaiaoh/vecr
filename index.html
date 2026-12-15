@@ -9461,7 +9461,88 @@ function setPresentation(name,enabled){
 function balanceMusic(){
   if(musicGain)musicGain.gain.setTargetAtTime([0,.16,.32,.55][musicLevel]*(spoken?(assistantSpeaking?.19:.46):1),Li.currentTime,spoken?.035:.16);
 }
+// SpeechSynthesis exposes timing events but no audio stream. Use only the
+// reflected sound of a quiet formant synthesiser behind the device voice.
+// Each word has a short vowel score: duration in ms, first two resonances.
+const cabinWords={
+  lock:[[55,370,1050],[150,790,1210]],
+  on:[[145,635,1100],[85,290,1790]],
+  energy:[[115,660,2030],[52,290,1790],[89,495,1420],[58,0,0],[94,310,2680]],
+  low:[[65,380,1050],[90,600,1140],[145,400,940]],
+  boost:[[40,290,930],[175,360,1150],[92,0,0]],
+  activated:[[97,860,1840],[85,0,0],[80,480,2270],[50,330,1320],[104,530,2270],[55,0,0],[100,460,2130]],
+  visibility:[[60,330,1320],[79,480,2270],[97,520,1650],[82,480,2270],[45,380,1050],[76,480,2270],[55,0,0],[95,310,2680]],
+  reduced:[[59,510,1450],[69,480,2270],[57,0,0],[195,360,1150]]
+};
+const cabinCache=new Map();
+let cabinStop=null;
+function reflectedWord(ctx,word){
+  if(cabinCache.has(word))return cabinCache.get(word);
+  const score=cabinWords[word],rate=16000;
+  const length=score.reduce((sum,[ms])=>sum+ms*16,0);
+  const buffer=ctx.createBuffer(1,length+rate*.16,rate),samples=buffer.getChannelData(0);
+  let start=0,phase=0;
+  for(const [ms,low,high] of score){
+    const size=ms*16;
+    for(let j=0;j<size;j++){
+      const i=start+j,f=201-24*i/length;
+      phase+=2*Math.PI*f/rate;
+      if(!low)continue;
+      const env=Math.sin(Math.PI*j/size)**.65;
+      let v=0;
+      for(let n=1;n<=9;n++){
+        const hz=n*f;
+        const resonance=Math.exp(-(((hz-low)/168)**2))+.25*Math.exp(-(((hz-high)/238)**2));
+        v+=Math.sin(phase*n)*resonance;
+      }
+      // Early glass reflection and two darker returns. No direct signal.
+      const value=.014*env*v;
+      samples[i+768]+=value;
+      samples[i+1328]+=value*.51;
+      samples[i+1936]+=value*.23;
+    }
+    start+=size;
+  }
+  cabinCache.set(word,buffer);
+  return buffer;
+}
+function cabinResponse(call,line,ctx){
+  if(!ctx?.createBufferSource||!ctx.createGain)return;
+  const words=[...line.toLowerCase().matchAll(/[a-z]+/g)];
+  if(!words.every(m=>cabinWords[m[0]]))return;
+  const output=ctx.createGain(),sources=[];
+  output.gain.value=cameraCycle[en]===6?1:.76;
+  output.connect(ctx.destination);
+  const play=(index,when)=>{
+    const src=ctx.createBufferSource();
+    src.buffer=reflectedWord(ctx,words[index][0]);
+    src.connect(output);src.start(when);
+    sources[index]={src,when};
+    return when+src.buffer.duration-.10;
+  };
+  let active=true;
+  call.onstart=()=>{
+    if(!active||spoken!==call||ft)return;
+    let when=ctx.currentTime;
+    for(let k=0;k<words.length;k++)when=play(k,when);
+  };
+  call.onboundary=event=>{
+    if(!active||spoken!==call||event.name!=="word")return;
+    const k=words.findIndex(word=>word.index===event.charIndex);
+    const pending=sources[k];
+    if(k>0&&pending&&pending.when>ctx.currentTime+.025){
+      pending.src.stop();play(k,ctx.currentTime);
+    }
+  };
+  cabinStop=()=>{
+    active=false;
+    output.gain.setTargetAtTime(0,ctx.currentTime,.008);
+    for(const {src} of sources)src.stop(ctx.currentTime+.04);
+    cabinStop=null;
+  };
+}
 function stopCall(){
+  cabinStop?.();
   if(!spoken)return;
   spoken=null;balanceMusic();
   window.speechSynthesis.cancel();
@@ -9485,10 +9566,12 @@ function announce(line,priority=false,onboard=false){
         (v.localService?4:0)+(v.lang==="en-GB"?2:0)+(/Serena|Sonia|Ava|Samantha/i.test(v.name)?1:0);
       const voice=candidates.sort((a,b)=>quality(b)-quality(a))[0]||call.voice;
       if(voice){call.voice=voice;call.lang=voice.lang}
-      call.rate=.98;call.pitch=candidates.length?.98:1.06;call.volume=1;
+      call.rate=.98;call.pitch=candidates.length?.98:1.06;call.volume=.68;
+      if(Li)try{cabinResponse(call,line,Li)}catch{}
     }
     assistantSpeaking=onboard;
-    call.onend=call.onerror=()=>{if(spoken===call){spoken=null;balanceMusic()}};
+    call.onend=()=>{if(spoken===call){spoken=null;balanceMusic()}};
+    call.onerror=()=>{if(spoken===call){cabinStop?.();spoken=null;balanceMusic()}};
     spoken=call;lastCall=Vm;
     window.speechSynthesis.speak(call);balanceMusic();
   }catch{spoken=null;balanceMusic()}
@@ -10329,7 +10412,7 @@ xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"
   "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer covers laps and race positions. Voices depend on your device.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It}),document.querySelectorAll("select").forEach((l,i)=>l.onchange=()=>$[i][3](l.selectedIndex));
   if(canSpeak)pl("testVoice").onclick=()=>{
     pl("testVoice").textContent=ft?"Sound muted":!assistant?"Enable Onboard AI":"Preview voice";
-    if(!ft&&assistant)announce("Boost activated.",true,true);
+    if(!ft&&assistant){_m();announce("Boost activated.",true,true)}
   };
 };pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};
 function toggleFull(){

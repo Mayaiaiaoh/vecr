@@ -1411,7 +1411,22 @@ function exerciseEvents(){
  Oe=true;rivalId=4;duels[4]=12;
  assert.equal(duelStrength(4),1);assert.equal(duelStrength(3),0);
  Oe=false;ft=false;pl("setup").onclick();pl("testVoice").onclick();
- assert.equal(spoken.text,"Boost activated.");assert.equal(spoken.volume,1);It();assert(!spoken);
+ assert.equal(spoken.text,"Boost activated.");assert.equal(spoken.volume,.68);
+ const nodes=[],audio={currentTime:0,destination:{},
+   createGain:()=>({gain:{setTargetAtTime(){}},connect(){}}),
+   createBuffer(c,n,rate){const samples=new Float32Array(n);return {duration:n/rate,getChannelData:()=>samples}},
+   createBufferSource(){const source={connect(){},start(t){this.t=t},stop(){this.stopped=true}};nodes.push(source);return source}
+ };
+ cabinResponse(spoken,spoken.text,audio);spoken.onstart();
+ assert.equal(nodes.length,2);assert(nodes[1].t>nodes[0].t);
+ for(const word of Object.keys(cabinWords)){
+   const samples=reflectedWord(audio,word).getChannelData(0);
+   assert(samples.slice(0,768).every(v=>v===0));
+   assert(samples.some(v=>v>.001)&&samples.every(v=>Math.abs(v)<.06));
+ }
+ audio.currentTime=.22;spoken.onboundary({name:"word",charIndex:6});
+ assert(nodes[1].stopped&&nodes[2].t===.22);
+ It();assert(!spoken&&!cabinStop&&nodes.every(s=>s.stopped));
  circuitBooks.clear();
  store.set(timeKey(Qi),JSON.stringify({lap:40,race:126,raceTag:"AB12",lapTag:"<i/>"}));
  const entry=pl("recordEntry"),tag=pl("recordName"),submit=()=>entry.onsubmit({preventDefault(){}});
