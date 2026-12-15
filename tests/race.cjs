@@ -6,7 +6,8 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
-assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">V'));
+assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">Back'));
+assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].slice(-3).map(m=>m[1]),["KeyV","Space","KeyB"]);
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
@@ -524,7 +525,7 @@ console.log("Contact and exit tests passed")
   const reset=id=>{
     Wm();Ne=true;_l="race";El.item=id;El.s=50;El.x=0;El.energy=50;
     for(const r of re.slice(1)){r.s=15;r.x=.6}
-    const next=re[1];next.s=52;next.x=0;
+    const next=re[1];next.s=52;next.x=0;next.energy=75;
     return next;
   };
   for(let id=0;id<Gm.length;id++){
@@ -806,6 +807,7 @@ for(const r of re){
 }
 let expectedPoints=0,previousGrid=null;
 for(const id of schedule){
+ assert(re.every(r=>r.energy===100),"All 16 racers start with full energy");
  assert.equal(El.slot,16);assert.equal(new Set(re.map(r=>r.slot)).size,16);
  assert(re.every(r=>r.s>0&&r.s<11));
  if(previousGrid)assert.equal(re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i).join(),previousGrid);
