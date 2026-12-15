@@ -38,18 +38,17 @@ assert(cam.position.toArray().every(Number.isFinite)&&cam.quaternion.toArray().e
 sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
-// Verify the reduced-motion preference at startup in an isolated HUD.
+assert(!html.includes('id="startDial"'));
 {
- const nodes={},pl=id=>nodes[id]??=el();
- const signal=src.slice(src.indexOf("function startSignal()"),src.indexOf("function gridIntro()"));
- const state={pl,calmFX:true,_l:"count",gridWaiting:false,_e:1.5,Fe:0,h$:(x,a,b)=>Math.min(b,Math.max(a,x))};
- vm.runInNewContext(signal+";startSignal()",state);
- assert.equal(pl("startDial").dataset.beat,"2");
- assert.equal(+pl("startDial").style["--spent"],0);
- Object.assign(state,{_l:"race",Fe:.3,Pm:"GO!",E6:.55});
- state.startSignal();
- assert.equal(pl("startDial").dataset.beat,"GO!");
- assert.equal(+pl("startDial").style["--ring"],1);
+ const digit=el(),state={pl:()=>digit,calmFX:false,_l:"count",gridWaiting:false,_e:3};
+ vm.runInNewContext(src.slice(src.indexOf("function drawCountdown()"),src.indexOf("function beginCountdown()")),state);
+ for(const value of [3,2,1]){
+   const pose=t=>{state._e=value-t;state.drawCountdown();assert.equal(digit.textContent,String(value));return digit.style.transform};
+   const start=pose(0),mid=pose(.3);assert.notEqual(start,mid);assert.equal(mid,pose(.8));
+   assert.notEqual(mid,pose(.98));assert(digit.style.opacity<.6);
+ }
+ state._l="race";state.drawCountdown();assert(digit.hidden);
+ state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
 const tests='('+(process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
@@ -1121,34 +1120,30 @@ for(const id of schedule){
  const gridS=El.s;
  xm(dt%6);cinematics=true;
  f2(.016);for(let i=0;i<360;i++)ym(.01);
- assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("startDial").hidden);
+ assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("countDigit").hidden);
  const gridEye=window.lastCamera.position.clone();
+ Vm+=3;f2(.016);assert(window.lastCamera.position.distanceTo(gridEye)<.001);
  if(dt%2)pl("gridStart").onclick();
  else onkeydown({code:"Space",target:{tagName:"BODY"},preventDefault(){}});
  f2(.016);
  const driverEye=window.lastCamera.position.clone();
- assert(driverEye.distanceTo(gridEye)>1);
+ assert(driverEye.distanceTo(gridEye)<.001);
  beginCountdown();
  for(const digit of [3,2,1]){
    f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
    assert.equal(pl("countDigit").textContent,String(digit));
    assert(!pl("countDigit").hidden);
    assert.equal(El.s,gridS);assert.equal(Fe,0);
-   const dial=pl("startDial");
-   assert.equal(dial.dataset.beat,String(digit));
-   assert.equal(+dial.style["--spent"],0);
    for(let j=0;j<50;j++)ym(.01);
-   d2();assert(Math.abs(+dial.style["--spent"]-50)<.001);
+   d2();assert.equal(pl("countDigit").textContent,String(digit));
    if(dt===0&&digit===2){
      const stamp=_e;tn();ym(.1);tn();assert.equal(_e,stamp);
-     assert(Math.abs(+dial.style["--spent"]-50)<.001);
    }
    for(let j=0;j<50;j++)ym(.01);
    d2();
  }
  f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
- assert.equal(pl("startDial").dataset.beat,"GO!");
- assert(!pl("startDial").hidden);assert.equal(pl("call").textContent,"");
+ assert(pl("countDigit").hidden);assert.equal(pl("call").textContent,"GO!");
  ym(.001);assert.equal(_l,"race");onkeyup({code:"Space"});
  let calls=0,last=0,hits=0;
  for(let i=0;i<40000&&_l!=="end";i++){
@@ -1745,13 +1740,7 @@ function exerciseApex(){
  apex.weather=0;apex.sky=0;an(false);beginCountdown();_e=.1;N6.KeyW=true;
  for(let i=0;i<10;i++)ym(.01);
  assert(El.launched&&El.v>4);N6.KeyW=false;
- d2();assert.equal(pl("startDial").dataset.beat,"GO!");
- assert.equal(pl("call").textContent,"PERFECT LAUNCH");
- assert(pl("call").classList.contains("perfect"));
- for(let n=0;n<30;n++)ym(.01);
- d2();assert(+pl("startDial").style["--ring"]>1);
- for(let n=0;n<34;n++)ym(.01);
- d2();assert(pl("startDial").hidden);
+ d2();assert(pl("countDigit").hidden);assert.equal(pl("call").textContent,"PERFECT LAUNCH");
  assert(bindKey("KeyA","KeyD"));assert.equal(mappedKey("KeyA"),"KeyD");assert(!bindKey("KeyB","Escape"));
  apex.shift=1;El.v=20;steeringTap("KeyA");Fe+=.14;steeringTap("KeyA");assert.equal(El.shiftSide,-1);
  shiftCraft(1);assert.equal(El.shiftSide,-1);
