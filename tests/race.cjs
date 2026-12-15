@@ -17,7 +17,7 @@ const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinear
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
-const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
+const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;sandbox.lastScene=sc;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
   sc.updateMatrixWorld()
@@ -1471,10 +1471,24 @@ function exerciseEvents(){
  const emitter={group:new oe,exhaust:new ol(0x55ccff)};
  shadowField([surface],8);
  const lights=roadLamps([surface],[emitter],8);
+ const projected=passingLights(lampScene,[surface],[emitter]);
  const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>\n#include <opaque_fragment>"};
  mat.onBeforeCompile(shader);
  assert(shader.vertexShader.includes("vrWorld=")&&shader.fragmentShader.includes("vrBeam")&&shader.fragmentShader.includes("veLight"));
  const oldQuality=wm;wm=3;
+ const driver={i:0,power:1,x:0,v:23,s:12,model:0,coverage:.5,charging:true};
+ projected([driver],true,false);
+ assert(shader.vertexShader.includes("passPoint")&&shader.uniforms.passColour.value[0].g>0);
+ projected([driver],true,true);assert.equal(shader.uniforms.passColour.value[0].g,0);
+ const particles=chargeMotes(lampScene,[emitter]),field=lampScene.getObjectByName("Charge motes");
+ particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,16);
+ assert(field.geometry.attributes.position.array.every(Number.isFinite));
+ driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,32);
+ effectsBudget=frameBudget(.68,0);particles(3,[driver],5,false);assert(!field.visible);
+ effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,12);
+ effectsBudget=frameBudget(.98,1);assert.equal(effectsBudget,0);
+ driver.x=-Cc+.01;assert(closeRush(driver,qi[12],null)<0);
+ driver.wallSide=-1;assert.equal(closeRush(driver,qi[12],null),0);
  lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
  lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
  wm=oldQuality;
@@ -1486,6 +1500,18 @@ function exerciseEvents(){
  }
  Mm(lampScene);mat.dispose();
  console.log("Road light uniforms, shadow integration and four cockpit families passed");
+ It();an(false);_l="race";cinematics=true;
+ for(let k=1;k<=20;k++){
+   Fe=k*.05;
+   for(const r of re){r.s=11+Gc*3-20+k-(r.i===1?0:33);r.v=20}
+   if(k===20)re[1].done=Fe;
+   recordFrame();
+ }
+ assert.equal(El.winnerCut.id,1);assert.equal(El.winnerCut.frames.length,17);
+ El.done=Fe=3;El.laps=[1,1,1];recordFrame();liveFinish();assert.equal(reel.focus,1);
+ for(let k=0;k<20;k++)f2(.1);
+ assert.equal(El.finishShot,0);assert.equal(El.done,3);It();
+ console.log("Winner camera, charge motes, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }
 
@@ -1643,10 +1669,31 @@ function exerciseApex(){
  for(const id of schedule){
    Qi=id;h6();const lineup=Ha.join(),demoLength=Gc;
    menuIdle(0);menuIdle(30001);assert.equal(_l,"demo");
+   f2(.016);
+   const dome=window.lastScene.getObjectByName("Circuit sky");
+   const positions=dome.geometry.attributes.position;
+   assert.equal(positions.count,129*14);
+   for(let j=0;j<=128;j++){
+     assert(Math.hypot(positions.getX(j),positions.getZ(j))<1e-6);
+     assert.equal(positions.getY(j),2810);
+   }
+   for(let row=0;row<13;row++){
+     const k=row*129;
+     assert(positions.getY(k)>positions.getY(k+129));
+     assert.equal(positions.getZ(k),positions.getZ(k+128));
+   }
+   const cap={fragmentShader:"#include <map_fragment>",uniforms:{}};
+   dome.material.onBeforeCompile(cap);
+   assert(cap.fragmentShader.includes("vMapUv.y")&&cap.uniforms.zenith.value.isColor);
+   assert(dome.geometry.boundingSphere.radius<window.lastCamera.far);
    let maxS=0;
    for(let j=0;j<25001&&_l==="demo";j++){
      ym(.012);maxS=Math.max(maxS,El.s);
-     if(j%400===0&&_l==="demo"){f2(.016);assert.equal(camera,5)}
+     if(j%400===0&&_l==="demo"){
+       f2(.016);assert.equal(camera,5);
+       assert(dome.position.distanceTo(window.lastCamera.position)<.001);
+       if(id!==5)assert.equal(dome.visible,id!==4);
+     }
      assert(Number.isFinite(El.s+El.v+El.dx));
    }
    assert.equal(_l,"menu");assert(maxS>demoLength+10&&demoDistance===1);
