@@ -40,7 +40,9 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  const page={...sandbox,document:{...sandbox.document,currentScript:{},getElementById:k=>nodes[k]??=el()},
    requestAnimationFrame:fn=>queue.push(fn)};
  page.window=page;
- const boot=game;
+ // Use a non-Plymouth draw so falling back to the first circuit always fails.
+ const boot=game.replace("const index=Math.floor(Math.random()*schedule.length);","const index=1;");
+ assert.notEqual(boot,game);
  const images=html.split('<script type="text/javascript">window.vecrSkies(')[1].split("</script>")[0];
  vm.runInNewContext(boot,page);
  assert.equal(nodes.tracks.children.length,16);
@@ -50,6 +52,9 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  for(let i=0;i<5&&!nodes.veLoad.classList.contains("ready");i++)queue.shift()(i*17);
  assert(nodes.veLoad.classList.contains("ready"));
  assert.equal(typeof page.vecrSkies,"undefined");
+ assert.equal(+nodes.veLoad.dataset.track,+nodes.tracks.children[1].dataset.n);
+ assert.equal(nodes.raceCaption.textContent,"Race · "+nodes.loadName.textContent);
+ assert(page.document.title.endsWith(nodes.loadName.textContent));
  console.log("Embedded skies and 3D loading screen handoff passed");
 }
 vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})();'),sandbox,{filename:'vecr.js'})

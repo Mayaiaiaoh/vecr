@@ -9755,7 +9755,9 @@ function loadingMap(index){
 }
 // Draw the same scene as the menu while the embedded skies stream in.
 if(document.currentScript){
-  const map=loadingMap(Math.floor(Math.random()*schedule.length));
+  const index=Math.floor(Math.random()*schedule.length);
+  Qi=schedule[index];
+  const map=loadingMap(index);
   const plot=pl("coursePlot"),still=matchMedia("(prefers-reduced-motion: reduce)").matches;
   let active=true;
   function spin(ms){
