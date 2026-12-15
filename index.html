@@ -6820,18 +6820,26 @@ if($===14){
     J(f,.038,[[x,.18,1.4],[side*1.77,.77,2.4],[side*1.56,.79,3.33],[side*.73,.8,3.31]]);
     for(let k=0;k<5;k++)d(k===4?L:B,side*(.57+k*.226),.375,3.537,.184,.18,.055);
     for(const z of [-2.76,2.3]){
-      d(H,side*1.82,-.21,z,1.21,.17,.35);
-      const hub=new oe;hub.name="Cirrus hover wheel";hub.position.set(side*2.32,-.22,z);t.add(hub);
+      // The knuckle stays under the sill. The outer rim faces the road.
+      const x=side*1.59;
+      d(dark,side*1.37,-.46,z,.69,.2,.52);
+      const hub=new oe;hub.name="Cirrus hover wheel";hub.position.set(x,-.715,z);t.add(hub);
       const ring=(radius,thickness,y,mat)=>{
         const mesh=zl(hub,new H$(radius,thickness,8,32),mat,0,y,0);
         mesh.rotation.x=ri/2;
       };
-      ring(.596,.164,0,r(rubber));ring(.594,.023,.166,r(H));ring(.466,.036,.127,rotor);
-      ring(.51,.055,-.13,rotor);
-      zl(hub,new oi(.45,.45,.18,24),r(dark));
+      const tyre=r(rubber);
+      zl(hub,new oi(.71,.71,.325,36),tyre).name="Cirrus tread";
+      for(const face of [-1,1]){
+        ring(.64,.071,face*.158,tyre);
+        ring(.47,.029,face*.185,r(H));
+        zl(hub,new oi(.453,.453,.035,32),r(dark),0,face*.17,0);
+      }
+      ring(.38,.032,-.205,rotor);
+      ring(.591,.017,-.226,rotor);
       const fan=new oe;hub.add(fan);
-      for(let k=0;k<4;k++)zl(fan,new ti(.79,.04,.057),r(H),0,.115,0).rotation.y=k*ri/4;
-      zl(hub,new oi(.137,.17,.084,12),rotor,0,.147,0);
+      for(let k=0;k<6;k++)zl(fan,new ti(.704,.042,.052),r(H),0,-.21,0).rotation.y=k*ri/6;
+      zl(hub,new oi(.155,.127,.07,16),rotor,0,-.218,0);
       hoverFans.push({fan,rotor,side});
     }
   }
@@ -7819,8 +7827,12 @@ function distantBody(ship,model,colour){
     section(0,1.29,-1.62,1.1,1.55,0x223551);
     for(const side of [-1,1]){
       for(const z of [-2.76,2.3]){
-        const x=side*2.32;
-        body.quad(point(x-.63,0,z-.6),point(x+.63,0,z-.6),point(x+.63,0,z+.6),point(x-.63,0,z+.6),ship.exhaust);
+        const x=side*1.59;
+        for(let j=0;j<8;j++){
+          const edge=(k,y)=>point(x+.71*Math.cos(k*ri/4),y,z+.71*Math.sin(k*ri/4));
+          body.quad(edge(j,-.5),edge(j+1,-.5),edge(j+1,-.9),edge(j,-.9),0x171922);
+          body.quad(edge(j,-.9),edge(j+1,-.9),edge(j+1,-.94),edge(j,-.94),ship.exhaust);
+        }
       }
       section(side*1.1,.43,2.26,3.48,1.18,0x172232);
     }
@@ -7889,7 +7901,11 @@ let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length)
     if(!wheel.rear)wheel.hub.rotation.y=-.19*(O.i?O.dx:L);
   }
 }
-if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:-O.dx*.088-O.slide*.19,-(O.i?O.dx*.16:L*.34),"YXZ");if(b.wheels.length){
+if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:-O.dx*.088-O.slide*.19,-(O.i?O.dx*.16:L*.34),"YXZ");if(b.hoverFans.length){
+  // Preserve tyre clearance on banked corners and at the bottom of the hover cycle.
+  b.body.rotation.z=h$(b.body.rotation.z,-.16,.16);
+}
+if(b.wheels.length){
   b.body.position.y=.835+Dl/T.scale.x;
   b.body.rotation.z*=.055;
   b.body.rotation.y*=.45;
@@ -9582,7 +9598,7 @@ if(_l!=="garage"){bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
-let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","An armoured rally bike with rapid acceleration out of tight corners.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Short-wheelbase sprint car built for fast exits and standing starts."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(le+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+de.map((e,t)=>'<button class="'+(t===le?"active":"")+'">'+e[0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
+let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","An armoured rally bike with rapid acceleration out of tight corners.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(le+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+de.map((e,t)=>'<button class="'+(t===le?"active":"")+'">'+e[0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
 garagePaint.map((e,t)=>'<button class="swatch '+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · <span style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆ Drive glow</span></p><div class="garageActions"><button>Test boost</button><button class="main">Select team</button></div>',$.querySelectorAll("button").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0)le=t;
 else if(part<paintParts.length)paintPart=part;
