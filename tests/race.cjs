@@ -221,12 +221,12 @@ function exercise(){
    assert.notEqual(first,signs[0].userData.item);
    assert.equal(signs[0].children[0].scale.x,1);
    const offered=new Set();
-   for(let second=0;second<12;second++){
+   for(let second=0;second<Gm.length;second++){
      fx(second+4,null,null,second);
      offered.add(signs[0].userData.item);
      signs.forEach((sign,j)=>assert.equal(sign.userData.item,rivalOffer(id,j,second)));
    }
-   assert.equal(offered.size,12);
+   assert.equal(offered.size,16);
    const runway=previewScene.getObjectByName("Boost runway lights");
    assert.equal(runway.geometry.attributes.position.count,12*qi.filter(t=>t.pad!==null).length);
    const ribbon=previewScene.getObjectByName("Sponsor ribbon");assert(ribbon);
@@ -480,8 +480,11 @@ console.log("Contact and exit tests passed")
     const next=re[1];next.s=52;next.x=0;
     return next;
   };
-  for(let id=0;id<12;id++){
+  for(let id=0;id<Gm.length;id++){
     const next=reset(id);
+    if(id===13)next.s=48;
+    if(id===14)next.jet=2;
+    if(id===15)El.damage=.8;
     c2();assert(pl("kit").innerHTML.includes(Gm[id]));
     zm(El);assert.equal(El.item,-1);assert.equal(El.uses,1);
     H2(.01);f2(.016);
@@ -500,6 +503,12 @@ console.log("Contact and exit tests passed")
         next.s=48;next.item=0;zm(next);H2(.02);
         assert.equal(El.echo,0);assert.equal(El.taken,0);break;
       case 10:assert.equal(me,2.5);break;
+      case 12:
+        for(let i=0;i<35;i++)H2(.01);
+        assert.equal(next.taken,1);assert.equal(El.hits,1);break;
+      case 13:assert(next.drag>1&&!blocked(next));break;
+      case 14:assert(next.jammed>1&&next.jet===0);break;
+      case 15:assert.equal(El.damage,0);assert.equal(El.energy,74);break;
       case 11:{
         const k=qi.findIndex(t=>t.pad!=null);
         El.s=k+.05;El.x=qi[k].pad;El.v=20;ym(.01);
@@ -510,6 +519,19 @@ console.log("Contact and exit tests passed")
     assert.equal(G$.length,0);
     assert(pickupTimers.every(k=>El[k]===0));
   }
+  for(const guard of ["shield","echo","none"]){
+    const front=reset(12),rear=re[2];
+    rear.s=49;rear.x=0;
+    if(guard!=="none")rear[guard]=.1;
+    zm(El);assert(G$.length===3&&G$.every(f=>f.target===rear));
+    for(let n=0;n<45;n++)H2(.01);
+    assert.equal(front.taken,0);assert.equal(rear.taken,guard==="none"?1:0);
+  }
+  const rival=reset(12);
+  rival.s=Gc+49;assert.equal(closeLock(El,12),rival);
+  rival.phase=1;zm(El);assert.equal(El.item,12);
+  rival.phase=0;rival.item=12;rivalItem(rival);assert.equal(rival.item,-1);
+  H2(.03);assert.equal(El.taken,1);
   let next=reset(0);next.shield=2;zm(El);H2(.04);assert.equal(next.taken,0);
   next=reset(7);next.shield=2;zm(El);assert.equal(El.item,7);
   pl("kit").onclick();assert.equal(El.energy,65);assert.equal(El.item,-1);
@@ -535,9 +557,9 @@ console.log("Contact and exit tests passed")
   next=reset(2);next.s=49;next.item=10;rivalItem(next);assert.equal(next.jet,2.5);
   reset(4);
   const available=new Set();
-  for(let k=0;k<12;k++){collectItem(El,k);available.add(El.item)}
-  assert.equal(available.size,12);
-  It();console.log("All 12 pickups, defence, expiry, conversion and pure race passed");
+  for(let k=0;k<Gm.length;k++){collectItem(El,k);available.add(El.item)}
+  assert.equal(available.size,16);
+  It();console.log("All 16 pickups, defence, expiry, conversion and pure race passed");
 }
 // Record AudioParam targets without requiring an audio device or playing music.
 {
@@ -569,6 +591,17 @@ console.log("Contact and exit tests passed")
  const scene=new it(),track=yc(10);
  for(let id=0;id<de.length;id++){
    const ship=Qr(id,garagePaint[id%garagePaint.length],1);
+   if(id===14){
+     assert.equal(ship.hoverFans.length,4);assert.equal(ship.wheels.length,0);
+     const hubs=ship.hoverFans.map(f=>f.fan.parent);
+     assert.equal(new Set(hubs.map(h=>[h.position.x,h.position.z].join())).size,4);
+     for(const hub of hubs){
+       const size=new t$().setFromObject(hub).getSize(new hi());
+       assert(size.y<size.x*.4&&Math.abs(size.x-size.z)<.01);
+     }
+     driveGlow(ship,1,20,0,true,1,false,true);
+     assert(ship.hoverFans.every(h=>h.fan.rotation.y===5*h.side));
+   }else if(id===12||id===13)assert.equal(ship.wheels.length,4);
    let painted=0;
    ship.body.traverse(mesh=>{
      if(!mesh.material?.isMeshStandardMaterial||!mesh.material.map)return;
