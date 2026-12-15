@@ -189,6 +189,38 @@ function exercise(){
          "Invalid texture on "+Je[id][0]+" / "+obj.name);
      }
    });
+   if(id===3){
+     const patches=previewScene.children.filter(o=>o.name==="Solara sandstone"||o.name==="Solara wind ripples");
+     const spans=[282,1154,1710].map(i=>qi[i]);
+     const covered=new Set();
+     let vertices=0;
+     for(const mesh of patches){
+       mesh.geometry.computeBoundingSphere();
+       const {center,radius}=mesh.geometry.boundingSphere;
+       assert(Number.isFinite(radius)&&radius<1350);
+       const nearby=qi.filter(a=>a.pos.distanceTo(center)<radius+55);
+       const pos=mesh.geometry.attributes.position;
+       vertices+=pos.count;
+       if(mesh.name!=="Solara sandstone")continue;
+       const p=new hi();
+       for(let k=0;k<pos.count;k++){
+         p.fromBufferAttribute(pos,k);
+         for(const a of nearby){
+           if(Math.abs(p.x-a.pos.x)>40||Math.abs(p.z-a.pos.z)>40)continue;
+           const dx=Math.hypot(p.x-a.pos.x,p.z-a.pos.z);
+           if(dx<De*a.width+4){
+             assert(p.y>a.pos.y+20,"Solara rock on racing line");
+             if(spans.includes(a))covered.add(a);
+           }
+         }
+       }
+     }
+     assert.equal(covered.size,3);
+     assert(vertices>200000&&vertices<480000);
+     const dust=previewScene.getObjectByName("Solara blowing sand");
+     previewScene.userData.sandWind(2);
+     assert(dust.position.x>0&&!dust.material.depthWrite);
+   }
    if(id===1){
      assert(qi.polar&&qi.length===1920);
      assert(qi.step*qi.length>17500&&qi.step*qi.length<18500);
