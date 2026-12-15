@@ -287,8 +287,45 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 }
 #menuActions{position:relative;display:flow-root}
 #menu.previewing #menuActions .row{visibility:hidden}
-#menu #single{display:grid;justify-content:center;white-space:nowrap;overflow:hidden}
-#raceCaption{width:max-content}
+#menu #raceModes #single{
+  display:grid;place-content:center;white-space:nowrap;overflow:hidden;
+  min-height:clamp(46px,6vh,54px);font-size:clamp(14px,2vh,17px);
+  border-bottom:3px solid #adc525
+}
+#raceCaption{position:relative;width:max-content}
+@media(prefers-reduced-motion:no-preference){
+  #menu:not(.previewing) #single::before{
+    content:"";position:absolute;inset:0;pointer-events:none;
+    background:linear-gradient(112deg,transparent 32%,#fff8 47%,#fffc 49%,transparent 50%,#fff7 52%,transparent 63%);
+    animation:raceSweep 4.6s ease-in-out infinite
+  }
+}
+@keyframes raceSweep{
+  0%,70%{transform:translateX(-100%)}
+  98%,100%{transform:translateX(100%)}
+}
+/* Let the four rows share only the space left after the logo and controls. */
+@media(orientation:portrait) and (max-width:900px),(orientation:landscape) and (max-height:550px){
+  #menu:not([hidden]){display:flex;flex-direction:column;height:90vh;height:min(900px,calc(90dvh - env(safe-area-inset-bottom,0px)))}
+  #menu>*{flex:none}
+  #menu #tracks{flex:1 0 0;min-height:min-content}
+  #menu #tracks button{min-height:42px}
+  #menu #tracks button span{flex:none;min-height:1.2em}
+  #menu #tracks button svg{flex:1 1 0;min-height:0;height:0;max-width:92%;width:92%}
+}
+@media(orientation:portrait) and (max-width:900px){
+  #menu{top:7%;transform:none}
+  #menu #tracks{grid-template-rows:repeat(4,minmax(42px,1fr))}
+  #menu #tracks button svg{max-height:76px}
+}
+@media(orientation:landscape) and (max-height:550px){
+  #menu:not([hidden]){height:94vh;height:94dvh}
+  #menu #tracks button{min-height:23px}
+  #menu #tracks{grid-template-rows:repeat(4,minmax(23px,1fr))}
+  #menu #tracks button svg{flex:none;width:30%;height:90%}
+  #menu #tracks button span{flex:1 1 0;min-width:0}
+  #menu #raceModes #single{min-height:clamp(36px,11vh,46px);font-size:13px}
+}
 #menu #mapPanel{display:none;position:absolute;inset:0;width:100%;height:100%;padding:0;border:1px solid var(--route);background:#071329;overflow:hidden;touch-action:none;cursor:grab;transform:none}
 #menu.previewing #mapPanel{display:block}
 #menu #mapPanel:active{cursor:grabbing}
