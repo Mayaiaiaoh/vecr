@@ -6740,7 +6740,7 @@ function spectators(scene,track,id,point){
       const cheer=1+Math.max(0,1-distance/145)*1.4;
       meshes.forEach((m,i)=>{
         if(!m)return;
-        m.visible=(mode!=="end"||i===0)&&distance<(i===0?700:wm>=3?460:290);
+        m.visible=distance<((i===0||mode==="end")?700:wm>=3?460:290);
         if(i>=2&&m.visible){m.position.y=cheer*.067*Math.sin(t*5+i*3);m.position.x=cheer*.06*Math.sin(t*3+i)}
       });
     }
@@ -9989,8 +9989,7 @@ visorMix=(u==="race"||u==="count")&&!lookingBack()?
 cockpit(i,visorMix,M,M.raceTime??Fe);
 pl("readout").classList.toggle("visor",visorMix>.55);
 ghost(El.ghostRun&&ghostVisible()&&(u==="race"||u==="pause"));rostrum(u==="end",i,c,N);if(u==="replay"){
-  const focus=reel.automatic?reel.focus:0;
-  replayCamera(i,r,c[focus].group,F[focus]);
+  replayCamera(i,r,c[0].group,F[0]);
 }
 if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),wake(M,N,u==="race"),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,
   plot(preview,canvas,seconds){
@@ -11481,7 +11480,7 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Finish cinematics",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   apexRows({sky:"Time of day",weather:"Weather"})+
   (canSpeak?'<button id="testVoice" type="button">Preview voice</button>':"")+
@@ -11751,11 +11750,6 @@ function recordFrame(){
   }));
   highlights.push({t,cars,steer:Wc,boost:thrustBoost()});
   if(last)collectClips(last,highlights.at(-1));
-  // Retain just the final approach even when the player is a lap behind.
-  if(cinematics&&!calmFX&&!El.winnerCut&&highlights.length>1&&re.some(r=>r.done)){
-    const first=finishOrder()[0];
-    El.winnerCut={id:first.i,end:first.done,frames:highlights.slice(-17)};
-  }
   if(highlights.length>240)highlights.shift();
 }
 // Find the last clean position change in the recorded approach.
@@ -11815,7 +11809,6 @@ function renderCut(a,frames,step){
     const next=right.cars[i],car={...(f>=1?next:r),raceTime:a.t};
     for(const k of ["s","x","v","dx","slide","energy","noseYaw","lean","trim","heave"])car[k]=r[k]+(next[k]-r[k])*f;
     // Rivals who have just crossed coast clear of the timing line.
-    if(a.automatic&&i===a.focus)car.done=0;
     if(i&&next.done&&a.t>=next.done&&a.t-next.done<.45){
       car.s=11+3*Gc+next.v*(a.t-next.done);car.done=0;
     }
@@ -11826,13 +11819,6 @@ function renderCut(a,frames,step){
 function replayCamera(camera,track,ship,racer){
   const remaining=reel.end-reel.t,tile=track[Math.floor(racer.s)%track.length];
   const enclosed=t=>t.tunnel||t.glass||t.cave||t.atrium||t.air||t.dive||Math.abs(t.f.y)>.45;
-  if(reel.automatic){
-    const line=track[11],side=reel.frames.at(-1).cars[reel.focus].x>0?-1:1;
-    camera.up.copy(line.u);camera.fov=(camera.aspect<1?71:51)+remaining*14;
-    camera.position.copy(line.pos).addScaledVector(line.u,3.6+remaining*3)
-      .addScaledVector(line.right,side*De*line.width*.84).addScaledVector(line.f,6+remaining*4);
-    camera.lookAt(ship.position.clone().addScaledVector(tile.u,1.25));return;
-  }
   if(remaining>.44&&enclosed(tile))return;
   const frames=reel.t<reel.start?reel.cuts[reel.index].frames:highlights;
   const mark=(frames===highlights?reel.pass?.at:null)??Math.floor(frames[Math.floor(frames.length*.52)].cars[0].s);
@@ -11863,13 +11849,6 @@ function replayCamera(camera,track,ship,racer){
 }
 function f2($){
   if(_l==="demo"){drawAttract($);return}
-  if((_l==="finishing"||_l==="end")&&El.finishShot>0&&reel?.automatic){
-    El.finishShot=Math.max(0,El.finishShot-$);
-    const left=El.finishShot/1.85;
-    // Ease from a fast approach into a near freeze on the timing line.
-    reel.t=Math.max(reel.start,reel.end-.43*left*left-.09*left);
-    Bi.clearRect(0,0,Ve,l$);renderCut(reel,reel.frames,$*(.86*left+.09)/1.85);return;
-  }
   padFeedback(_l==="race"?El:null);if(_l==="replay"){Bi.clearRect(0,0,Ve,l$);drawReplay($);return}if(ln.draw(re,_l==="finishing"?"end":_l,Vm,Wc,thrustBoost(),cameraCycle[en],xe,$,bm,G$,_e,d$),Bi.clearRect(0,0,Ve,l$),(_l==="race"||_l==="count")&&(m2(),xe>0&&(Bi.fillStyle="rgba(255,52,94,"+xe*.35+")",Bi.fillRect(0,0,Ve,l$)),thrustBoost()>0&&El.driving&&!lookingBack())){Bi.strokeStyle="#"+exhaustColour(le).toString(16).padStart(6,"0")+"88",Bi.lineWidth=1.6,Bi.beginPath();for(let l=0;l<44;l++){let i=.58+(Vm*1.5+l*.618)%1*.52,e=(l%2?1:-1)*Ve*.62,t=l$*(Xm(l*235)*.58+.08);Bi.moveTo(Ve*.5+e*i,l$*.43+t*i),Bi.lineTo(Ve*.5+e*(i+.14),l$*.43+t*(i+.14))}Bi.stroke()}
   raceRibbon(Bi,Ve,l$);
   if(visorMix)visorDisplay(Bi,Ve,l$,El,Vm,qi[Pe(ie(El.s))],visorMix);
@@ -12415,11 +12394,6 @@ function podiumPlaces(winners){
 function liveFinish(){pl("watchReplay").hidden=true;
   if(_l==="race"){
     _l="finishing";Ba();
-    if(cinematics&&!calmFX&&highlights.length>=2){
-      const cut=El.winnerCut??{id:0,end:El.done,frames:highlights};
-      El.finishShot=1.85;
-      reel={automatic:true,focus:cut.id,end:cut.end,start:cut.frames[0].t,frames:cut.frames};
-    }
     El.newBest=logTime("race",El.done);
     if(El.newBest)storeRaceGhost();
     podiumRecord();
@@ -12485,7 +12459,7 @@ function I2(){
   function showPodium(){
     timingTower();
     pl("watchReplay").hidden=highlights.length<2;
-    pl("watchReplay").onclick=()=>{El.finishShot=0;openReplay(showPodium)};
+    pl("watchReplay").onclick=()=>{openReplay(showPodium)};
     panel.hidden=true;pl("shade").hidden=true;stage.hidden=false;
     pl("roundName").textContent=round+Je[Qi][0];
     pl("finishTitle").textContent=title;
@@ -12498,7 +12472,7 @@ function I2(){
     if(El.reward)pl("podiumDetail").textContent+=" · "+El.reward;
     pl("advance").textContent=next;pl("advance").onclick=advance;
     pl("viewBoard").textContent=Oe?"Standings":"Results";
-    pl("viewBoard").onclick=()=>{El.finishShot=0;board(Oe)};pl("returnMenu").onclick=home;
+    pl("viewBoard").onclick=()=>{board(Oe)};pl("returnMenu").onclick=home;
   }
   function constructors(){
     const html=teams.map(({a,b,name,total},k)=>

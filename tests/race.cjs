@@ -23,7 +23,8 @@ if(stage?.visible){
   assert(stage.children.length===6)
   assert(!sc.getObjectByName("Victory terrace"))
   assert(sc.getObjectByName("Podium lighting").visible)
-  sc.traverse(o=>{if(o.name==="Spectators")assert(!o.visible)})
+  const crowd=sc.getObjectsByProperty("name","Spectators")
+  if(crowd.length)assert(crowd.some(o=>o.visible),"All grandstands empty at the podium")
   for(const [i,color] of [0xffd257,0xb3dbff,0xff9066].entries()){
     const active=i===0||!!elements.winners?.innerHTML&&i<3-(elements.winners.innerHTML.match(/Awaiting finish/g)||[]).length
     assert.equal(stage.children[2*i+1].material.color.getHex(),active?color:0x253851)
@@ -1567,11 +1568,12 @@ function exerciseEvents(){
    if(k===20)re[1].done=Fe;
    recordFrame();
  }
- assert.equal(El.winnerCut.id,1);assert.equal(El.winnerCut.frames.length,17);
- El.done=Fe=3;El.laps=[1,1,1];recordFrame();liveFinish();assert.equal(reel.focus,1);
+ assert.equal(El.winnerCut,undefined);
+ El.done=Fe=3;El.laps=[1,1,1];recordFrame();liveFinish();assert(!reel);
+ f2(.016);assert(window.lastScene.getObjectByName("Finish podium").visible);
  for(let k=0;k<20;k++)f2(.1);
- assert.equal(El.finishShot,0);assert.equal(El.done,3);It();
- console.log("Winner camera, charge motes, projected lights, adaptive quality and close passes passed");
+ assert(!El.finishShot);assert.equal(El.done,3);It();
+ console.log("Direct podium, charge motes, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }
 
