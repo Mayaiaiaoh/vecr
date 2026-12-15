@@ -86,8 +86,9 @@ function exercise(){
  const storage=localStorage;
  const prefs=new Map();
  localStorage={getItem:key=>prefs.get(key)??null,setItem:(key,value)=>prefs.set(key,value)};
- for(let n=0;n<Oc.length;n++){
+ for(const [label,id] of [["High Nose",5],["Nose",4],["Close",1],["Chase",0],["Wide",2],["Far",3]]){
    wr();assert.equal(preferredView(),en);
+   assert.equal(Oc[en],label);assert.equal(cameraCycle[en],id);
    assert.equal(prefs.get("vecr.camera"),Oc[en]);
  }
  prefs.set("vecr.camera","unknown");assert.equal(Oc[preferredView()],"Far");
