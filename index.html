@@ -7979,7 +7979,7 @@ let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length)
     if(!wheel.rear)wheel.hub.rotation.y=-.19*(O.i?O.dx:L);
   }
 }
-if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:-O.dx*.088-O.slide*.19,-(O.i?O.dx*.16:L*.34),"YXZ");if(b.hoverFans.length){
+if(b.body.position.y=1.54/(y?1:.9)+(.095*B$(N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane,b.wash&&(b.wash.visible=G.seaLane&&O.v>1,b.wash.visible)){let Ql=b.wash.geometry.attributes.position;for(let Hi=0;Hi<144;Hi++){let fi=(N*2.05+Hi*.618)%1;Ql.setXYZ(Hi,(Hi%2?1:-1)*(1.48+fi*(3+B$(Hi*89))),.21+fi*(1-fi)*(3+2*B$(Hi*57)),1.6+fi*O.v*.68)}Ql.needsUpdate=!0}b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:O.i?-O.dx*.088-O.slide*.19:-O.noseYaw,O.i?-O.dx*.16:-O.lean,"YXZ");if(b.hoverFans.length){
   // Preserve tyre clearance on banked corners and at the bottom of the hover cycle.
   b.body.rotation.z=h$(b.body.rotation.z,-.16,.16);
 }
@@ -8370,7 +8370,7 @@ function timingTower(){
     hide.onclick=()=>panel.classList.remove("show");
   }
 }
-function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,bend:0,apex:0,cut:0,blockExit:0,contactUntil:0,wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
+function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,noseYaw:0,lean:0,leanRate:0,bend:0,apex:0,cut:0,blockExit:0,contactUntil:0,wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
   // In short landscape viewports the compact tower and map share a vertical band.
   const moveMap=l$<530&&Ve>l$&&_l==="race"&&!trial&&tower.line&&Fe<tower.until;
   tower.offset=(tower.offset||0)+((moveMap?148:0)-(tower.offset||0))*.24;
@@ -8820,6 +8820,21 @@ function energyBoost(car,dt,enabled,limit=Infinity){
   car.burst=active;
 }
 function thrustBoost(){return El.burst?Math.max(1,me):me}
+// Presentation only. The nose leads the bank, even when cornering forces
+// balance steering and the craft stays in the same lane.
+function turnPose(r,input,turn,dt){
+  const speed=h$(r.v/22,0,1),motion=h$(r.v/5,0,1);
+  const steer=r.wallSide&&input*r.wallSide>0?0:input;
+  const load=h$(turn,-1,1)*speed*speed;
+  const yaw=motion*h$(steer*.125+r.dx*.061+r.slide*.14+load*.044,-.39,.39);
+  r.noseYaw+=(yaw-r.noseYaw)*(1-Math.exp(-22*dt));
+  const bank=motion*h$(steer*(.17+.15*speed)+load*.085+r.slide*.06,-.44,.44);
+  // Critically damped roll returns to level without oscillating on release.
+  const rate=19,decay=Math.exp(-rate*dt),offset=r.lean-bank;
+  const slope=r.leanRate+rate*offset;
+  r.lean=bank+(offset+slope*dt)*decay;
+  r.leanRate=(r.leanRate-rate*slope*dt)*decay;
+}
 function ym($,l=!1){
   if(_l==="finishing"&&!l){
     for(let step=0;step<finishSpeed&&_l==="finishing";step++){
@@ -8841,7 +8856,7 @@ let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPas
 const boostLimit=roadLimit(qi,n,true);
 energyBoost(c,$,boostHeld&&H&&xe<=0,boostLimit);
 let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
-wallRecovery(c,t,$);}if(c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),f.chargedPad&&(c.energy=Re(100,c.energy+12)),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200))),s&&!El.done&&!El.phase&&!c.phase&&S$(El.s-c.s)<.55*Bt&&S$(El.x-c.x)*(f.width||1)<n2)sideContact(El,c,f.width||1);dB(c,n,Fe)&&!s&&(!trial&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),c.done?gi(1175,.55,.12):c.crossings>1&&(gi(880,.3,.1),K$(c.crossings===3?"FINAL LAP":"LAP 2",1.1)))}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
+wallRecovery(c,t,$);turnPose(c,t,B,$);}if(c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),f.chargedPad&&(c.energy=Re(100,c.energy+12)),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200))),s&&!El.done&&!El.phase&&!c.phase&&S$(El.s-c.s)<.55*Bt&&S$(El.x-c.x)*(f.width||1)<n2)sideContact(El,c,f.width||1);dB(c,n,Fe)&&!s&&(!trial&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),c.done?gi(1175,.55,.12):c.crossings>1&&(gi(880,.3,.1),K$(c.crossings===3?"FINAL LAP":"LAP 2",1.1)))}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
 function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){shieldReadout();if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?.qualifying?"Q":trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("countDigit").hidden=_l!=="count"||gridWaiting,
@@ -9180,7 +9195,7 @@ function recordFrame(){
   const t=El.done||Fe,last=highlights.at(-1);
   if(last&&(t<=last.t||(!El.done&&t-last.t<.039)))return;
   const cars=re.map(r=>({
-    i:r.i,model:r.model,s:r.s,x:r.x,v:r.v,dx:r.dx,slide:r.slide,takeoff:r.takeoff,
+    i:r.i,model:r.model,s:r.s,x:r.x,v:r.v,dx:r.dx,slide:r.slide,noseYaw:r.noseYaw,lean:r.lean,takeoff:r.takeoff,
     power:r.power,flare:r.flare,driving:r.driving,jet:r.jet,energy:r.energy,
     strike:r.strike,strikeSide:r.strikeSide,damage:r.damage,shield:r.shield,
     phase:r.phase,charging:r.charging,done:r.done
@@ -9215,7 +9230,7 @@ function drawReplay(dt){
   const left=highlights[j-1],right=highlights[j],f=(a.t-left.t)/(right.t-left.t);
   const actors=left.cars.map((r,i)=>{
     const next=right.cars[i],car={...(f>=1?next:r),raceTime:a.t};
-    for(const k of ["s","x","v","dx","slide","energy"])car[k]=r[k]+(next[k]-r[k])*f;
+    for(const k of ["s","x","v","dx","slide","energy","noseYaw","lean"])car[k]=r[k]+(next[k]-r[k])*f;
     // Rivals who have just crossed coast clear of the timing line.
     if(i&&next.done&&a.t>=next.done&&a.t-next.done<.45){
       car.s=11+3*Gc+next.v*(a.t-next.done);car.done=0;

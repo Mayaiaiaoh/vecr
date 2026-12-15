@@ -60,6 +60,26 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
 vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})();'),sandbox,{filename:'vecr.js'})
 
 function exercise(){
+ {
+   const sample=(sign,hz,speed=22)=>{
+     const car={noseYaw:0,lean:0,leanRate:0,v:speed,x:.2,dx:0,slide:0};
+     const tick=(input,n)=>{for(let i=0;i<n;i++)turnPose(car,input,input*.8,1/hz)};
+     tick(sign,hz/20);
+     assert(sign*car.noseYaw>sign*car.lean&&sign*car.lean>0);
+     tick(sign,hz/4);
+     const peak=sign*car.lean;
+     tick(-sign,hz/20);
+     assert(car.noseYaw*sign<0&&car.lean*sign>0);
+     tick(0,hz/2);
+     assert(Math.abs(car.lean)<.001&&Math.abs(car.noseYaw)<.001);
+     assert(car.x===.2&&car.dx===0&&car.v===speed&&car.slide===0);
+     return peak;
+   };
+   const peak=sample(1,100);
+   assert(peak>.34&&peak<.44&&sample(1,100,8)<peak);
+   assert(Math.abs(sample(-1,120)-peak)<1e-6);
+   console.log("Nose lead, progressive bank, countersteering and recovery passed");
+ }
 {
  assert.equal(Oc[en],"Far");assert.equal(cameraCycle[en],3);
  const storage=localStorage;
