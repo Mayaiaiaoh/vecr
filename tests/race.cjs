@@ -4,6 +4,10 @@ const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
+const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
+assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
+assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">V'));
+assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
@@ -72,10 +76,10 @@ function exercise(){
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
- const left=pl('testleft');left.dataset.k='ArrowLeft';br(left,false);
+ const left=pl('screen');
  const turbo=pl("turbo");turbo.dataset.k="ShiftLeft";br(turbo,false);
  _l="race";
- const ev={type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:3}]};
+ const ev={type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:3,clientX:15}]};
  left.touchstart(ev);assert(aa.has("ArrowLeft"));let start=turboAuto;
  turbo.touchstart({...ev,changedTouches:[{identifier:4}]});pl("camera").touchstart(ev);
  assert(aa.has("ArrowLeft"));assert.equal(turboAuto,!start);assert.equal(cameraCycle[en],5);
@@ -400,7 +404,50 @@ function exercise(){
      ym(.01);assert.equal(El.pulseKind,kind);assert(padIntensity(El)>.9);f2(.016);
      Fe+=1;assert.equal(padIntensity(El),kind==="charge"?.65:0);
    }
-   It();console.log("Pad animation, interaction, lane targeting and three-second cooldown passed");
+   const glow=pl("padGlow"),density=devicePixelRatio;
+   for(const [width,height,dpr] of [[390,844,3],[844,390,3],[667,375,2],[932,430,2.625]]){
+     innerWidth=width;innerHeight=height;devicePixelRatio=dpr;Cm();
+     for(const kind of ["boost","combo","charge","pickup"]){
+       padPulse(El,kind);f2(.016);
+       assert.equal(glow.dataset.kind,kind);
+       assert.equal(glow.style["--edge"],"#"+padColors[kind].toString(16).padStart(6,"0"));
+       assert(+glow.style.opacity>0);
+       Fe+=.7;El.charging=kind==="charge";f2(.016);
+       assert.equal(+glow.style.opacity>0,El.charging);
+     }
+   }
+   innerWidth=800;innerHeight=450;devicePixelRatio=density;Cm();
+   padPulse(El,"boost");f2(.016);tn();assert.equal(glow.style.opacity,"0");tn();
+   It();console.log("Pad glow, rotation, lane targeting and three-second cooldown passed");
+ }
+ {
+   const originalAuto=turboAuto,originalThrottle=Ym;
+   Qi=8;an(false);_l="race";gridWaiting=false;setThrottle(false);
+   const button=pl("boost"),left=pl("screen"),rear=pl("rearView");
+   button.dataset.k="KeyB";br(button,false);rear.dataset.k="KeyV";br(rear,false);
+   const fire=(el,type,id,clientX=10)=>el[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:id,clientX}]});
+   for(const auto of [false,true]){
+     turboAuto=auto;syncTurbo();
+     Object.assign(El,{s:11,x:0,v:0,energy:75});me=xe=0;
+     fire(left,"touchstart",2);fire(button,"touchstart",5);
+     ym(.01);assert(El.burst&&El.v>0&&El.energy<75&&aa.has("ArrowLeft"));
+     f2(.016);const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
+     fire(rear,"touchstart",6);f2(.016);
+     assert(lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
+     fire(left,"touchmove",2,innerWidth-10);
+     assert(aa.has("ArrowRight")&&aa.has("KeyB")&&lookingBack());
+     pl("camera").onclick();assert.equal(en,saved);
+     fire(rear,auto?"touchcancel":"touchend",6);f2(.016);
+     assert(!lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))>.9999);
+     fire(button,"touchend",5);ym(.01);assert(!El.burst&&aa.has("ArrowRight"));
+     fire(left,"touchend",2);fire(button,"touchstart",7);
+     me=.5;El.v=0;ym(.01);assert(!El.burst);
+     me=0;El.energy=20.05;ym(.01);assert.equal(El.energy,20);
+     fire(button,"touchcancel",7);assert(!aa.has("KeyB"));
+     fire(button,"touchstart",9);tn();assert(!aa.has("KeyB"));tn();
+   }
+   turboAuto=originalAuto;syncTurbo();setThrottle(originalThrottle);It();
+   console.log("Touch boost, screen steering, rear view, turbo priority, reserve and cancellation passed");
  }
 {
  const auto=turboAuto;turboAuto=true;

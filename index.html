@@ -8,10 +8,15 @@
 <style>
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#0a1024;color:white;font:700 16px Arial,sans-serif;overflow:hidden;--acid:#e1ff39}canvas,#shade{position:fixed;inset:0;width:100%;height:100%}#shade{background:linear-gradient(90deg,#060b22ef,transparent 63%),linear-gradient(transparent 60%,#030919be);pointer-events:none}
 button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a1129cf;padding:12px 18px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid #ffffff45}button:hover,select:hover,button:focus-visible{color:var(--acid);background:#283357}button:active{transform:scale(.96)}button,select,#menu,#panel,#hud,#tools,#touch,#readout{position:relative}#menu{position:absolute;left:6vw;top:50%;transform:translateY(-48%)}h1{font:1000 italic min(10.3vw,16vh)/.79 Arial;letter-spacing:-.082em;transform:skew(-6deg) scaleX(1.08);transform-origin:left;margin:3vh 0 5vh;-webkit-text-stroke:.028em;text-shadow:0 .05em #0a1024}em,b{color:var(--acid)}h1 em{display:block;margin-left:-.06em}small,.label{font:bold 14px monospace;letter-spacing:.13em;text-transform:uppercase}.label{display:flex;gap:12px;align-items:center}.mark{display:inline-block;background:repeating-linear-gradient(90deg,var(--acid) 0 8px,transparent 8px 12px);width:34px;height:16px;transform:skew(-25deg)}
-.main{display:block;background:var(--acid);color:#0a1120;padding:16px 36px;font:bold italic 22px Arial;letter-spacing:1px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);margin:3vh 0 12px;min-width:277px}.main:hover,.main:focus-visible{background:white;color:#101434}.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{font-size:14px}#tools{position:absolute;right:3%;top:4%;display:flex;gap:7px}#tools button{padding:10px;width:46px;height:44px}svg{fill:none;stroke:currentColor;stroke-width:2;width:22px;height:22px}#panel{margin:auto;position:fixed;inset:0;width:min(92vw,470px);height:fit-content;max-height:94vh;overflow:auto;padding:26px;background:#080e23f5;border-top:4px solid var(--acid);touch-action:pan-y}h2{font:bold italic 34px Arial;margin:0 0 16px}p{line-height:1.45;color:#c9d2ea}section{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff26;padding:7px 0}#hud{position:absolute;inset:4%;pointer-events:none;font:italic 900 28px Arial;text-shadow:0 2px 6px #04081e}#hud strong{font-size:55px}#readout{position:absolute;right:0;bottom:0;text-align:right}#meter{position:relative;height:9px;background:#273353;width:200px;margin:6px 0;transform:skew(-22deg)}#bar{height:100%;background:var(--acid)}#meter::after{content:"";position:absolute;left:20%;top:-2px;bottom:-2px;width:2px;background:white;box-shadow:0 0 2px #071223}#call{position:absolute;top:29%;width:100%;text-align:center;font-size:clamp(30px,6vw,92px);color:var(--acid)}#time{position:absolute;left:50%;top:0;transform:translateX(-50%)}#touch{position:fixed;bottom:3%;width:100%;padding:0 3%;display:flex;gap:6px}#touch button{height:64px;min-width:64px;padding:7px}#touch button:nth-child(3){margin-left:auto}[hidden]{display:none!important}
+.main{display:block;background:var(--acid);color:#0a1120;padding:16px 36px;font:bold italic 22px Arial;letter-spacing:1px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);margin:3vh 0 12px;min-width:277px}.main:hover,.main:focus-visible{background:white;color:#101434}.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{font-size:14px}#tools{position:absolute;right:3%;top:4%;display:flex;gap:7px}#tools button{padding:10px;width:46px;height:44px}svg{fill:none;stroke:currentColor;stroke-width:2;width:22px;height:22px}#panel{margin:auto;position:fixed;inset:0;width:min(92vw,470px);height:fit-content;max-height:94vh;overflow:auto;padding:26px;background:#080e23f5;border-top:4px solid var(--acid);touch-action:pan-y}h2{font:bold italic 34px Arial;margin:0 0 16px}p{line-height:1.45;color:#c9d2ea}section{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff26;padding:7px 0}#hud{position:absolute;inset:4%;pointer-events:none;font:italic 900 28px Arial;text-shadow:0 2px 6px #04081e}#hud strong{font-size:55px}#readout{position:absolute;right:0;bottom:0;text-align:right}#meter{position:relative;height:9px;background:#273353;width:200px;margin:6px 0;transform:skew(-22deg)}#bar{height:100%;background:var(--acid)}#meter::after{content:"";position:absolute;left:20%;top:-2px;bottom:-2px;width:2px;background:white;box-shadow:0 0 2px #071223}#call{position:absolute;top:29%;width:100%;text-align:center;font-size:clamp(30px,6vw,92px);color:var(--acid)}#time{position:absolute;left:50%;top:0;transform:translateX(-50%)}#touch{position:fixed;bottom:3%;width:100%;padding:0 3%;display:flex;gap:6px}#touch button{height:64px;min-width:64px;padding:7px}[hidden]{display:none!important}
 @media(pointer:fine){#touch{display:none}}@media(pointer:coarse){#readout{bottom:76px}}@media(max-width:650px){#menu{top:12%;transform:none}h1{font-size:16vw;margin:2vh 0 3vh}.label,small{font-size:12px}.main{margin:2vh 0 6px;min-width:230px;padding:12px}#time{top:95px;left:0;transform:none;font-size:18px}#hud strong{font-size:38px}#meter{width:135px}#shade{background:linear-gradient(#09102a99,transparent 84%)}}
 @media(max-height:500px){#menu{top:50%;transform:translateY(-50%)}h1{font-size:16vh}.main{padding:10px}#time{top:0;left:50%}}
 
+/* One continuous glow in viewport coordinates, independent of render resolution. */
+#padGlow{
+  position:fixed;inset:0;pointer-events:none;opacity:0;
+  background:radial-gradient(ellipse 52% 96% at center,transparent 0%,transparent 30%,var(--soft) 68%,var(--edge) 100%);
+}
 #overlay{pointer-events:none}.row{margin-top:6px}.row button{width:150px;padding:12px 3px}.main{min-width:306px;margin-bottom:8px}
 #garageBox{position:fixed;left:5%;top:50%;transform:translateY(-50%);width:min(355px,91vw);background:#0c1324d9;border-left:3px solid var(--acid);padding:20px;max-height:93vh;overflow:auto;touch-action:pan-y}
 #garageBox h2{margin:8px 0}#garageBox button{font-size:14px;padding:11px;margin:2px}#garageBox button.active{background:var(--acid);color:#0a1022}
@@ -43,7 +48,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #kit.danger{background:#460e29ed;border-color:#ff345f}
 #kit.danger small:first-of-type{color:#ffccb7}
 @media(max-aspect-ratio:1/1){#menu{top:8%;transform:none;left:4%}#menu h1{font-size:min(12vw,8vh);margin:1.6vh 0}#tracks svg{width:32px;height:27px}#tracks button{padding:6px;font-size:13px}#single{padding:9px}#menu .row button{padding:8px 2px}}
-@media(pointer:coarse){#kit{bottom:75px}#touch button{min-width:0;max-width:18%;font-size:13px;letter-spacing:0;flex:1}}
+@media(pointer:coarse){#kit{bottom:75px}}
 @media(max-width:760px){#kit{left:auto;right:0;top:62px;transform:none;bottom:auto;font-size:14px;padding:6px}#kit small{font-size:10px}#time small{font-size:10px}}
 @media(max-height:590px) and (orientation:landscape){#menu{width:330px;top:50%;transform:translateY(-50%)}#menu h1{font-size:11vh;margin:7px 0}#tracks{margin:5px 0}#tracks button{padding:4px;font-size:13px}#tracks svg{height:24px}#single,#menu .row button{padding:7px 3px;margin:0}#info,#menu .label{font-size:11px}#kit{font-size:14px;padding:4px}#kit small{font-size:11px}}
 @media(max-height:395px){#menu .label:first-child,#info{display:none}#menu h1 em{display:inline;margin-left:10px}}
@@ -64,15 +69,19 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #touch{pointer-events:none;gap:5px}
 #touch,#touch button,#screen{-webkit-touch-callout:none;-webkit-user-select:none}
 #touch button:active{transform:none}
-#touch button{pointer-events:auto;touch-action:none;min-width:0;flex:1;padding:4px 1px;font-size:clamp(10px,3vw,14px);letter-spacing:0}
-#touch #camera:not([hidden]){display:flex;flex:1.45;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--acid);color:#061127;font-size:clamp(9px,2.4vw,12px);line-height:1.05}
+#touch button{pointer-events:auto;touch-action:none;min-width:0;width:100%;padding:4px 1px;font-size:clamp(10px,3vw,14px);letter-spacing:0}
+#touch #camera:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--acid);color:#061127;font-size:clamp(9px,2.4vw,12px);line-height:1.05}
 #touch #camera:active{background:white}
+#touch #rearView{font:bold italic 18px Arial;color:#93f5ff;border-bottom-color:#58e2ff}
+#touch #rearView.held{color:#071123;background:#93f5ff}
 #touch #camera svg{height:19px;width:19px}
-#touch #thrust{background:var(--acid);color:#061127;font-weight:900;flex:1.45}
+#touch #thrust{background:var(--acid);color:#061127;font-weight:900}
+#touch #boost{background:#082b43;color:#8afaff;border-bottom-color:#42eaff;font-weight:900}
+#touch #boost.held{background:#8afaff;color:#05243a;box-shadow:0 0 12px #42eaff77}
 #touch button.held,#touch #thrust.held{background:#fff;color:#071123;box-shadow:0 0 14px #acfbff}
 #overlay.left{box-shadow:inset 15px 0 24px -12px #3df6ff}
 #overlay.right{box-shadow:inset -15px 0 24px -12px #3df6ff}
-@media(any-pointer:coarse){#touch:not([hidden]){display:flex}#readout,#kit{bottom:80px}}
+@media(any-pointer:coarse){#touch:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#readout,#kit{bottom:80px}}
 @media(max-width:760px){#kit{bottom:auto}#menu h1 svg{max-height:12vh}#menu h1{margin:1vh 0}}
 @media(max-height:510px){#menu h1 svg{max-height:13vh}#touch button{height:46px}#readout{bottom:56px}#menu h1{margin:3px 0}}
 #cap{display:block;font-size:12px;color:#b7f6ff;margin-top:3px}#meter{position:relative}#meter:after{content:"";position:absolute;left:30%;top:0;height:100%;width:2px;background:#111827}
@@ -140,18 +149,19 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #records span+span b{color:#71efff}
 #touch #turbo[aria-pressed=true]{color:#92fbff;background:#153352;border:1px solid #52e8ff}
 @media(max-width:440px) and (any-pointer:coarse){
-  #touch{padding:0 1%;gap:2px}
-  #touch #thrust,#touch #camera{flex:1}
-  #touch #camera span{display:none}
   #touch #camera svg{width:22px;height:22px}
-  #touch #protect span{font-size:10px;letter-spacing:0}
-  #touch button{font-size:clamp(9px,2.65vw,11px)}
   #readout{bottom:calc(3vh + 70px)}
 }
 #shieldStatus{display:block;color:#74edff;margin-top:3px;font:700 11px monospace}
 #touch #protect{background:#143b56;color:#99f7ff;font-size:clamp(9px,2.6vw,13px)}
 #touch #protect[aria-pressed=true]{background:#7bf4ff;color:#071223}
 #protect span,#turbo span{display:block;font:900 11px Arial;letter-spacing:1px}
+@media(max-width:480px) and (any-pointer:coarse){
+  #touch{padding:0 1%;gap:2px}
+  #touch #camera span{display:none}
+  #touch button{font-size:clamp(9px,2.6vw,12px);padding-inline:0}
+  #touch #turbo span,#touch #protect span{font-size:clamp(8px,2.45vw,11px);letter-spacing:0}
+}
 @media(max-height:510px){#records b{display:inline;margin-left:3px;font-size:11px}#records{gap:6px;letter-spacing:0}}
 #garageBox .fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
 #garageBox .fleet button{min-width:0;width:100%;padding:9px 1px;font-size:12px}
@@ -272,7 +282,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <footer id="loadPhase">Loading circuit</footer>
 </section></div>
 
-<canvas id="screen" aria-label="3D race"></canvas><canvas id="overlay"></canvas><div id="shade"></div>
+<canvas id="screen" aria-label="3D race"></canvas><div id="padGlow" aria-hidden="true"></div><canvas id="overlay"></canvas><div id="shade"></div>
 <div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vector Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
 <defs><path id="letterR" fill-rule="evenodd" d="M0 0H46L56 10V31L45 41H41L58 60H35L20 42H18V60H0ZM18 15V28H37V15Z"/></defs>
 <g transform="translate(28 5) skewX(-10)" fill="white">
@@ -288,7 +298,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Time trial</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><button type="button" id="kit"></button><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><strong id="speed">0</strong> <small>km/h</small><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
-<div id="touch" hidden><button data-k="ArrowLeft">◀</button><button data-k="ArrowRight">▶</button><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="thrust" data-k="Space">Thrust</button></div>
+<div id="touch" hidden><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost</button><button id="thrust" data-k="Space">Thrust</button><button id="rearView" aria-label="Hold V to look behind" data-k="KeyV">V</button></div>
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
@@ -6465,18 +6475,18 @@ function padArcs(root){
   };
 }
 function padFeedback(r){
-  const intensity=padIntensity(r);
-  if(!intensity)return;
-  const color="#"+padColors[padKind(r)].toString(16).padStart(6,"0");
-  Bi.save();
-  Bi.globalAlpha=intensity*(calmFX?.17:.36);
-  for(const edge of [0,Ve]){
-    const end=edge?Ve*.82:Ve*.18;
-    const g=Bi.createLinearGradient(edge,0,end,0);
-    g.addColorStop(0,color);g.addColorStop(1,color+"00");
-    Bi.fillStyle=g;Bi.fillRect(Math.min(edge,end),0,Math.abs(edge-end),l$);
+  const layer=pl("padGlow"),strength=r?padIntensity(r):0;
+  const opacity=String(strength*(calmFX?.17:.36));
+  if(strength){
+    const kind=padKind(r);
+    if(layer.dataset.kind!==kind){
+      const color="#"+padColors[kind].toString(16).padStart(6,"0");
+      layer.style.setProperty("--soft",color+"24");
+      layer.style.setProperty("--edge",color);
+      layer.dataset.kind=kind;
+    }
   }
-  Bi.restore();
+  if(layer.style.opacity!==opacity)layer.style.opacity=opacity;
 }
 // A moving wave of light runs along both edges of every charging strip.
 function chargeRails(scene,track,point){
@@ -7991,7 +8001,7 @@ if(y){
   i.position.copy(q(x,height,z));i.up.set(0,1,0);i.lookAt(q(0,1.7,0));
   i.setViewOffset(s,d,C?0:-s*.196,C?-d*.2:-d*.066,s,d);
 }else{if(u==="count")j=0;else j+=((J>0?1:0)-j)*km(1,v*6);let O=h.body.position.y*P.scale.x+(h.wheels.length?.78:0),b=[16.8,11.2,24.6,34,0,0][R]+Tc(0,.83-i.aspect)*12;i.fov=[61,66,62,63,76,76][R]+M.v*.34+j*7+(C?10:0);let T=K>0?K*.28*B$(N*132):0,al=new bc(0,1,0).applyQuaternion(P.quaternion);if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T,O+(R===5?1.78:.48)+T,-4.3));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(L*.9+Hl*1.52,O-.48-5*h.body.rotation.x,-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/r.step)%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+L*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-L*.57+T,O+W+T,Hl)),i.lookAt(q(-M.x*1.2+L*.5,O+.35,-31))}}
-if(u==="race"&&N6.KeyV){
+if(u==="race"&&lookingBack()){
   // A temporary view in the vehicle frame. Steering and the saved camera stay unchanged.
   P.visible=false;
   i.position.copy(q(0,3.55,1.1));
@@ -8816,18 +8826,18 @@ function ym($,l=!1){
   if(!_e){_l="race";K$("GO!")}
   return;
 }if(_l!=="race"&&_l!=="finishing")return;Fe+=$,surfaceWet=circuitWeather(Qi,Fe).wet,xe=ue(0,xe-$),E6-=$,me-=$;let i=c=>N6[c]||aa.has(c),e=(c,n)=>!!(i(c)||i(n)),t=(+e("ArrowRight","KeyD")-e("ArrowLeft","KeyA"))||tiltSteer(),a=e("ArrowDown","KeyS");Wc+=(t-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
-const boostHeld=!l&&!!N6.KeyB&&!El.done;
+const boostHeld=!l&&!!i("KeyB")&&!El.done;
 let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H,t);!l&&H&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(!c.wallSide&&sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24)),c.charging&&!j&&padPulse(c,"charge"),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.driving=H;cornerControl(c,f,$,t,a,H);
 const boostLimit=roadLimit(qi,n,true);
 energyBoost(c,$,boostHeld&&H&&xe<=0,boostLimit);
 let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
 wallRecovery(c,t,$);}if(c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),f.chargedPad&&(c.energy=Re(100,c.energy+12)),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200))),s&&!El.done&&!El.phase&&!c.phase&&S$(El.s-c.s)<.55*Bt&&S$(El.x-c.x)*(f.width||1)<n2)sideContact(El,c,f.width||1);dB(c,n,Fe)&&!s&&(!trial&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),c.done?gi(1175,.55,.12):c.crossings>1&&(gi(880,.3,.1),K$(c.crossings===3?"FINAL LAP":"LAP 2",1.1)))}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
-function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){shieldReadout();if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?.qualifying?"Q":trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":N6.KeyB&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
+function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.4:0)+gradeSpeed(qi[Pe(ie(El.s))])}function d2(){shieldReadout();if(!trial&&_l!=="end"){timingTower();raceCalls()}let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),pl("speed").textContent=Math.round(El.v*qi.step*3.6),pl("rank").textContent=trial?.qualifying?"Q":trial?"TT":ca,pl("fieldSize").hidden=!!trial,pl("lap").textContent=trial?"1/1":h$(El.crossings,1,3)+"/3",pl("time").innerHTML=F6(Fe)+"<small>"+Je[Qi][0]+(Oe?" \xB7 "+(dt+1)+"/"+Je.length:"")+"</small>",pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,pl("charge").textContent=(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%",pl("cap").textContent=El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h";let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);pl("lane").textContent=i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":"",pl("launch").hidden=_l!=="count",
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 pl("countDigit").hidden=_l!=="count"||gridWaiting,
 pl("countDigit").textContent=String(Math.ceil(_e)),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid,
-pl("gridHint").textContent=trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){pl("menu").inert=false;pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+pl("gridHint").textContent=trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Hold thrust · Launch on green",_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",pl("call").textContent=_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":""}function Ba(){padFeedback(null);pl("menu").inert=false;pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   d$=!1;_m();Wm();
   if(trial){trial.frames=[];trial.full=false;sampleTrial()}
   if(Oe&&!trial)checkpoint(dt);
@@ -8974,8 +8984,8 @@ function controlsMenu() {
     <div id="steerOptions"><button id="useTouch">Touch</button><button id="enableTilt">Enable tilt</button></div>
     <div id="tiltTrack"><i id="tiltDot"></i></div>
     <small id="tiltStatus" role="status"></small>
-    <p>Hold B for a short boost or Shift for a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
-    <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Slide between ◀ and ▶ or touch either half of the track to override tilt.</p>
+    <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
+    <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold V to look behind and release to return.</p>
   `,{Done:back,"Pilot guide":()=>{if(tiltPending) stopTilt("");pilotGuide()}});
   pl("panel").scrollTop = 0;
   const mode = pl("pedalMode");
@@ -8996,7 +9006,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 pl("help").onclick = controlsMenu;
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or slide between ◀ and ▶ to steer. You can also steer on either half of the track. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold B for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[1,5,4,3,2,0];
 var Oc=["Close","High Nose","Nose","Far","Wide","Chase"];
@@ -9013,7 +9023,8 @@ function xm(index,save=true){
   pl("camera").title=Oc[index]+" · C to change view";
   if(save)try{localStorage.setItem("vecr.camera",Oc[index])}catch{}
 }
-function wr(){xm((en+1)%Oc.length)}pl("camera").onclick=()=>{wr();pl("camera").blur()};
+function lookingBack(){return !!N6.KeyV||aa.has("KeyV")}
+function wr(){if(!lookingBack())xm((en+1)%Oc.length)}pl("camera").onclick=()=>{wr();pl("camera").blur()};
 pl("camera").addEventListener("touchstart",event=>{
   if(!touchBar.matches||!event.cancelable)return;
   event.preventDefault();
@@ -9046,7 +9057,7 @@ xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"
     }
     beginCountdown();
   }
-  if($.code==="Escape"&&_l==="menu"&&!pl("panel").hidden){It();return}if($.code==="Escape"&&$.target.tagName==="SELECT"){$.target.blur(),It();return}$.target.tagName!=="SELECT"&&(["ArrowUp","ArrowDown","ArrowRight","ArrowLeft","Space"].includes($.code)&&$.preventDefault(),N6[$.code]=!0,!$.repeat&&(($.code==="Escape"||$.code==="KeyP")&&(_l==="menu"||_l==="garage"?It():tn()),$.code==="Enter"&&$.target.tagName!=="BUTTON"&&pl("panel").hidden&&_l==="menu"&&($.preventDefault(),an(!1)),$.code==="KeyF"&&usePickup(),$.code==="KeyG"&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&discardPickup(),$.code==="KeyC"&&!N6.KeyV&&wr()))};onkeyup=$=>N6[$.code]=!1;onblur=()=>{N6.KeyB=N6.KeyV=false;(_l==="race"||_l==="count")&&tn()};var rt=new Map,aa=new Set;function xc(){aa.clear();for(let $ of rt.values())aa.add($);for(let $ of document.querySelectorAll("[data-k]"))$.classList.toggle("held",aa.has($.dataset.k));pl("overlay").classList.toggle("left",aa.has("ArrowLeft")),pl("overlay").classList.toggle("right",aa.has("ArrowRight"))}function r2($){rt.delete($.pointerId)&&xc()}function s2(){rt.clear(),xc()}
+  if($.code==="Escape"&&_l==="menu"&&!pl("panel").hidden){It();return}if($.code==="Escape"&&$.target.tagName==="SELECT"){$.target.blur(),It();return}$.target.tagName!=="SELECT"&&(["ArrowUp","ArrowDown","ArrowRight","ArrowLeft","Space"].includes($.code)&&$.preventDefault(),N6[$.code]=!0,!$.repeat&&(($.code==="Escape"||$.code==="KeyP")&&(_l==="menu"||_l==="garage"?It():tn()),$.code==="Enter"&&$.target.tagName!=="BUTTON"&&pl("panel").hidden&&_l==="menu"&&($.preventDefault(),an(!1)),$.code==="KeyF"&&usePickup(),$.code==="KeyG"&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&discardPickup(),$.code==="KeyC"&&wr()))};onkeyup=$=>N6[$.code]=!1;onblur=()=>{N6.KeyB=N6.KeyV=false;(_l==="race"||_l==="count")&&tn()};var rt=new Map,aa=new Set;function xc(){aa.clear();for(let $ of rt.values())aa.add($);for(let $ of document.querySelectorAll("[data-k]"))$.classList.toggle("held",aa.has($.dataset.k));pl("overlay").classList.toggle("left",aa.has("ArrowLeft")),pl("overlay").classList.toggle("right",aa.has("ArrowRight"))}function r2($){rt.delete($.pointerId)&&xc()}function s2(){rt.clear(),xc()}
 // Native touch IDs stay independent of pointer capture and mouse/pen IDs.
 function br(el, screen) {
   const racing = () => _l === "race" || _l === "count";
@@ -9063,13 +9074,7 @@ function br(el, screen) {
     if (action === "KeyF") usePickup();
   }
   function slide(id, point) {
-    const held = rt.get(id);
-    if (held !== "ArrowLeft" && held !== "ArrowRight") return;
-    if (screen) rt.set(id, key(point));
-    else {
-      const next = document.elementFromPoint(point.clientX, point.clientY)?.dataset?.k;
-      if (next === "ArrowLeft" || next === "ArrowRight") rt.set(id, next);
-    }
+    if(screen&&rt.has(id))rt.set(id,key(point));
   }
   const nativeTouch = "ontouchstart" in window || typeof TouchEvent !== "undefined";
   if (nativeTouch) {
@@ -9227,7 +9232,7 @@ function replayCamera(camera,track,ship,racer){
   }
   camera.lookAt(ship.position.clone().addScaledVector(tile.u,1.3));
 }
-function f2($){if(_l==="replay"){Bi.clearRect(0,0,Ve,l$);drawReplay($);return}if(ln.draw(re,_l==="finishing"?"end":_l,Vm,Wc,thrustBoost(),cameraCycle[en],xe,$,bm,G$,_e,d$),Bi.clearRect(0,0,Ve,l$),(_l==="race"||_l==="count")&&(padFeedback(El),m2(),xe>0&&(Bi.fillStyle="rgba(255,52,94,"+xe*.35+")",Bi.fillRect(0,0,Ve,l$)),thrustBoost()>0&&El.driving&&!N6.KeyV)){Bi.strokeStyle="#"+exhaustColour(le).toString(16).padStart(6,"0")+"88",Bi.lineWidth=1.6,Bi.beginPath();for(let l=0;l<44;l++){let i=.58+(Vm*1.5+l*.618)%1*.52,e=(l%2?1:-1)*Ve*.62,t=l$*(Xm(l*235)*.58+.08);Bi.moveTo(Ve*.5+e*i,l$*.43+t*i),Bi.lineTo(Ve*.5+e*(i+.14),l$*.43+t*(i+.14))}Bi.stroke()}}// The checkpoint is the next unscored grid, never a partially awarded result.
+function f2($){padFeedback(_l==="race"?El:null);if(_l==="replay"){Bi.clearRect(0,0,Ve,l$);drawReplay($);return}if(ln.draw(re,_l==="finishing"?"end":_l,Vm,Wc,thrustBoost(),cameraCycle[en],xe,$,bm,G$,_e,d$),Bi.clearRect(0,0,Ve,l$),(_l==="race"||_l==="count")&&(m2(),xe>0&&(Bi.fillStyle="rgba(255,52,94,"+xe*.35+")",Bi.fillRect(0,0,Ve,l$)),thrustBoost()>0&&El.driving&&!lookingBack())){Bi.strokeStyle="#"+exhaustColour(le).toString(16).padStart(6,"0")+"88",Bi.lineWidth=1.6,Bi.beginPath();for(let l=0;l<44;l++){let i=.58+(Vm*1.5+l*.618)%1*.52,e=(l%2?1:-1)*Ve*.62,t=l$*(Xm(l*235)*.58+.08);Bi.moveTo(Ve*.5+e*i,l$*.43+t*i),Bi.lineTo(Ve*.5+e*(i+.14),l$*.43+t*(i+.14))}Bi.stroke()}}// The checkpoint is the next unscored grid, never a partially awarded result.
 const seasonKey="vecr.world.1";
 let memorySeason,seasonStored=true;
 function readSeason(){
