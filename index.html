@@ -70,15 +70,21 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #touch,#touch button,#screen{-webkit-touch-callout:none;-webkit-user-select:none}
 #touch button:active{transform:none}
 #touch button{pointer-events:auto;touch-action:none;min-width:0;width:100%;padding:4px 1px;font-size:clamp(10px,3vw,14px);letter-spacing:0}
-#touch #camera:not([hidden]){display:flex;flex-direction:column;align-items:center;justify-content:center;gap:3px;background:var(--acid);color:#061127;font-size:clamp(9px,2.4vw,12px);line-height:1.05}
-#touch #camera:active{background:white}
-#touch #rearView{font-weight:900;font-style:italic;color:#93f5ff;border-bottom-color:#58e2ff}
-#touch #rearView.held{color:#071123;background:#93f5ff}
-#touch #camera svg{height:19px;width:19px}
-#touch #thrust{background:var(--acid);color:#061127;font-weight:900}
-#touch #boost{background:#082b43;color:#8afaff;border-bottom-color:#42eaff;font-weight:900}
-#touch #boost.held{background:#8afaff;color:#05243a;box-shadow:0 0 12px #42eaff77}
-#touch button.held,#touch #thrust.held{background:#fff;color:#071123;box-shadow:0 0 14px #acfbff}
+/* Recessed cockpit strip. Keep the gaps clear of the steering surface. */
+#touch{isolation:isolate;gap:4px;pointer-events:auto}
+#touch:before{content:"";position:absolute;z-index:-1;inset:-5px calc(3% - 6px);border:1px solid #69859b;border-radius:10px;background:linear-gradient(#30435a,#080f1d 13%,#040b16 87%,#23354a);box-shadow:0 3px 12px #0009,inset 0 1px #d7f5ff55}
+#touch button{--lamp:#bbd8ee;position:relative;border:1px solid #6f8ba16b;border-radius:5px;box-shadow:inset 0 1px #e3f8ff35,inset 0 -3px #0005,0 1px 2px #000;color:#f3faff;background:linear-gradient(170deg,#344861,#142337 67%,#0f1e30);font:900 clamp(9px,2.35vw,14px)/1 Arial;letter-spacing:.02em;padding:6px 0 2px;text-shadow:0 1px 2px #000}
+#touch button:before{content:"";position:absolute;top:4px;left:27%;right:27%;height:2px;border-radius:3px;background:var(--lamp);box-shadow:0 0 6px var(--lamp)}
+#touch #fire{--lamp:#ff75ce;background:linear-gradient(#642954,#30182f)}
+#touch #brake{--lamp:#ff9065}
+#touch #protect,#touch #turbo,#touch #rearView{--lamp:#62eaff}
+#touch #camera,#touch #thrust{--lamp:var(--acid)}
+#tools .cameraLabel,#touch #camera svg{display:none}
+#touch #boost{--lamp:#f9ffbb;color:#0a1923;background:linear-gradient(#f4ff86,#bfed29);text-shadow:none}
+#touch button span:not(.cameraLabel){display:block;font:700 clamp(8px,1.65vw,11px)/1 Arial;color:var(--lamp);margin-top:3px;letter-spacing:.03em}
+#touch button[aria-pressed=true]{background:linear-gradient(#21546b,#0c2e42);border-color:var(--lamp)}
+#touch button:is(.held,:active){color:#051827;background:var(--lamp);text-shadow:none;box-shadow:inset 0 2px 6px #08162066,0 0 8px #82efff55}
+#touch button:is(.held,:active) span{color:inherit}
 #overlay.left{box-shadow:inset 15px 0 24px -12px #3df6ff}
 #overlay.right{box-shadow:inset -15px 0 24px -12px #3df6ff}
 @media(any-pointer:coarse){#touch:not([hidden]){display:grid;grid-auto-flow:column;grid-auto-columns:minmax(0,1fr)}#kit{bottom:80px}}
@@ -147,10 +153,6 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #records{display:flex;gap:14px;flex-wrap:wrap;margin-top:6px;font:bold 10px Arial;letter-spacing:1px;text-transform:uppercase;color:#bdd2ed}
 #records b{display:block;margin-top:3px;font:700 14px monospace;color:var(--acid)}
 #records span+span b{color:#71efff}
-#touch #turbo[aria-pressed=true]{color:#92fbff;background:#153352;border:1px solid #52e8ff}
-@media(max-width:440px) and (any-pointer:coarse){
-  #touch #camera svg{width:22px;height:22px}
-}
 #shieldStatus{display:block;color:#74edff;margin-top:3px;font:700 11px monospace}
 #energyRow{display:contents}
 @media(any-pointer:coarse){
@@ -164,14 +166,11 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
   #readout #cap,#readout #shieldStatus{display:none}
 }
 @media(max-width:480px) and (any-pointer:coarse){#readout{right:1%}}
-#touch #protect{background:#143b56;color:#99f7ff;font-size:clamp(9px,2.6vw,13px)}
-#touch #protect[aria-pressed=true]{background:#7bf4ff;color:#071223}
-#protect span,#turbo span{display:block;font:900 11px Arial;letter-spacing:1px}
 @media(max-width:480px) and (any-pointer:coarse){
-  #touch{padding:0 1%;gap:2px}
-  #touch #camera span{display:none}
-  #touch button{font-size:clamp(9px,2.6vw,12px);padding-inline:0}
-  #touch #turbo span,#touch #protect span{font-size:clamp(8px,2.45vw,11px);letter-spacing:0}
+  #touch{padding:0 1.5%;gap:2px}
+  #touch:before{inset:-4px 0}
+  #touch button{letter-spacing:0;font-size:clamp(8px,2.35vw,11px)}
+  #touch #camName{display:none}
 }
 @media(max-height:510px){#records b{display:inline;margin-left:3px;font-size:11px}#records{gap:6px;letter-spacing:0}}
 #garageBox .fleet{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px}
@@ -309,8 +308,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Time trial</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <div id="hud" hidden><small>Position</small><br><strong id="rank">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"></div><button type="button" id="kit"></button><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Hold thrust · Launch on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
-<div id="touch" hidden><button data-k="ArrowDown">Brake</button><button data-k="KeyF" id="fire">Fire</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="Back — hold to look behind" data-k="KeyV">Back</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost</button></div>
-<div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
+<div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost</button></div>
+<div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="pause" hidden aria-label="Pause">Ⅱ</button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <nav><button id="advance"></button><button hidden id="watchReplay">Replay</button><button id="viewBoard"></button><button id="returnMenu">Main menu</button></nav></footer>
@@ -8504,6 +8503,8 @@ function makeDriveSound(ctx){
   const wind=voice("bandpass"),jet=voice("bandpass"),rub=voice("bandpass");
   const cheers=voice("bandpass"),voices=voice("bandpass");
   const pass=voice("triangle",pan||bus),rush=voice("bandpass",pan||bus);
+  const core=voice("sine"),harmonic=voice("triangle"),surge=voice("sine"),vent=voice("bandpass");
+  let previous=0,changed=0;
   air.start();
   let last=-1,live=false;
   const tune=(param,value,fade=.065)=>param.setTargetAtTime(value,ctx.currentTime,fade);
@@ -8513,7 +8514,7 @@ function makeDriveSound(ctx){
   }
   function quiet(){
     if(live)tune(master.gain,0,.012);
-    live=false;
+    live=false;previous=0;
   }
   function update(){
     if(ft||!engineLevel||(_l!=="race"&&_l!=="count"))return quiet();
@@ -8525,14 +8526,25 @@ function makeDriveSound(ctx){
     const family=El.model>=12?1.46:El.model>=8?1.21:1;
     const rpm=(39+speed*82+load*13+El.flare*10+boost*17)*(1+.022*(El.model%4))*family;
     tune(wet.gain,covered?.39:.018,.14);
-    mix(motor,rpm,.026+.033*load);
+    // Track power transitions in audio time, independently of render rate.
+    const mode=boost?(El.burst?1:2):0;
+    if(mode!==previous){changed=ctx.currentTime;previous=mode}
+    const age=ctx.currentTime-changed,attack=Math.exp(-age*9);
+    const electric=El.model===14||El.model<8,ratio=electric?2.51:1.51;
+    mix(core,rpm*.503,(electric?.016:.028)+load*.025);
+    mix(harmonic,rpm*ratio*(1+.006*Math.sin(ctx.currentTime*11)),load*(electric?.014:.024)+speed*.005);
+    mix(surge,mode===1?180+235*(1-attack):mode===2?66+64*attack:88,
+      mode===1?.019+.028*attack:mode===2?.041+.049*attack:0);
+    mix(vent,mode===1?1200+2500*attack:mode===2?550+1550*attack:410+1750*attack,
+      mode?(mode===1?.125:.22)*attack:changed>0?.11*attack:0);
+    mix(motor,rpm,.024+.031*load);
     mix(rotor,2.012*rpm,.011+.019*load);
     mix(turbine,rpm*(family===1?4.04:3.02),.003+.009*speed+.006*boost);
     mix(wind,340+speed*1450,(covered?.065:.128)*speed**2);
     const crowd=covered?0:(tile.grandstand||0)*(_l==="count"?.46:El.crossings===3?1:.75);
     mix(cheers,1360+110*Math.sin(Vm*3.1),crowd*(.035+.009*Math.sin(Vm*8)));
     mix(voices,510+45*Math.sin(Vm*2.7),crowd*(.061+.018*Math.sin(Vm*5)));
-    mix(jet,800+speed*1700,.018*load+.13*boost+.036*El.flare);
+    mix(jet,740+speed*1500+(mode===1?650:0),.018*load+.102*boost+.036*El.flare);
     mix(rub,xe>0?3200:1460,xe>0?.13:.08*Math.abs(El.slide));
     // Follow the closest pass across the stereo field, with pitch falling
     // as the vehicles separate. Use track distance to avoid distant bends.
@@ -8561,7 +8573,10 @@ const raceTracks=[
   ["Vampire Underground","music/underground.mp3"],
   ["You Still Can’t Dodge a Laser","music/laser.mp3"],
   ["Inside the Reaktor","music/reaktor.mp3"],
-  ["Drum and Bass Philosophies","music/philosophies.mp3"]
+  ["Drum and Bass Philosophies","music/philosophies.mp3"],
+  ["Redline","music/redline.mp3"],
+  ["Slipstream","music/slipstream.mp3"],
+  ["Nightfall","music/nightfall.mp3"]
 ];
 let musicLevel=2, musicChoice=0, nextSong=0, currentSong=0, racePlayer, musicGain;
 try{musicChoice=Number(localStorage.getItem("vecr.song"))||0}catch{}
@@ -8943,7 +8958,7 @@ updatePedal();
 const touchBar=matchMedia("(any-pointer:coarse)");
 function placeCamera(){
   const camera=pl("camera");
-  if(touchBar.matches)pl("touch").append(camera);
+  if(touchBar.matches)pl("touch").insertBefore(camera,pl("rearView"));
   else pl("tools").insertBefore(camera,pl("pause"));
 }
 placeCamera();
@@ -9031,7 +9046,7 @@ function controlsMenu() {
     <div id="tiltTrack"><i id="tiltDot"></i></div>
     <small id="tiltStatus" role="status"></small>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
-    <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold V to look behind and release to return.</p>
+    <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return. Double-tap the game view to toggle fullscreen where supported.</p>
   `,{Done:back,"Pilot guide":()=>{if(tiltPending) stopTilt("");pilotGuide()}});
   pl("panel").scrollTop = 0;
   const mode = pl("pedalMode");
@@ -9052,7 +9067,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 pl("help").onclick = controlsMenu;
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles six views. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Double-tap the game view to toggle fullscreen where supported. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Follow the green lightning lanes to recharge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. You can also tap the pickup panel to convert directly. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[1,5,4,3,2,0];
 var Oc=["Close","High Nose","Nose","Far","Wide","Chase"];
@@ -9078,7 +9093,38 @@ pl("camera").addEventListener("touchstart",event=>{
 },{passive:false});
 xm(preferredView(),false);pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",["Rookie","Pro","Elite"],ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Rotate all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Grid camera",["Driver","Overview"],+cinematics,l=>setPresentation("intro",!!l)],["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
-  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>CC BY 4.0 credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It}),document.querySelectorAll("select").forEach((l,i)=>l.onchange=()=>$[i][3](l.selectedIndex))};pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;pl("kit").onclick=()=>{exchangeItem(El);pl("kit").blur()};function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};pl("full").onclick=()=>document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen?.();document.fullscreenEnabled||(pl("full").hidden=!0);onkeydown=$=>{
+  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It}),document.querySelectorAll("select").forEach((l,i)=>l.onchange=()=>$[i][3](l.selectedIndex))};pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;pl("kit").onclick=()=>{exchangeItem(El);pl("kit").blur()};function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};
+function toggleFull(){
+  const root=document.documentElement;
+  const result=document.fullscreenElement||document.webkitFullscreenElement
+    ? (document.exitFullscreen||document.webkitExitFullscreen)?.call(document)
+    : (root.requestFullscreen||root.webkitRequestFullscreen)?.call(root);
+  result?.catch(()=>{});
+}
+pl("full").onclick=toggleFull;
+pl("full").hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
+let screenTap=null,lastTap=null;
+function screenGesture(ev){
+  const {pointerId:id,clientX:x,clientY:y,timeStamp:ms,pointerType:kind}=ev;
+  if(ev.type==="pointerdown"){
+    if(!ev.isPrimary||ev.button!==0||ev.target!==pl("screen")||screenTap){
+      screenTap=lastTap=null;return;
+    }
+    screenTap={id,x,y,ms,kind,state:_l};return;
+  }
+  const tap=screenTap;
+  if(!tap||tap.id!==id)return;
+  if(ev.type==="pointercancel"||Math.hypot(x-tap.x,y-tap.y)>10||ms-tap.ms>220||_l!==tap.state){
+    screenTap=lastTap=null;return;
+  }
+  if(ev.type!=="pointerup")return;
+  screenTap=null;
+  if(lastTap&&lastTap.kind===kind&&lastTap.state===_l&&ms-lastTap.ms<310&&Math.hypot(x-lastTap.x,y-lastTap.y)<28){
+    lastTap=null;toggleFull();
+  }else lastTap={x,y,ms,kind,state:_l};
+}
+for(const event of ["pointerdown","pointermove","pointerup","pointercancel"])window.addEventListener(event,screenGesture,true);
+onkeydown=$=>{
   if($.target?.tagName==="INPUT"&&$.code!=="Escape")return;
   if($.code==="KeyE"){
     if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey)energyShield();

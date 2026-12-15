@@ -6,12 +6,12 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
-assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">Back'));
-assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].slice(-3).map(m=>m[1]),["KeyV","Space","KeyB"]);
+assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
+assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","KeyE","ShiftLeft","KeyV","Space","KeyB"]);
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
-const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
+const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
@@ -95,13 +95,29 @@ function exercise(){
  xm(0);assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,5);
- for(let i=0;i<10;i++){syncRaceMusic(true);assert.equal(currentSong,i%5)}
- for(let i=1;i<=5;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
+ assert.equal(raceTracks.length,8);
+ for(let i=0;i<16;i++){syncRaceMusic(true);assert.equal(currentSong,i%8)}
+ for(let i=1;i<=8;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
  musicChoice=0;
- console.log("Five-track rotation and manual selection passed");
+ console.log("Eight-track rotation and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
+ assert.equal(pl("touch").before,pl("rearView"));
+ {
+   let enters=0,exits=0;
+   document.documentElement={requestFullscreen(){enters++;document.fullscreenElement=this}};
+   document.exitFullscreen=()=>{exits++;document.fullscreenElement=null};
+   const send=(type,timeStamp,clientX=140,target=pl("screen"),isPrimary=true)=>screenGesture({type,timeStamp,target,isPrimary,clientX,clientY:100,pointerId:1,pointerType:"touch",button:0});
+   const tap=(t,target)=>{send("pointerdown",t,140,target);send("pointerup",t+70,140,target)};
+   tap(0);tap(160);assert.equal(enters,1);
+   tap(600);tap(760);assert.equal(exits,1);
+   tap(1200);tap(1350,pl("boost"));tap(1450);
+   send("pointerdown",1550);send("pointermove",1570,180);send("pointerup",1580);
+   tap(1700);send("pointerdown",1800);send("pointerdown",1810,140,pl("screen"),false);send("pointerup",1850);
+   tap(1900);send("pointerdown",2000);send("pointercancel",2010);tap(2100);
+   assert.equal(enters,1);
+   console.log("Fullscreen entry, exit, control exclusions, drag, multitouch and cancellation passed");
+ }
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
  const left=pl('screen');
  const turbo=pl("turbo");turbo.dataset.k="ShiftLeft";br(turbo,false);
@@ -651,6 +667,12 @@ console.log("Contact and exit tests passed")
   const graph=makeDriveSound(ctx);
   ft=false;_l="race";El.v=28;El.power=1;El.driving=true;me=1;
   graph.update();assert(levels[1].value>0);
+  El.burst=true;ctx.currentTime=.05;graph.update();
+  const boostLevel=levels.at(-2).value;assert(boostLevel>0);
+  El.burst=false;me=1;ctx.currentTime=.10;graph.update();
+  assert(levels.at(-2).value>boostLevel);
+  me=0;ctx.currentTime=.15;graph.update();
+  assert.equal(levels.at(-2).value,0);assert(levels.at(-1).value>0);
   _l="pause";graph.update();assert.equal(levels[1].value,0);
   _l="race";graph.update();ft=true;graph.update();assert.equal(levels[1].value,0);
   It();console.log("Drive sound levels, pause and master mute passed");
