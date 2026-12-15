@@ -152,6 +152,16 @@ function exercise(){
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);assert.equal(El.slot,16);
+   if(id===0){
+     assert(qi.every(a=>!a.air&&!a.launch));
+     const deck=qi.filter(a=>a.bridge);
+     let clearance=Infinity;
+     for(let i=0;i<deck.length;i++)for(let j=i+14;j<deck.length;j++){
+       const a=deck[i].pos,b=deck[j].pos;
+       if(Math.hypot(a.x-b.x,a.z-b.z)<55)clearance=Math.min(clearance,a.y-b.y);
+     }
+     assert(Number.isFinite(clearance)&&clearance>42);
+   }
    assert(gridWaiting&&pl("veLoad").classList.contains("ready"));
    const button=pl("tracks").children.find(b=>+b.dataset.n===id);
    assert(/^#[a-f0-9]{6}$/i.test(button.style["--track"]));
@@ -511,7 +521,10 @@ function exercise(){
      }
      d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
    }
-   tn();assert.equal(_l,"pause");tn();assert.equal(_l,"count");assert(gridWaiting);
+   tn();assert.equal(_l,"pause");
+   for(const key of ["hud","touch","camera","pause"])assert(!pl(key).hidden&&pl(key).inert);
+   onkeydown({code:"Space",repeat:true,target:{tagName:"BODY"}});assert.equal(_l,"pause");
+   onkeydown({code:"Space",target:{tagName:"BODY"}});assert.equal(_l,"count");assert(gridWaiting&&!pl("touch").inert);
    It();
  }
  console.log("All maps, seven camera positions, four quality levels and pause passed")
@@ -941,6 +954,7 @@ console.log("Contact and exit tests passed")
  for(let id=0;id<de.length;id++){
    const ship=Qr(id,garagePaint[id%garagePaint.length],1);
    if(id===14){
+     assert(ship.jets.every(j=>Math.abs(j.plume.position.x)===1.16&&j.plume.position.y===1.06&&j.orb.position.y===1.06));
      assert.equal(ship.hoverFans.length,4);assert.equal(ship.wheels.length,0);
      const shell=ship.body.getObjectByName("CS-3 brushed steel");
      assert(shell.material.map&&ship.body.getObjectByName("CS-3 Team lacquer").material.map);
@@ -954,7 +968,7 @@ console.log("Contact and exit tests passed")
      for(const hub of hubs){
        const size=new t$().setFromObject(hub).getSize(new hi());
        assert(size.y<size.x*.4&&Math.abs(size.x-size.z)<.01);
-       assert(Math.abs(hub.position.x)+size.x/2<=1.75&&hub.position.y+size.y/2<-.45);
+       assert(Math.abs(hub.position.x)>=1.82&&Math.abs(hub.position.x)+size.x/2<=2.59&&hub.position.y+size.y/2<-.45);
        assert(hub.getObjectByName("Cirrus tread"));
        assert(hub.children.some(m=>m.material===ship.hoverFans[0].rotor&&m.position.y<-.2));
        for(const tilt of [-.16,.16]){
@@ -965,7 +979,7 @@ console.log("Contact and exit tests passed")
      }
      driveGlow(ship,1,20,0,true,1,false,true);
      assert(ship.hoverFans.every(h=>h.fan.rotation.y===5*h.side));
-   }else if(id===12||id===13)assert.equal(ship.wheels.length,4);
+   }else if([4,6,10,12,13].includes(id))assert.equal(ship.wheels.length,4);
    if(id===13){
      assert.equal(ship.wing.name,"C-16 active flap");
      assert.equal(ship.wheels.filter(w=>w.rear).length,2);
@@ -1417,7 +1431,9 @@ function exerciseMenu(){
   }
   pl("setupLogo").onclick();
   assert.match(pl("panel").innerHTML,/Race setup<\/h2><button[^>]*id="setupDone">Done<\/button>/);
-  pl("setupDone").onclick();
+  let closed=false;window.close=()=>{closed=true};
+  pl("setupQuit").onclick();assert(closed&&pl("panel").innerHTML.includes("Close this"));
+  pl("setupLogo").onclick();pl("setupDone").onclick();
   assert(pl("panel").hidden&&!pl("menu").inert);
   for(const key of ["trial","setup","help"]){
     pl(key).onclick();
@@ -1541,12 +1557,12 @@ function exerciseEvents(){
  projected([driver],true,false);
  assert(shader.vertexShader.includes("passPoint")&&shader.uniforms.passColour.value[0].g>0);
  projected([driver],true,true);assert.equal(shader.uniforms.passColour.value[0].g,0);
- const particles=chargeMotes(lampScene,[emitter]),field=lampScene.getObjectByName("Charge motes");
- particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,16);
+ const particles=chargeBolts(lampScene,[emitter]),field=lampScene.getObjectByName("Charge bolts");
+ particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
  assert(field.geometry.attributes.position.array.every(Number.isFinite));
- driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,32);
+ driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,4*12*12);
  effectsBudget=frameBudget(.68,0);particles(3,[driver],5,false);assert(!field.visible);
- effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,12);
+ effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
  effectsBudget=frameBudget(.98,1);assert.equal(effectsBudget,0);
  driver.x=-Cc+.01;assert(closeRush(driver,qi[12],null)<0);
  driver.wallSide=-1;assert.equal(closeRush(driver,qi[12],null),0);
@@ -1573,7 +1589,7 @@ function exerciseEvents(){
  f2(.016);assert(window.lastScene.getObjectByName("Finish podium").visible);
  for(let k=0;k<20;k++)f2(.1);
  assert(!El.finishShot);assert.equal(El.done,3);It();
- console.log("Direct podium, charge motes, projected lights, adaptive quality and close passes passed");
+ console.log("Direct podium, charge bolts, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }
 
