@@ -1029,6 +1029,12 @@ function exerciseMenu(){
   for(const key of ["trial","setup","help"]){
     pl(key).onclick();
     assert(pl("menu").inert&&!pl("panel").hidden);
+    if(key==="setup"){
+      const markup=pl("panel").innerHTML;
+      assert.equal(markup.split("<select ").length-1,10);
+      assert(markup.indexOf("</select>")<markup.indexOf("<details>"));
+      assert(markup.includes("OpenStreetMap contributors"));
+    }
     onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
     assert(!pl("menu").inert&&pl("panel").hidden&&_l==="menu");
   }
