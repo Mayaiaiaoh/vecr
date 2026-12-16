@@ -1861,6 +1861,27 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  for(const detail of [true,false]){
+    const screens=[];
+    brambleCabin((kind,...vertices)=>{
+      if(kind!=="glass")return;
+      const [a,b,c,d]=vertices;
+      if(a[2]!==b[2])return;
+      assert(a[1]<d[1]&&b[1]<c[1]);
+      assert(Math.abs(a[0])>Math.abs(d[0]));
+      assert(Math.abs(a[2])>Math.abs(d[2]),"BR-6 roof edge must sit inside the screen base");
+      screens.push(d[2]-a[2]);
+    },detail);
+    assert.equal(screens.length,2);
+    assert(screens[0]>0&&screens[1]<0&&screens[0]<-screens[1]);
+  }
+  const bramble=Qr(10,garagePaint[0],1);
+  const glass=bramble.body.children.find(m=>m.material?.color?.getHex()===0x15435c);
+  assert(glass&&glass.geometry.attributes.position.count===36);
+  const proxy=distantBody(bramble,10,garagePaint[0]);
+  assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
+  Mm(bramble.group);
+  console.log("BR-6 windscreen, hatch, quarter glass and distance model passed");
   for(const i of [18,19]){
     const colour=garagePaint[i];
     assert(polishedMetal(colour));
