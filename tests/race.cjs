@@ -575,7 +575,9 @@ function exercise(){
    El.x=qi[a].pickup.lane;H2(.01);assert.equal(El.item,rivalOffer(Qi,0,0));assert.equal(El.pulseKind,"pickup");
    xm(Oc.indexOf("Far"));f2(.016);
    const model=new oe,animate=padArcs(model),effect=model.getObjectByName("Pad arcs");
-   animate(El,padIntensity(El));assert(effect.visible);
+   animate(El,true);assert(!effect.visible);
+   const lane=qi.zones[0];
+   animate({...El,s:lane.start,x:lane.x,charging:true,coverage:1},true);assert(effect.visible);
    assert(effect.geometry.attributes.position.array.every(Number.isFinite));
    animate(El,0);assert(!effect.visible);
    const battery=El.energy;
@@ -594,6 +596,8 @@ function exercise(){
      const j=qi.findIndex(t=>kind==="charge"?t.lane:t.pad!==null&&t.chargedPad===(kind==="combo"));
      El.s=j;El.x=kind==="charge"?qi[j].lane.x:qi[j].pad;El.v=19;
      ym(.01);assert.equal(El.pulseKind,kind);assert(padIntensity(El)>.9);f2(.016);
+     animate(El,true);assert.equal(effect.visible,kind==="charge");
+     animate({...El,charging:false},true);assert(!effect.visible);
      Fe+=1;assert.equal(padIntensity(El),kind==="charge"?.65:0);
    }
    const glow=pl("padGlow"),density=devicePixelRatio;
@@ -1499,8 +1503,9 @@ function exerciseEvents(){
  wake(El,1,false);assert(!mesh.visible);
  const ship=Qr(le,"#fa7540",1),damage=damageFX(scene,[ship]);
  El.damage=.86;El.strikeSide=1;damage([El],.2,true);
- if(!calmFX)assert(scene.getObjectByName("Hull discharge").visible);
- El.damage=0;damage([El],.2,true);assert(!scene.getObjectByName("Hull discharge").visible);
+ assert(!scene.getObjectByName("Hull discharge"));
+ assert(scene.getObjectByName("Engine smoke").visible);
+ El.damage=0;damage([El],.2,true);
  const frame=(t,s)=>({t,cars:[{s,x:.2},{s:15}]});
  assert.equal(replayPass([frame(1,14),frame(2,16)],5).t,2);
  Oe=true;rivalId=4;duels[4]=12;
@@ -1567,14 +1572,25 @@ function exerciseEvents(){
  assert.equal(landscapeLift(844,390,false),0);
  hudText("call","BOOST");assert(pl("call").classList.contains("boostCall"));
  hudText("call","GO!");assert(!pl("call").classList.contains("boostCall"));
+ const lane=qi.zones[0];
+ driver.s=lane.start;driver.x=lane.x+nn;
  const particles=chargeBolts(lampScene,[emitter]),field=lampScene.getObjectByName("Charge bolts");
  const ink=field.geometry.attributes.color;
  assert(field.material.blending!==ge&&ink.getX(6)<.04&&ink.getY(6)>ink.getZ(6));
- particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
+ particles(1,[driver],5,false);assert.equal(field.geometry.drawRange.count,12*12);
  assert(field.geometry.attributes.position.array.every(Number.isFinite));
- driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,4*12*12);
+ const pos=field.geometry.attributes.position;
+ for(let j=0;j<field.geometry.drawRange.count;j++)assert(pos.getX(j)<=.0001&&pos.getZ(j)>-8);
+ driver.s=lane.end;particles(1,[driver],5,false);assert(!field.visible);
+ driver.s=lane.start;driver.x=lane.x;
+ driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
+ for(const kind of ["pickup","boost","combo","charge"]){
+   const off={...driver,charging:false,pulseKind:kind,pulseStart:Fe};
+   particles(2,[off],5,false);assert(!field.visible&&field.geometry.drawRange.count===0);
+   assert.equal(chargeStrength({...driver,pulseKind:kind,pulseStart:Fe}),kind==="charge"?1:.65);
+ }
  effectsBudget=frameBudget(.68,0);particles(3,[driver],5,false);assert(!field.visible);
- effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
+ effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,12*12);
  effectsBudget=frameBudget(.98,1);assert.equal(effectsBudget,0);
  driver.x=-Cc+.01;assert(closeRush(driver,qi[12],null)<0);
  driver.wallSide=-1;assert.equal(closeRush(driver,qi[12],null),0);

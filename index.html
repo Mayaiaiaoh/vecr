@@ -7722,36 +7722,53 @@ function padIntensity(r){
 function padKind(r){
   return r.pulseKind&&Fe-r.pulseStart<.55?r.pulseKind:"charge";
 }
-// Reuse the same ribbons with the craft's bank and heading. A separate
-// edge glow confirms contact in either nose view where the model is hidden.
+// Pickup and boost pulses colour the HUD and road, never the electrical arcs.
+function chargeStrength(r){
+  if(!r.charging||r.done||r.wallSide)return 0;
+  const pulse=r.pulseKind==="charge"?1-(Fe-r.pulseStart)/.55:0;
+  return Math.max(.65,pulse)*(r.coverage??1);
+}
+// Clip both effects to the intersection of the lane and a small rim around the chassis.
+function chargeContact(r,bounds){
+  const strength=chargeStrength(r);
+  if(!strength)return 0;
+  const road=qi[Pe(Math.floor(r.s))];
+  if(!road.lane)return 0;
+  const width=De*(road.width||1),offset=(road.lane.x-r.x)*width;
+  const span=chassisHulls[r.model].span,reach=span+.42;
+  if(Math.abs(offset)>=nn*width+span)return 0;
+  bounds.left=Math.max(-reach,offset-nn*width);
+  bounds.right=Math.min(reach,offset+nn*width);
+  bounds.side=offset<0?-1:1;
+  return strength;
+}
 function padArcs(root){
+  const bounds={};
   const geo=new $i,position=new Ei(new Float32Array(4*9*2*3),3),indices=[];
   for(let arc=0;arc<4;arc++)for(let j=0;j<8;j++){
     const k=(arc*9+j)*2;
     indices.push(k,k+1,k+2,k+2,k+1,k+3);
   }
   geo.setAttribute("position",position);geo.setIndex(indices);
-  const mat=new ji({side:pi,transparent:true,depthWrite:false,blending:ge,forceSinglePass:true});
+  const mat=new ji({color:0x19ffd2,side:pi,transparent:true,depthWrite:false,forceSinglePass:true});
   const sparks=new Si(geo,mat);sparks.name="Pad arcs";sparks.frustumCulled=false;
   root.add(sparks);sparks.visible=false;
-  return (r,strength)=>{
+  return (r,enabled)=>{
+    const strength=enabled?chargeContact(r,bounds):0;
     sparks.visible=strength>0&&!calmFX&&wm>1;
     if(!sparks.visible)return;
-    const charging=r.charging&&padKind(r)==="charge";
-    // Alpha blend the charge ribbons so overlapping arcs retain their colour.
-    mat.blending=charging?1:ge;
-    mat.color.setHex(charging?0x19ffd2:padColors[padKind(r)]);
-    mat.opacity=charging?.54+.46*strength:.48+.47*strength;
+    mat.opacity=.54+.46*strength;
+    const left=bounds.left/Bt,right=bounds.right/Bt;
     const phase=Math.floor(Fe*18)+r.i*17;
     for(let arc=0;arc<4;arc++){
-      const dir=arc%2?1:-1;
+      const dir=arc%2?1:-1,edge=dir<0?Math.min(left,0):Math.max(right,0);
       for(let j=0;j<=8;j++){
         const t=j/8,k=(arc*9+j)*2;
         const spread=Math.sin(t*Math.PI);
-        const x=dir*(4.6-3.35*t+spread*.62*Math.sin(phase*7+k*63));
-        const y=.21+1.45*t+spread*(.78+.57*Math.cos(phase*3+k*19));
-        const z=(arc<2?2.65:-2.65)*(1-.55*t)+spread*.66*Math.sin(k*23+phase);
-        const w=(.035+.075*strength)*(1-.45*t)*(charging?1.18:1);
+        const x=h$(edge*(1-.73*t)+spread*.4*Math.sin(phase*7+k*63),left,right);
+        const y=.21+1.32*t+spread*(.62+.47*Math.cos(phase*3+k*19));
+        const z=(arc<2?2.35:-2.35)*(1-.55*t)+spread*.48*Math.sin(k*23+phase);
+        const w=edge?(.035+.075*strength)*(1-.45*t)*1.18:0;
         position.setXYZ(k,x,y-w,z-w);position.setXYZ(k+1,x,y+w,z+w);
       }
     }
@@ -8833,7 +8850,7 @@ s.type===5&&(Z.scale.setScalar(1+(.38-s.life)*14),D.material.opacity=s.life*1.8,
 // One buffer for the whole field, including the pilot in a nose camera.
 function chargeBolts(scene,ships){
   // A turquoise core and translucent green halo stay saturated over bright pads.
-  const geo=new $i(),pos=new Ei(new Float32Array(ships.length*4*12*6*3*2),3);
+  const geo=new $i(),pos=new Ei(new Float32Array(ships.length*2*12*6*3*2),3);
   geo.setAttribute("position",pos);
   const colour=new Ei(new Float32Array(pos.count*4),4);
   for(let j=0;j<pos.count;j++){
@@ -8843,7 +8860,7 @@ function chargeBolts(scene,ships){
   geo.setAttribute("color",colour);
   const arcs=new Si(geo,new ji({vertexColors:true,side:pi,transparent:true,depthWrite:false,forceSinglePass:true}));
   arcs.name="Charge bolts";arcs.frustumCulled=false;scene.add(arcs);
-  const p=new hi(),a=new hi(),b=new hi(),fork=new hi();
+  const p=new hi(),a=new hi(),b=new hi(),fork=new hi(),bounds={};
   let count=0;
   function segment(ship,from,to){
     for(const w of [.135,.032])for(const index of [0,1,2,2,1,3]){
@@ -8857,23 +8874,24 @@ function chargeBolts(scene,ships){
     count=0;
     if(!calmFX&&!menu&&wm>=2&&effectsBudget<2)for(const r of racers){
       const ship=ships[r.i].group;
-      if(!r.charging||r.done||r.i&&(!ship.visible||ship.position.distanceToSquared(ships[0].group.position)>80**2))continue;
-      const total=Math.ceil((effectsBudget?2:4)*(r.coverage??1));
-      const road=qi[Pe(Math.floor(r.s))],offset=((road.lane?.x??r.x)-r.x)*De*road.width;
-      const nose=!r.i&&view>=4?-9:-5.7;
+      if(!chargeContact(r,bounds)||r.i&&(!ship.visible||ship.position.distanceToSquared(ships[0].group.position)>80**2))continue;
+      const {left,right}=bounds;
+      // One pair at the nose. A glancing contact only lights the covered side.
+      const total=effectsBudget||r.coverage<=.5?1:2;
+      const onboard=!r.i&&view>=4,nose=onboard?-7.25:-4.45;
       for(let k=0;k<total;k++){
-        const side=k%2?1:-1,seed=Math.floor(time*17)+k*32+r.i;
-        const x=h$(side*(4.4-k*.32),offset-nn*De*road.width,offset+nn*De*road.width);
-        a.set(x,.18,nose-k*.56);
+        const side=total===1?bounds.side:k?1:-1,seed=Math.floor(time*17)+k*32+r.i;
+        const x=side<0?left:right;
+        a.set(x,.18,nose);
         for(let j=1;j<=9;j++){
           const t=j/9,noise=Math.sin(t*Math.PI);
-          b.set(x*(1-t)+side*t+.55*noise*Math.sin(seed+12*j*j),
-            .19+t*1.43+noise*(.71+.62*Math.sin(seed*4+j*17)),
-            nose-k*.56+t*(nose< -6?4.4:2.3)+.52*noise*Math.cos(seed+j*29));
+          b.set(h$(x*(1-t)+side*t+.4*noise*Math.sin(seed+12*j*j),left,right),
+            .19+t*1.3+noise*(.56+.5*Math.sin(seed*4+j*17)),
+            nose+t*(onboard?2.6:1.9)+.37*noise*Math.cos(seed+j*29));
           segment(ship,a,b);a.copy(b);if(j===4)fork.copy(a);
         }
         for(let j=1;j<=3;j++){
-          b.copy(fork);b.x+=side*.49;b.y+=.48*Math.sin(seed+j*8)-.24;b.z-=.46;
+          b.copy(fork);b.x=h$(b.x+side*.29,left,right);b.y=Math.max(.19,b.y+.38*Math.sin(seed+j*8)-.19);b.z-=.24;
           segment(ship,fork,b);fork.copy(b);
         }
       }
@@ -9062,11 +9080,10 @@ function damageFX(scene,ships){
   const trails=new Si(trailGeometry,new ji({vertexColors:true,side:pi,transparent:true,depthWrite:false,blending:ge}));
   trails.name="Impact streaks";trails.frustumCulled=false;trails.visible=false;scene.add(trails);
   const hot=new hi(),tail=new hi(),wide=new hi();
-  const arcs=field("Hull discharge",.63,0x72edff,true);
   const sparks=field("Impact sparks",.51,0xffc367,true),smoke=field("Engine smoke",2.7,0x424652,false);
   const v=new hi();
   return (racers,time,show)=>{
-    arcs.n=sparks.n=smoke.n=0;let count=0;
+    sparks.n=smoke.n=0;let count=0;
     for(const r of racers){
       const ship=ships[r.i];
       scuff(copies[r.i],Math.min(5,Math.ceil((r.damage||0)*5)),r.strikeSide);
@@ -9093,11 +9110,6 @@ function damageFX(scene,ships){
           embers.setXYZ(count++,fade*(tip?1:.6),fade*(tip?.76:.08),tip?.33*fade:0);
         }
       }
-      if(!calmFX&&r.damage>.46&&Math.sin(time*8+r.i)>.67){
-        const side=r.strikeSide||1;
-        for(let n=0;n<19;n++)
-          emit(arcs,side*(1.17+.16*Math.sin(4*n+time*21)),.85+.19*Math.cos(n*7+time*17),1+n*.15);
-      }
       if(r.energy<18||r.damage>.76)for(let j=0;j<9;j++){
         const f=(time*1.9+j/9)%1;
         emit(smoke,.45*Math.sin(j*8+time)+f,1+f*3,3.1+f*(3+r.v*.55));
@@ -9105,7 +9117,7 @@ function damageFX(scene,ships){
     }
     trails.visible=count>0;trailGeometry.setDrawRange(0,count);
     if(count)streaks.needsUpdate=embers.needsUpdate=true;
-    for(const f of [smoke,sparks,arcs]){
+    for(const f of [smoke,sparks]){
       f.mesh.visible=f.n>0;f.mesh.geometry.setDrawRange(0,f.n);f.pos.needsUpdate=!!f.n;
     }
   };
@@ -9707,7 +9719,7 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
       if(!ship.group.visible||!ship.body.visible)continue;
       const tile=track[Math.floor(r.s)%track.length];
       const intensity=menu?0:padIntensity(r);
-      ship.padArcs(r,intensity);
+      ship.padArcs(r,!menu);
       if(intensity){
         ship.pool.visible=true;ship.pool.material.color.setHex(padColors[padKind(r)]);
         ship.pool.material.opacity=.43+.53*intensity;
@@ -10100,7 +10112,7 @@ if(b.far){
   b.far.visible=!!far;
   if(far){b.far.position.y=b.body.position.y;b.far.rotation.copy(b.body.rotation)}
 }
-if(far){b.pool.visible=false;b.shadow.visible=false;b.padArcs(O,0);if(b.wash)b.wash.visible=false}
+if(far){b.pool.visible=false;b.shadow.visible=false;b.padArcs(O,false);if(b.wash)b.wash.visible=false}
 else{
   const fault=!calmFX&&O.damage>.5?O.damage*.52*Math.max(0,Math.sin(N*14+O.i))**4:0;
   driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7);
