@@ -7442,7 +7442,17 @@ function draftPass(car,dt,thrust,steer){
   const clear=()=>{car.draftTime=0;car.draftTarget=null};
   if(!thrust||car.done||car.v<(qi.spa?11:15)||car.draftCooldown)return clear();
   let rival=car.draftTarget;
-  if(!rival&&L6)rival=re.find(r=>r.i&&!r.done&&r.s-car.s>1&&r.s-car.s<9&&Math.abs(r.x-car.x)<.22);
+  // A pack can contain several wakes. Take the nearest one, never grid order.
+  if(L6){
+    let gap=9;
+    for(const r of re){
+      const distance=r.s-car.s;
+      if(r!==car&&!r.done&&distance>1&&distance<gap&&Math.abs(r.x-car.x)<.22){
+        rival=r;gap=distance;
+      }
+    }
+    if(rival!==car.draftTarget)car.draftTime=0;
+  }
   if(!rival||rival.done||rival.s<=car.s||rival.s-car.s>10)return clear();
   car.draftTarget=rival;
   const dx=car.x-rival.x;
@@ -10062,6 +10072,34 @@ function distantBody(ship,model,colour){
   proxy.name="Distance chassis";proxy.visible=false;
   return proxy;
 }
+// One record per pair and race. Ignore grid sorting and brief nose overlaps.
+// The result informs tactics and speech only, never the pace calculation.
+function trackExchange(a,b){
+  if(Fe<2||a.phase>0||b.phase>0)return;
+  const book=a.battles??=[];
+  const gap=a.s-b.s,order=Math.sign(gap);
+  let pair=book[b.i];
+  if(!pair||Fe-pair.seen>.5){
+    pair=book[b.i]={order:0,changes:pair?.changes||0,seen:Fe};
+  }
+  pair.seen=Fe;
+  if(Math.abs(gap)<.9||pair.order===order){pair.since=null;return}
+  if(!pair.order){pair.order=order;return}
+  pair.since??=Fe;
+  if(Fe-pair.since<.18)return;
+  pair.order=order;pair.since=null;
+  const front=order>0?a:b,back=order>0?b:a;
+  if(Math.min(front.v,back.v)<6)return;
+  pair.changes++;
+  back.counterId=front.i;back.counterUntil=Fe+4.5;
+  if(a.i===0&&commentary&&!ft&&_l==="race"){
+    const count=pair.changes;
+    const line=count===5?"Five position changes with "+b.name+".":count>1?
+      (order>0?"Position reclaimed.":b.name+" takes it back."):
+      (order>0?"Clear of "+b.name+".":b.name+" goes through.");
+    queueBattle(a,line,count===5?4:count>1?2:1);
+  }
+}
 // A single sorted neighbourhood per step for drafting and side-by-side avoidance.
 function nearbyTraffic(){
   const sorted=re.filter(r=>!r.done).sort((a,b)=>a.s-b.s);
@@ -10071,6 +10109,7 @@ function nearbyTraffic(){
     for(let j=i+1;j<sorted.length;j++){
       const b=sorted[j];if(b.s-a.s>13)break;
       a.nearby.push(b);b.nearby.push(a);
+      if(a.i<b.i)trackExchange(a,b);else trackExchange(b,a);
     }
   }
 }
@@ -10746,10 +10785,29 @@ function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;
 let cinematics=!matchMedia("(prefers-reduced-motion: reduce)").matches,commentary=false;
 let podiumIds=[],seriesOrder=[],lastCall=-100,spoken=null;
 const canSpeak=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
-let assistant=false,assistantSpeaking=false,voiceChoice="";
+let assistant=false,assistantSpeaking=false,voiceChoice="",radioVoice="";
+try{radioVoice=localStorage.getItem("vecr.radioVoice")||""}catch{}
 try{voiceChoice=localStorage.getItem("vecr.voice")||""}catch{}
 function pilotVoices(){
   return canSpeak?window.speechSynthesis.getVoices().filter(v=>/^en[-_]/i.test(v.lang)):[];
+}
+// Lyra is a direction profile for the device synthesiser. Voice names are
+// hints only. The driver can audition and override the automatic selection.
+function lyraVoice(list){
+  const names=/\b(Serena|Samantha|Kate|Ava|Moira|Karen|Tessa|Fiona|Victoria|Zira|Hazel|Susan|Sonia|Jenny|Aria|Libby|Flo|Shelley|Tara|Veena|Aditi|Emma|Siri Female|Female)\b/i;
+  const rank=v=>(names.test(v.name)?32:0)+(/premium|enhanced|natural|neural/i.test(v.name)?8:0)+
+    (/^en[-_]GB/i.test(v.lang)?4:0)+(v.localService?2:0)+(/Serena|Sonia|Libby/i.test(v.name)?1:0);
+  const available=list.filter(v=>v.localService||globalThis.navigator?.onLine!==false);
+  return available.find(v=>v.name===radioVoice)||available.sort((a,b)=>rank(b)-rank(a))[0];
+}
+function radioOptions(){
+  const list=pilotVoices();
+  const selected=list.findIndex(v=>v.name===radioVoice);
+  return ["Announcer voice",["Lyra · Auto","Classic",...list.map(v=>v.name.replace(/[<>&"]/g,""))],
+    radioVoice==="classic"?1:selected<0?0:selected+2,k=>{
+      radioVoice=k===1?"classic":list[k-2]?.name||"";
+      try{localStorage.setItem("vecr.radioVoice",radioVoice)}catch{}
+    }];
 }
 function voiceOptions(){
   const list=pilotVoices();
@@ -10770,7 +10828,10 @@ function setPresentation(name,enabled){
   else if(name==="assistant"){
     assistant=canSpeak&&enabled;
     if(!assistant&&assistantSpeaking)stopCall();
-  }else commentary=canSpeak&&enabled;
+  }else{
+    commentary=canSpeak&&enabled;
+    if(!commentary&&!assistantSpeaking)stopCall();
+  }
   try{localStorage.setItem("vecr."+name,enabled?"1":"0")}catch{}
 }
 function balanceMusic(){
@@ -10861,8 +10922,8 @@ function stopCall(){
   spoken=null;balanceMusic();
   window.speechSynthesis.cancel();
 }
-function announce(line,priority=false,onboard=false){
-  if(ft||!canSpeak||!(onboard?assistant:commentary)||(!priority&&Vm-lastCall<6))return;
+function announce(line,priority=false,onboard=false,preview=false){
+  if(ft||!canSpeak||(!preview&&!(onboard?assistant:commentary))||(!priority&&Vm-lastCall<6))return;
   if(!onboard&&spoken&&assistantSpeaking&&_l==="race")return;
   try{
     stopCall();
@@ -10872,6 +10933,17 @@ function announce(line,priority=false,onboard=false){
     call.lang="en-GB";
     if(english.length)call.voice=english.find(v=>v.lang==="en-GB")||english[0];
     call.rate=1.08;call.volume=.8;
+    if(!onboard&&radioVoice!=="classic"){
+      const voice=lyraVoice(pilotVoices());
+      if(voice){call.voice=voice;call.lang=voice.lang}
+      call.rate=line.length>34?1.07:1.01;
+      call.pitch=.97;
+      // A restrained two-note radio ident. Leave urgent onboard warnings clear.
+      if(Li?.createOscillator){
+        gi(740,.083,.028,"sine",Li.currentTime,740);
+        gi(1109,.13,.021,"sine",Li.currentTime+.064,1109);
+      }
+    }
     if(onboard){
       // SpeechSynthesis has no gender field. Prefer known English voices.
       const preferred=/\b(Serena|Samantha|Kate|Ava|Moira|Karen|Tessa|Fiona|Victoria|Zira|Hazel|Susan|Sonia|Jenny|Aria|Libby|Flo|Shelley|Tara|Veena|Aditi)\b/i;
@@ -10923,6 +10995,43 @@ function onboardAlerts(){
     state.visibility=true;announce("Visibility reduced.",false,true);
   }else if(!locked)engineer(state);
 }
+function queueBattle(car,line,priority,live=null){
+  if(!commentary||ft||_l!=="race"||car.done)return;
+  if(car.radio?.expires>=Fe&&car.radio.priority>priority)return;
+  car.radio={line,priority,live,expires:Fe+(priority===4?4:1.8)};
+}
+function battleRadio(car){
+  if(!commentary||ft||trial||Fe<3){car.radio=null;return}
+  let left=false,right=false,inside=null;
+  const turn=qi[Pe(ie(car.s)+5)].turn;
+  for(const other of car.nearby){
+    if(other.done||other.phase>0||car.phase>0)continue;
+    const dx=other.x-car.x,gap=car.s-other.s;
+    if(Math.abs(gap)<.94&&Math.abs(dx)>.16){
+      if(dx<0)left=true;else right=true;
+    }
+    if(gap>1&&gap<4&&other.v>car.v+1&&Math.abs(turn)>.32&&
+       dx*Math.sign(turn)>.18&&gap/(other.v-car.v)<1.1)inside=other;
+  }
+  // Do not play a queued warning after a gap has closed or a rival has dropped back.
+  const live=car.radio?.live;
+  if(live&&(live==="wide"?!(left&&right):live!==inside))car.radio=null;
+  if(left&&right){
+    car.wideSince??=Fe;
+    if(Fe-car.wideSince>.16&&Fe>=(car.wideAgain||0)){
+      queueBattle(car,"Three wide. Hold your line.",3,"wide");car.wideAgain=Fe+14;
+    }
+  }else car.wideSince=null;
+  if(inside&&!(left&&right)&&Fe>=(car.insideAgain||0)){
+    queueBattle(car,inside.name+" on the inside.",2,inside);car.insideAgain=Fe+12;
+  }
+  const event=car.radio;
+  if(!event)return;
+  if(Fe>event.expires){car.radio=null;return}
+  if(spoken||Vm-lastCall<(event.priority>=3?3:6))return;
+  car.radio=null;
+  announce(event.line,true);
+}
 function raceCalls(){
   if(_l!=="race"||El.done)return;
   if(qi.polar){
@@ -10935,7 +11044,8 @@ function raceCalls(){
   }
   if(El.crossings>1&&El.calledLap!==El.crossings){
     El.calledLap=El.crossings;
-    announce(El.crossings===3?"Final lap.":"Lap two.",true);
+    const chasing=ca===2&&El.nearby?.some(r=>!r.done&&r.s>El.s&&r.s-El.s<El.v*.8);
+    announce(El.crossings===3?(chasing?"Final lap. The lead is within reach.":"Final lap."):"Lap two.",true);
   }
   if(ca!==El.lastPlace){
     El.lastPlace=ca;El.placeSince=Fe;
@@ -10948,9 +11058,10 @@ function raceCalls(){
   }
   if(!El.homeStraight&&El.crossings===3&&11+3*Gc-El.s<El.v*4){
     El.homeStraight=true;
-    if(ca===1)announce("Bring it home.");
+    if(ca===1)announce(El.nearby?.some(r=>!r.done&&r.s<El.s&&El.s-r.s<El.v*.35)?"Under pressure. Hold the lead.":"Bring it home.");
     else if(re.some(r=>r.i&&!r.done&&r.s>El.s&&r.s-El.s<El.v*.4))announce("Close finish.");
   }
+  battleRadio(El);
 }
 let engineLevel=2;
 try{
@@ -11203,7 +11314,7 @@ function trafficLine(r,road,target){
   }
   return left<=right?h$(target,left,right):h$((left+right)/2,-.74,.74);
 }
-function passingLine(r,leader,road,target,bend){
+function passingLine(r,leader,road,target,bend,counter=false){
   const clearance=(n2+.1)/road.width;
   const horizon=h$((leader.s-r.s)/Math.max(r.v-leader.v,4),.23,.65);
   const centre=h$(leader.x+leader.dx*.16,-.72,.72);
@@ -11211,11 +11322,16 @@ function passingLine(r,leader,road,target,bend){
   for(const sign of [-1,1]){
     const x=centre+sign*Math.max(.38,clearance+.08);
     if(Math.abs(x)>.74||Math.abs(x-leader.x)<clearance)continue;
-    let cost=Math.abs(target-x)+.45*Math.abs(x-r.x)-.32*sign*bend;
+    // When the apex is covered, stay wide for a cutback on corner exit.
+    const covered=counter&&Math.abs(bend)>.3&&leader.x*bend>.055;
+    let cost=Math.abs(target-x)+.45*Math.abs(x-r.x)+(covered?1.6:-.32)*sign*bend;
     for(const other of r.nearby){
       if(other===leader||other.done||other.phase>0)continue;
       const gap=other.s-r.s,projected=gap+(other.v-r.v)*horizon;
-      if(Math.min(gap,projected)>3||Math.max(gap,projected)<-2)continue;
+      // A quicker third car can arrive from behind before the lane change ends.
+      const closing=gap<0&&other.v>r.v;
+      const arrival=closing?gap+(other.v-r.v)*Math.max(.68,horizon):projected;
+      if(Math.min(gap,projected)>3||Math.max(gap,arrival)<-2)continue;
       const space=Math.abs(x-h$(other.x+other.dx*.18,-.8,.8));
       if(space<clearance){cost=Infinity;break}
       cost+=.09/(space+.05);
@@ -11284,14 +11400,25 @@ function raceRival(r,road,k,dt){
     else target=r.guardLine;
   }
   let boxed=false;
-  if(!(r.s<r.passUntil)&&leader&&gap<(mate?5.3:pilot===rivalId&&!leader.i?6.1+duel*1.3:style.pass??4.6)&&r.v>=leader.v-1.4){
-    const line=passingLine(r,leader,road,target,style.pass>6?bend*1.45:bend);
+  const counter=leader&&leader.i===r.counterId&&Fe<r.counterUntil&&racingRoom;
+  const reach=mate?5.3:pilot===rivalId&&leader?.i===0?6.1+duel*1.3:style.pass??4.6;
+  // Look further ahead at high closing speed, but only commit to usable space.
+  const closing=leader?Math.max(0,r.v-leader.v):0;
+  const range=Math.min(9,reach+Math.min(2,closing*.34)+(counter?1.25:0));
+  if(!(r.s<r.passUntil)&&leader&&gap<range&&r.v>=leader.v-1.4){
+    const line=passingLine(r,leader,road,target,style.pass>6?bend*1.45:bend,counter);
     if(line!==null){
       r.passLine=line;r.passUntil=r.s+(style.hold??6)+Math.min(6,gap)+(leader.i?0:duel*2);
+      r.passId=leader.i;
       r.guardUntil=0;
     }else boxed=true;
   }else if(draft&&racingRoom&&tight<.48)target=leader.x;
-  if(r.s<r.passUntil)target=r.passLine;
+  if(r.s<r.passUntil){
+    target=r.passLine;
+    // Stay on the chosen side until the rear of the car clears the other nose.
+    if(r.passUntil-r.s<2&&r.nearby.some(o=>o.i===r.passId&&Math.abs(o.s-r.s)<1.55))
+      r.passUntil=r.s+2.5;
+  }
   if(r.s<12)target=sa(r.slot).x;
   else target=trafficLine(r,road,target);
   const response=(road.seaLane?4:road.sand?5.5:7)*dynamics(r).response*traction(r)*(style.precision??1);
@@ -11301,7 +11428,9 @@ function raceRival(r,road,k,dt){
   if(draft&&!r.charging)r.energy=Math.min(100,r.energy+.203*r.v*dt);
   const runOut=11+(trial?.qualifying?1:3)*Gc-r.s;
   const straight=Math.abs(exit)<(style.guard?.39:.48)&&Math.abs(ahead(26).turn)<.62;
-  if(!r.jammed&&!boxed&&road.limit>r.v+1&&ahead(9).limit>r.v&&r.jet<=0&&r.v>(qi.spa?14:19)&&r.energy>=30&&(
+  // Save the existing 30-energy burst until there is room to use it.
+  const blockedRun=leader&&gap<3.8&&Math.abs(leader.x-r.x)<.26&&leader.v<=r.v+.5;
+  if(!r.jammed&&!boxed&&!blockedRun&&road.limit>r.v+1&&ahead(9).limit>r.v&&r.jet<=0&&r.v>(qi.spa?14:19)&&r.energy>=30&&(
      runOut<48 || (straight&&tight<.58&&(r.energy>(style.reserve??48)||draft||ahead(36).lane)))){
     r.energy-=30;r.jet=1.27;
   }
@@ -11941,15 +12070,19 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   apexRows({sky:"Time of day",weather:"Weather"})+
-  (canSpeak?'<button id="testVoice" type="button">Preview voice</button>':"")+
-  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer covers laps and race positions. Voices depend on your device.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
+  (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
+  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
   pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>$[i][3](l.selectedIndex)});
   bindApex();
+  if(canSpeak)pl("testRadio").onclick=()=>{
+    pl("testRadio").textContent=ft?"Sound muted":"Preview announcer";
+    if(!ft){_m();announce("Final lap. Nova on the inside.",true,false,true)}
+  };
   if(canSpeak)pl("testVoice").onclick=()=>{
-    pl("testVoice").textContent=ft?"Sound muted":!assistant?"Enable Onboard AI":"Preview voice";
+    pl("testVoice").textContent=ft?"Sound muted":!assistant?"Enable Onboard AI":"Preview onboard";
     if(!ft&&assistant){_m();announce("Boost.",true,true)}
   };
 };pl("start").onclick=championshipMenu;pl("trial").onclick=trialMenu;pl("single").onclick=()=>an(!1);pl("pause").onclick=tn;function yr(){pl("sound").innerHTML='<svg viewBox="0 0 24 24"><path d="M3 9H7L12 5V19L7 15H3Z '+(ft?"M16 9L22 15M22 9L16 15":"M16 8Q20 12 16 16M19 5Q26 12 19 19")+'"/></svg>'}yr();pl("sound").onclick=()=>{ft=!ft,ft&&stopCall(),ft&&driveSound?.quiet(),yr(),_m(),syncRaceMusic(),gi(560,.1,.05)};

@@ -54,7 +54,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state._l="race";state.drawCountdown();assert(digit.hidden);
  state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
-const tests='('+(process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1463,7 +1463,7 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,14);
+      assert.equal(markup.split("<select ").length-1,15);
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="AI voice"'));
       assert(markup.includes('aria-label="Onboard AI"><option selected>Off</option><option >On</option>'));
@@ -1953,4 +1953,78 @@ function exerciseVehicles(){
   car.s=11;wear([car],0,true);assert.equal(paint.version,initial+2);
   assert.equal(car.damage,0);Mm(scene);mat.dispose();
   console.log("Rail reflections, rain, dirt, platinum, gold, hub contact and visual load transfer passed");
+}
+
+function exerciseDuels(){
+  ft=false;commentary=true;assistant=false;
+  _l="race";Fe=Vm=10;lastCall=-100;
+  const player={i:0,v:20,s:31,x:0,nearby:[]},nova={i:2,name:"Nova",s:33,x:.33,v:20,dx:0};
+  const sample=(gap,dt)=>{nova.s=player.s+gap;Fe+=dt;Vm+=dt;trackExchange(player,nova)};
+  sample(2,0);sample(-.2,.1);sample(.4,.1);sample(-1,.07);sample(1,.07);
+  assert.equal(player.battles[2].changes,0);
+  for(let k=0;k<5;k++){
+    const gap=k%2?1.4:-1.4;
+    sample(gap,.1);sample(gap,.2);sample(gap,.1);
+    assert.equal(player.battles[2].changes,k+1);
+    assert.equal((k%2?player:nova).counterId,k%2?2:0);
+  }
+  assert.equal(player.radio.line,"Five position changes with Nova.");
+  const voices=[{name:"Daniel",localService:true,lang:"en-GB"},{name:"Serena Enhanced",localService:true,lang:"en-GB"}];
+  speechSynthesis.getVoices=()=>voices;
+  assert.equal(lyraVoice(voices),voices[1]);
+  battleRadio(player);assert.equal(spoken.text,"Five position changes with Nova.");
+  assert.equal(spoken.voice,voices[1]);stopCall();
+  const lines=speechSynthesis.lines.length;
+  player.nearby=[{v:20,x:-.4,s:31},{v:20,x:.4,s:31}];
+  Fe+=7;Vm+=7;battleRadio(player);assert(!spoken);Fe+=.2;battleRadio(player);
+  assert.equal(spoken.text,"Three wide. Hold your line.");stopCall();
+  battleRadio(player);assert.equal(speechSynthesis.lines.length,lines+1);
+  queueBattle(player,"Three wide. Hold your line.",3,"wide");
+  player.nearby=[];Fe+=.25;Vm+=.25;battleRadio(player);
+  assert.equal(player.radio,null);
+  {
+    const savedTurn=qi[Pe(ie(player.s)+5)].turn;
+    qi[Pe(ie(player.s)+5)].turn=.7;
+    player.nearby=[{name:"Nova",s:player.s-2,v:25,x:.34}];
+    Fe+=8;Vm+=8;battleRadio(player);
+    assert.equal(spoken.text,"Nova on the inside.");stopCall();
+    qi[Pe(ie(player.s)+5)].turn=savedTurn;
+  }
+  setPresentation("announcer",false);
+  radioOptions()[3](2);assert.equal(lyraVoice(voices),voices[0]);
+  assert.equal(voiceChoice,"");pl("setup").onclick();pl("testRadio").onclick();
+  assert.equal(spoken.voice,voices[0]);assert(!assistant&&!commentary);stopCall();
+  const follower={s:20,x:.07,v:23,nearby:[nova]};
+  Object.assign(nova,{s:23,x:.12,v:20});
+  assert(passingLine(follower,nova,{width:1},.5,.75,true)<0);
+  follower.nearby.push({s:15,x:-.26,dx:0,v:31});
+  assert(passingLine(follower,nova,{width:1},.5,.75,true)>0);
+  const road=qi[20],spec={i:4,model:4,jet:0,energy:50,slot:6,x:0,dx:0,s:38,v:19,nearby:[],item:1,crossings:1};
+  rivalId=spec.i;Oe=true;
+  const a={...spec},b={...spec};El.s=2;raceRival(a,road,20,.01);
+  El.s=420;raceRival(b,road,20,.01);
+  assert.equal(a.v,b.v);assert.equal(a.energy,b.energy);assert.equal(a.jet,b.jet);
+  const far={i:1,s:27,x:0},near={i:2,s:24,x:.05};
+  re=[player,far,near];player.s=20;L6=true;
+  draftPass(player,.1,true,0);assert.equal(player.draftTarget,near);
+  console.log("Five exchanges, nose jitter, radio priority, voice independence, cutbacks, closing traffic, pace independence and closest wake passed");
+}
+
+// Diagnostic only. Never require a particular race outcome or pass count.
+function sampleDuelRaces(){
+ ft=true;Ym=true;Ne=false;ma=1;le=10;
+ for(const id of [0,8,12]){
+  Qi=id;Ha=Um();an(false);beginCountdown();
+  for(let i=0;i<20000&&_l!=="end"&&!El.done;i++){
+   const road=qi[Pe(Math.floor(El.s))],desired=road.turn*.39;
+   const steer=road.turn*1.46*(El.v/24)**2+(desired-El.x)*5-El.dx*.35;
+   N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
+   ym(.016);
+  }
+  assert(El.done>0);
+  const pairs=re.flatMap(r=>(r.battles||[]).filter(p=>p?.changes>=2));
+  const passes=El.battles.map((p,j)=>p?.changes?Pr[j]+" "+p.changes:"").filter(Boolean);
+  console.log(Je[id][0],"player exchanges",passes.join(", "),"repeat pairs",pairs.length);
+  It();
+ }
 }
