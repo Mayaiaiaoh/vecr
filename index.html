@@ -11957,7 +11957,7 @@ function drawSong(){
   return songQueue.pop();
 }
 let songAnnounced=false;
-function menuMusicMode(){return _l==="menu"||_l==="demo"}
+function menuMusicMode(){return _l==="menu"||_l==="demo"||_l==="garage"}
 function musicAllowed(){
   return !ft&&musicLevel&&!gridWaiting&&!document.hidden&&(menuMusicMode()||_l==="race"||_l==="count");
 }

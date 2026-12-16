@@ -47,10 +47,18 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   ft=false;musicChoice=0;_l="menu";currentSong=-1;
   unlockMenuMusic();assert(!player.paused);player.onplaying();assert(!pl("nowPlaying").hidden);
   const menuSong=currentSong;player.currentTime=21;
+  for(const mode of ["garage","garage","menu"]){
+    _l=mode;syncRaceMusic();
+    assert(!player.paused);assert.equal(player.currentTime,21);assert.equal(currentSong,menuSong);
+  }
   _l="demo";syncRaceMusic();assert.equal(player.currentTime,21);assert.equal(currentSong,menuSong);
   player.ended=true;player.onended();assert.notEqual(currentSong,menuSong);assert(!player.paused);
   document.hidden=true;syncRaceMusic();assert(player.paused);
   document.hidden=false;_l="menu";syncRaceMusic();assert(!player.paused);
+  _l="garage";syncRaceMusic();
+  const garageSong=currentSong;
+  player.ended=true;player.onended();assert.notEqual(currentSong,garageSong);assert(!player.paused);
+  player.onplaying();assert.equal(pl("songTitle").textContent,raceTracks[currentSong][0]);
   musicLevel=0;syncRaceMusic();assert(player.paused);
 `,state);
-console.log("Streaming, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");
+console.log("Streaming, garage continuity, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");
