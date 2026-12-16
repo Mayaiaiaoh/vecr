@@ -57,7 +57,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
 const tests='('+(process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
-const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
+const game=src.replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
   '({setPixelRatio(){},domElement:$,setSize(w,h){$.width=w;$.height=h},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
 assert.notEqual(game.length,src.length,"Renderer entry changed")
 // Exercise the browser startup path with a streaming parser and a stub GPU.
@@ -1508,6 +1508,20 @@ console.log("Championship points, podium, team continuity, standings and restart
 function exerciseMenu(){
   assert.equal(Array.from(pl("tracks").children,b=>+b.dataset.n).join(),"7,3,0,5,4,1,8,6,10,11,12,13,14,15,2,9");
   const map=pl("mapPanel"),plot=pl("menuPlot");
+  finishLoad();pl("panel").hidden=true;
+  f2(.016);
+  const ship=window.testShip,jet=ship.jets[0],start=El.s,energy=El.energy;
+  const press=(x,y)=>pl("screen").onpointerdown({clientX:x,clientY:y,button:0,isPrimary:true});
+  press(2,2);f2(.016);assert(!jet.plume.visible);
+  const camera=window.lastCamera;
+  camera.updateMatrixWorld();
+  const point=ship.body.localToWorld(new bc(0,.4,0)).project(camera);
+  const tap=()=>press((1+point.x)*innerWidth/2,(1-point.y)*innerHeight/2);
+  tap();f2(.016);assert(ship.jets.every(j=>j.plume.visible&&j.orb.visible));
+  Vm+=.8;tap();Vm+=.6;f2(.016);assert(jet.plume.visible);
+  Vm+=.7;f2(.016);assert(!jet.plume.visible);
+  assert.equal(El.s,start);assert.equal(El.energy,energy);assert.equal(_l,"menu");
+  console.log("Menu vehicle hit, miss, repeat and exhaust decay passed");
   const oldRatio=devicePixelRatio;
   devicePixelRatio=3;
   assert.equal(mapResolution(315,100).join(","),"945,300");

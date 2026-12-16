@@ -10848,7 +10848,25 @@ function adapt(seconds,mode){
   effectsBudget=frameBudget(next,effectsBudget);
   if(next!==scale){scale=next;l.setPixelRatio(density*scale)}
 }
-function I(F,u,N,L,J,R,K){cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F,d=u,l.setPixelRatio(N),l.setSize(F,u,!1),i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+// Pick the rendered chassis using the current menu camera, including its view offset.
+let menuJetEnd=-1;
+function fireMenuJets(x,y){
+  const ship=c[0];
+  if(!ship||!s||!d)return false;
+  i.updateMatrixWorld();
+  ship.body.updateWorldMatrix(true,true);
+  const direction=new bc(2*x/s-1,1-2*y/d,.5).unproject(i).sub(i.position).normalize();
+  const pick={ray:new Tt(i.position.clone(),direction),near:i.near,far:i.far,camera:i};
+  const hits=[];
+  ship.body.traverseVisible(part=>{
+    if(!hits.length&&part.isMesh&&part.material.depthWrite!==false)part.raycast(pick,hits);
+  });
+  if(!hits.length)return false;
+  menuJetEnd=Vm+1.2;
+  return true;
+}
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F,d=u,l.setPixelRatio(N),l.setSize(F,u,!1),i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
 }
@@ -10927,7 +10945,10 @@ if(b.far){
 if(far){b.pool.visible=false;b.shadow.visible=false;b.padArcs(O,false);if(b.wash)b.wash.visible=false}
 else{
   const fault=!calmFX&&O.damage>.5?O.damage*.52*Math.max(0,Math.sin(N*14+O.i))**4:0;
-  driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7);
+  if(y&&N<menuJetEnd){
+    const power=Math.min(1,(menuJetEnd-N)/.38);
+    driveGlow(b,power,0,0,true,N,false,Dl<1.7);
+  }else driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7);
 }}let P=h.group,q=(O,b,T)=>new bc(O,b,T).applyQuaternion(P.quaternion).add(P.position),C=s/d<1.03;i.clearViewOffset();
 if(y){
   f=1.06+.21*B$(N*.32);
@@ -10998,7 +11019,7 @@ pl("readout").classList.toggle("visor",visorMix>.55);
 ghost(El.ghostRun&&ghostVisible()&&(u==="race"||u==="pause"));rostrum(u==="end",i,c,N);if(u==="replay"){
   replayCamera(i,r,c[0].group,F[0]);
 }
-if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),wake(M,N,u==="race"),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,
+if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),wake(M,N,u==="race"),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,fireMenuJets,
   plot(preview,canvas,seconds){
     const side=Math.min(canvas.clientWidth,canvas.clientHeight);
     if(side>0){
@@ -12851,6 +12872,14 @@ function touchPitch(){
 }
 function r2($){if($.type!=="pointerup"&&rt.has($.pointerId)&&pendingBoostTouch===$.pointerId)pendingBoostTouch=null;pitchGestures.delete($.pointerId);rt.delete($.pointerId)&&xc()}function s2(){pendingBoostTouch=null;pitchGestures.clear();rt.clear(),xc()}
 // Native touch IDs stay independent of pointer capture and mouse/pen IDs.
+function menuJetPress(event){
+  return _l==="menu"&&!loader&&!wipe&&pl("panel").hidden&&!pl("menu").inert&&
+    event.button===0&&event.isPrimary!==false&&ln.fireMenuJets(event.clientX,event.clientY);
+}
+// On narrow screens the transparent menu margins can overlap the car.
+pl("menu").addEventListener("pointerdown",event=>{
+  if(!event.target.closest("button,a,select,input"))menuJetPress(event);
+});
 function br(el, screen) {
   const racing = () => _l === "race" || _l === "count";
   const preview = () => screen && (_l === "garage" || (_l === "menu" && d$));
@@ -12906,6 +12935,7 @@ function br(el, screen) {
       el.addEventListener(type, update, { passive:false });
   }
   el.onpointerdown = event => {
+    if(screen&&menuJetPress(event))return;
     if (preview()) { el.setPointerCapture(event.pointerId); return; }
     if (!racing() || (nativeTouch && event.pointerType === "touch")) return;
     event.preventDefault();
