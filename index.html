@@ -8936,8 +8936,6 @@ for(const side of [-1,1]){
     // Skylance: autonomous sensor spine and split, swept aerofoils.
     s(l,[[-5.17,0,-.24,.27,.09],[-3.38,0,-.13,.69,.29],[.36,0,.16,1.22,.64],[3.55,0,.19,.71,.36]]);
     s(n,[[-3.77,0,.09,.16,.05],[-.2,0,.71,.66,.32],[1.4,0,.78,.38,.21],[3.33,0,.53,.13,.08]]);
-    zl(t,new oi(.37,.49,.29,24),r(a),0,1.09,.28);
-    zl(t,new oi(.38,.38,.07,24),f,0,1.19,.28);
     d(u,0,-.42,-4.11,4.36,.1,.53);
     d(N,0,.4,3.56,1.16,.073,.09);
   }
@@ -12413,22 +12411,30 @@ if(fin){
   if(aa.has("ArrowDown")&&!N6.KeyS&&!N6.ArrowDown)a=false;
 }
 const pitch=+!!i("KeyR")-+!!i("KeyT")||padState.y||touchPitch();
-Wc+=(t-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
+// Match steering authority to the low-speed yaw and roll response.
+const steeringMotion=h$(El.v/5,0,1);
+Wc+=(t*steeringMotion-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
 const boostHeld=!l&&(!!i("KeyB")||pendingBoostTouch!==null)&&!El.done;
 pendingBoostTouch=null;
 let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H&&!fin,t);!l&&H&&!fin&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;c.oldS=c.s;c.oldX=c.x;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24*c.coverage)),c.charging&&!j&&(c.chargeStart=Fe),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.braking=!!(a||fin);c.driving=H;cornerControl(c,f,$,t,a||!!fin,H);
 const boostLimit=roadLimit(qi,n,true);
 // The impact flash can outlast wall recovery. Only actual contact blocks boost.
 energyBoost(c,$,boostHeld&&H&&!fin,boostLimit);
-let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19))),r<1&&!t&&(c.dx=0);
+let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*steeringMotion*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19)));
 if(fin)c.v=Math.max(0,Math.min(r,c.v)-$*Math.abs(fin)*(3+.24*c.v));
 wallRecovery(c,t,$);
 if(c.shiftSide){
   const phase=(Fe-c.shiftStart)/.19;
-  if(phase>=1||c.wallSide||c.jammed||f.air)c.shiftSide=0;
-  else c.x+=c.shiftSide*1.95*Math.sin(phase*Math.PI)*$/(f.width||1);
+  if(phase>=1||c.v<=0||c.wallSide||c.jammed||f.air)c.shiftSide=0;
+  else c.x+=steeringMotion*c.shiftSide*1.95*Math.sin(phase*Math.PI)*$/(f.width||1);
 }
-turnPose(c,t,B,$);}rideControl(c,f,qi[Pe(d+1)],$,s?-.37:pitch);c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),comboCharge(c,f),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200)));
+turnPose(c,t,B,$);}rideControl(c,f,qi[Pe(d+1)],$,s?-.37:pitch);c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$));
+  // Shed residual lateral velocity as braking brings the player to rest.
+  if(!s&&c.v<5){
+    const limit=c.v*.9;
+    c.dx=c.v>0?h$(c.dx,-limit,limit):0;
+  }
+  c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),comboCharge(c,f),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200)));
 }
 resolveTraffic($);
 for(const c of re){

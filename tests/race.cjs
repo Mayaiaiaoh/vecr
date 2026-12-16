@@ -2181,6 +2181,30 @@ function exerciseVehicles(){
   car.s=11;wear([car],0,true);assert.equal(paint.version,initial+2);
   assert.equal(car.damage,0);Mm(scene);mat.dispose();
   console.log("Rail reflections, rain, dirt, platinum, gold, hub contact and visual load transfer passed");
+  const skylance=Qr(6,garagePaint[0],1);
+  skylance.body.traverse(part=>{
+    if(part.geometry?.type==="CylinderGeometry"&&part.position.x===0&&part.position.z===.28)
+      assert(part.position.y<1,"No raised centre cylinder on Skylance");
+  });
+  Mm(skylance.group);
+  Qi=0;le=6;an(false);beginCountdown();_l="race";Fe=2;Ym=false;re=[El];
+  const gridX=El.x,gridS=El.s;
+  for(const key of ["ArrowLeft","KeyD","KeyZ","KeyX"]){
+    N6[key]=true;
+    for(let frame=0;frame<60;frame++)ym(.012);
+    N6[key]=false;
+    assert.equal(El.v,0);assert.equal(El.s,gridS);assert.equal(El.x,gridX);assert.equal(El.dx,0);
+  }
+  N6.ArrowRight=true;N6.KeyW=true;
+  for(let frame=0;frame<30;frame++)ym(.012);
+  assert(El.v>0&&El.x>gridX,"Steering responds as soon as the vehicle rolls");
+  N6.KeyW=false;N6.KeyS=true;
+  for(let frame=0;frame<50;frame++)ym(.012);
+  assert.equal(El.v,0);assert.equal(El.dx,0);
+  const stopped=El.x;
+  for(let frame=0;frame<60;frame++)ym(.012);
+  assert.equal(El.x,stopped);
+  console.log("Skylance centreline and stationary steering, launch and braking passed");
 }
 
 function exerciseDuels(){
