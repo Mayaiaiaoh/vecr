@@ -343,6 +343,10 @@ function exercise(){
    }
    const lane=previewScene.getObjectByName("Charging strip");
    const rails=previewScene.getObjectByName("Charging pulses");
+   const reflection=previewScene.getObjectByName("Charging strip reflection");
+   assert(reflection.material.opacity<.2&&!reflection.material.depthWrite);
+   const rgb=reflection.geometry.attributes.color;
+   assert(rgb.getY(0)>rgb.getX(0)&&rgb.getY(0)>rgb.getZ(0)&&rgb.getY(1)===0);
    const field=previewScene.getObjectByName("Charge field");
    assert(field.material.transparent&&!field.material.depthWrite);
    assert(field.geometry.attributes.position.array.every(Number.isFinite));
@@ -572,7 +576,7 @@ function exercise(){
    Qi=8;an(false);_l="race";wm=3;
    const [a,b]=qi.pickupSites;
    El.s=a;El.x=.86;H2(.01);assert.equal(El.item,-1);
-   El.x=qi[a].pickup.lane;H2(.01);assert.equal(El.item,rivalOffer(Qi,0,0));assert.equal(El.pulseKind,"pickup");
+   El.x=qi[a].pickup.lane;H2(.01);assert.equal(El.item,rivalOffer(Qi,0,0));assert.equal(chargeStrength(El),0);
    xm(Oc.indexOf("Far"));f2(.016);
    const model=new oe,animate=padArcs(model),effect=model.getObjectByName("Pad arcs");
    animate(El,true);assert(!effect.visible);
@@ -595,26 +599,28 @@ function exercise(){
      Wm();_l="race";
      const j=qi.findIndex(t=>kind==="charge"?t.lane:t.pad!==null&&t.chargedPad===(kind==="combo"));
      El.s=j;El.x=kind==="charge"?qi[j].lane.x:qi[j].pad;El.v=19;
-     ym(.01);assert.equal(El.pulseKind,kind);assert(padIntensity(El)>.9);f2(.016);
+     ym(.01);f2(.016);
+     if(kind==="charge")assert(chargeStrength(El)>.9);
+     else{assert(El.jet>0);assert.equal(chargeStrength(El),0)}
      animate(El,true);assert.equal(effect.visible,kind==="charge");
      animate({...El,charging:false},true);assert(!effect.visible);
-     Fe+=1;assert.equal(padIntensity(El),kind==="charge"?.65:0);
+     Fe+=1;assert.equal(chargeStrength(El),kind==="charge"?.65:0);
    }
-   const glow=pl("padGlow"),density=devicePixelRatio;
+   const density=devicePixelRatio;
    for(const [width,height,dpr] of [[390,844,3],[844,390,3],[667,375,2],[932,430,2.625]]){
      innerWidth=width;innerHeight=height;devicePixelRatio=dpr;Cm();
-     for(const kind of ["boost","combo","charge","pickup"]){
-       padPulse(El,kind);f2(.016);
-       assert.equal(glow.dataset.kind,kind);
-       assert.equal(glow.style["--edge"],"#"+padColors[kind].toString(16).padStart(6,"0"));
-       assert(+glow.style.opacity>0);
-       Fe+=.7;El.charging=kind==="charge";f2(.016);
-       assert.equal(+glow.style.opacity>0,El.charging);
-     }
+     f2(.016);
+     const group=window.lastScene.getObjectByName("Pad arcs").parent;
+     let paints=0;
+     group.traverse(part=>{
+       if(part.material?.name!=="Team lacquer")return;
+       paints++;assert.equal(part.material.emissiveIntensity,.23);
+     });
+     assert(paints>0);
    }
    innerWidth=800;innerHeight=450;devicePixelRatio=density;Cm();
-   padPulse(El,"boost");f2(.016);tn();assert.equal(glow.style.opacity,"0");tn();
-   It();console.log("Pad glow, rotation, lane targeting and three-second cooldown passed");
+   f2(.016);tn();assert.equal(_l,"pause");tn();
+   It();console.log("Pad lighting, rotation, lane targeting and three-second cooldown passed");
  }
  {
    const originalAuto=turboAuto,originalThrottle=Ym;
@@ -1116,9 +1122,10 @@ console.log("Contact and exit tests passed")
    driveGlow(racer,0,0,0,false,0,false,true);
    assert(racer.jets.every(j=>!j.plume.visible&&!j.orb.visible));
    driveGlow(racer,1,20,0,false,1,false,true);
-   const normal=racer.jets[0].plume.scale.z;
+   const normal=racer.jets[0].plume.scale.z,footprint=racer.pool.scale.clone(),brightness=racer.pool.material.opacity;
    driveGlow(racer,1,20,0,true,1,false,true);
    assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal&&j.orb.material.color.equals(racer.exhaust)));
+   assert(racer.pool.scale.equals(footprint)&&racer.pool.material.opacity===brightness);
    assert(racer.pool.material.color.equals(racer.exhaust));Mm(racer.group);
  }
  assert.equal(colours.size,de.length);
@@ -1566,6 +1573,9 @@ function exerciseEvents(){
  const driver={i:0,power:1,x:0,v:23,s:12,model:0,coverage:.5,charging:true};
  projected([driver],true,false);
  assert(shader.vertexShader.includes("passPoint")&&shader.uniforms.passColour.value[0].g>0);
+ const roadLight=shader.uniforms.passColour.value[0].clone();
+ projected([{...driver,charging:false,jet:1,reactor:1}],true,false);
+ assert(shader.uniforms.passColour.value[0].equals(roadLight));
  projected([driver],true,true);assert.equal(shader.uniforms.passColour.value[0].g,0);
  assert.equal(landscapeLift(844,390,true),14);
  assert.equal(landscapeLift(390,844,true),0);
@@ -1584,10 +1594,9 @@ function exerciseEvents(){
  driver.s=lane.end;particles(1,[driver],5,false);assert(!field.visible);
  driver.s=lane.start;driver.x=lane.x;
  driver.coverage=1;particles(2,[driver],5,false);assert.equal(field.geometry.drawRange.count,2*12*12);
- for(const kind of ["pickup","boost","combo","charge"]){
-   const off={...driver,charging:false,pulseKind:kind,pulseStart:Fe};
-   particles(2,[off],5,false);assert(!field.visible&&field.geometry.drawRange.count===0);
-   assert.equal(chargeStrength({...driver,pulseKind:kind,pulseStart:Fe}),kind==="charge"?1:.65);
+ for(const extra of [{item:2},{jet:1},{reactor:1},{chargeStart:Fe}]){
+   particles(2,[{...driver,charging:false,...extra}],5,false);
+   assert(!field.visible&&field.geometry.drawRange.count===0);
  }
  effectsBudget=frameBudget(.68,0);particles(3,[driver],5,false);assert(!field.visible);
  effectsBudget=frameBudget(.8,2);particles(4,[driver],5,false);assert.equal(field.geometry.drawRange.count,12*12);
@@ -1719,10 +1728,10 @@ function exerciseOffline(){
 }
 
 function exerciseApex(){
- const chargingCar={i:0,charging:true,coverage:1,pulseKind:"charge",pulseStart:Fe-.53};
- assert.equal(padIntensity(chargingCar),.65);
+ const chargingCar={i:0,charging:true,coverage:1,chargeStart:Fe-.53};
+ assert.equal(chargeStrength(chargingCar),.65);
  chargingCar.coverage=.5;
- assert.equal(padIntensity(chargingCar),.325);
+ assert.equal(chargeStrength(chargingCar),.325);
  const prefs=new Map();
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
  Cr(0);It();xm(Oc.indexOf("High Nose"));const view=en,model=le;

@@ -27,11 +27,6 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 @media(pointer:fine){#touch{display:none}}@media(max-width:650px){#menu{top:12%;transform:none}h1{font-size:16vw;margin:2vh 0 3vh}.label,small{font-size:12px}.main{margin:2vh 0 6px;min-width:230px;padding:12px}#time{top:95px;left:0;transform:none;font-size:18px}#hud strong{font-size:38px}#meter{width:135px}#shade{background:linear-gradient(#09102a99,transparent 84%)}}
 @media(max-height:500px){#menu{top:50%;transform:translateY(-50%)}h1{font-size:16vh}.main{padding:10px}#time{top:0;left:50%}}
 
-/* One continuous glow in viewport coordinates, independent of render resolution. */
-#padGlow{
-  position:fixed;inset:0;pointer-events:none;opacity:0;
-  background:radial-gradient(ellipse 52% 96% at center,transparent 0%,transparent 30%,var(--soft) 68%,var(--edge) 100%);
-}
 #overlay{pointer-events:none}.row{margin-top:6px}.row button{width:150px;padding:12px 3px}.main{min-width:306px;margin-bottom:8px}
 #garageBox{position:fixed;left:5%;top:50%;transform:translateY(-50%);width:min(355px,91vw);background:#0c1324d9;border-left:3px solid var(--acid);padding:20px;max-height:93vh;overflow:auto;touch-action:pan-y}
 #garageBox h2{margin:8px 0}#garageBox button{font-size:14px;padding:11px;margin:2px}#garageBox button.active{background:var(--acid);color:#0a1022}
@@ -371,7 +366,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 
 <div id="circuitWipe" hidden aria-hidden="true"><img src="icons/favicon.svg" alt="" draggable="false"></div>
 <div id="demoNotice" hidden><div><small id="demoTrack"></small><strong>DEMO - PRESS ANY KEY</strong><i id="demoProgress"></i></div></div>
-<canvas id="screen" aria-label="3D race"></canvas><div id="padGlow" aria-hidden="true"></div><canvas id="overlay"></canvas><div id="shade"></div>
+<canvas id="screen" aria-label="3D race"></canvas><canvas id="overlay"></canvas><div id="shade"></div>
 <div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vector Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
 <defs><path id="letterR" fill-rule="evenodd" d="M0 0H46L56 10V31L45 41H41L58 60H35L20 42H18V60H0ZM18 15V28H37V15Z"/></defs>
 <g transform="translate(28 5) skewX(-10)" fill="white">
@@ -6497,7 +6492,7 @@ function demoStep(dt){
     car.x+=car.dx*dt/(a.width||1);
     if(Math.abs(car.x)>Cc)barrierContact(car,true);
     if(a.pad!==null&&Math.abs(a.pad-car.x)<.24&&car.cd<=0){
-      car.cd=.67;car.jet=Math.max(.88,car.jet);comboCharge(car,a);padPulse(car,a.chargedPad?"combo":"boost");
+      car.cd=.67;car.jet=Math.max(.88,car.jet);comboCharge(car,a);
     }
     rideControl(car,a,b,dt,-.37);
     car.takeoff=a.air?(car.takeoff||Math.max(17,car.v)):0;
@@ -7706,26 +7701,10 @@ function padRunways(scene,track,point){
   Object.assign(line.material,{transparent:true,depthWrite:false,blending:ge,forceSinglePass:true});
   return time=>{lights.offset.y=-(time*1.72%1)};
 }
-const padColors={boost:0x42eaff,combo:0xd0ff4b,charge:0x49ffa1,pickup:0xdb65ff};
 const calmFX=matchMedia("(prefers-reduced-motion: reduce)").matches;
-function padPulse(r,kind){
-  r.pulseKind=kind;r.pulseStart=Fe;
-}
-function padIntensity(r){
-  if(r.wallSide||r.done)return 0;
-  if(r.pulseKind&&Fe-r.pulseStart<.55){
-    const pulse=1-(Fe-r.pulseStart)/.55;
-    return r.pulseKind==="charge"&&r.charging?Math.max(.65,pulse)*(r.coverage??1):pulse;
-  }
-  return r.charging?.65*(r.coverage??1):0;
-}
-function padKind(r){
-  return r.pulseKind&&Fe-r.pulseStart<.55?r.pulseKind:"charge";
-}
-// Pickup and boost pulses colour the HUD and road, never the electrical arcs.
 function chargeStrength(r){
   if(!r.charging||r.done||r.wallSide)return 0;
-  const pulse=r.pulseKind==="charge"?1-(Fe-r.pulseStart)/.55:0;
+  const pulse=r.chargeStart==null?0:1-(Fe-r.chargeStart)/.55;
   return Math.max(.65,pulse)*(r.coverage??1);
 }
 // Clip both effects to the intersection of the lane and a small rim around the chassis.
@@ -7775,20 +7754,6 @@ function padArcs(root){
     position.needsUpdate=true;
   };
 }
-function padFeedback(r){
-  const layer=pl("padGlow"),strength=r?padIntensity(r):0;
-  const opacity=String(strength*(calmFX?.17:r?.charging&&padKind(r)==="charge"?.40:.36));
-  if(strength){
-    const kind=padKind(r);
-    if(layer.dataset.kind!==kind){
-      const color="#"+padColors[kind].toString(16).padStart(6,"0");
-      layer.style.setProperty("--soft",color+"24");
-      layer.style.setProperty("--edge",color);
-      layer.dataset.kind=kind;
-    }
-  }
-  if(layer.style.opacity!==opacity)layer.style.opacity=opacity;
-}
 // A moving wave of light runs along both edges of every charging strip.
 function chargeRails(scene,track,point){
   const curtains=ce(),veil=Xe(128,512,(ctx,w,h)=>{
@@ -7800,6 +7765,8 @@ function chargeRails(scene,track,point){
     }
     ctx.fillStyle="#abfff955";for(let x=8;x<100;x+=12)ctx.fillRect(x,0,1,h);
   });
+  // The soft green reflection belongs to the road, independent of vehicle activity.
+  const spill=ce(),green=new ol(0x31ff91),black=new ol(0);
   const rails=ce(),light=Xe(32,512,(ctx,w,h)=>{
     const wave=ctx.createLinearGradient(0,0,0,h);
     for(const [t,c] of [[0,"#08ff9730"],[.12,"#65ffb7"],[.15,"#ffffff"],[.24,"#36ffadbb"],[1,"#08ff9730"]])wave.addColorStop(t,c);
@@ -7812,9 +7779,13 @@ function chargeRails(scene,track,point){
     for(let j=zone.start;j<zone.end;j++){
       const u=(j-zone.start)/6;
       curtains.quad(point(j,x,.2),point(j,x,1.55),point(j+1,x,1.55),point(j+1,x,.2),0xffffff,u,u+1/6);
+      spill.quad(p(j,.42),p(j,1.65),p(j+1,1.65),p(j+1,.42),[green,black,black,green]);
       rails.quad(p(j,-.16),p(j,.56),p(j+1,.56),p(j+1,-.16),0xffffff,u,u+1/6);
     }
   }
+  const halo=spill.mesh(scene);
+  halo.name="Charging strip reflection";
+  Object.assign(halo.material,{transparent:true,opacity:.16,depthWrite:false,blending:ge,forceSinglePass:true});
   const mesh=rails.mesh(scene,light);
   mesh.name="Charging pulses";
   Object.assign(mesh.material,{transparent:true,depthWrite:false,blending:ge,forceSinglePass:true});
@@ -8100,8 +8071,8 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground){
     rotor.color.copy(tint).lerp(ship.white,boost?.68:.08+.1*flow).multiplyScalar(.78+energy*.44+.1*Math.sin(time*6));
   }
   ship.pool.visible=lit&&ground;
-  ship.pool.scale.set(boost?1.24:1,boost?1.62:1,1);
-  ship.pool.material.opacity=energy*(boost?.76:.42);
+  ship.pool.scale.setScalar(1);
+  ship.pool.material.opacity=energy*.42;
   ship.pool.material.color.copy(tint);
   for(const {plume,orb,rim,core} of ship.jets){
     const pulse=.06*Math.sin(time*53+plume.position.x*3)+.04*Math.sin(time*89);
@@ -9568,13 +9539,10 @@ function passingLights(scene,roads,ships){
     for(let k=0;k<4&&slots[k]>=0;k++){
       const ship=ships[slots[k]],r=racers[slots[k]];
       origins[k].copy(ship.group.position);
-      const tint=colours[k].copy(ship.exhaust);
-      if(r.charging)tint.lerp(mintLight,r.coverage??1);
-      tint.multiplyScalar((night?.48:.15)*(.24+.76*r.power)*(r.jet>0||r.charging?1.55:1)*(1-distances[k]/9025));
+      colours[k].copy(ship.exhaust).multiplyScalar((night?.48:.15)*(.24+.76*r.power)*(1-distances[k]/9025));
     }
   };
 }
-const mintLight=new ol(0x47ffbc);
 function radianceWorld(renderer,scene,dome,track,id,ships){
   const sun=scene.children.find(o=>o.isDirectionalLight);
   const direction=sun.position.clone().normalize();
@@ -9718,25 +9686,15 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
       const ship=ships[k],r=racers[k];
       if(!ship.group.visible||!ship.body.visible)continue;
       const tile=track[Math.floor(r.s)%track.length];
-      const intensity=menu?0:padIntensity(r);
       ship.padArcs(r,!menu);
-      if(intensity){
-        ship.pool.visible=true;ship.pool.material.color.setHex(padColors[padKind(r)]);
-        ship.pool.material.opacity=.43+.53*intensity;
-        ship.pool.scale.set(1.1+intensity*.86,1.25+intensity*.35,1);
-      }
-      const charging=chargeCoverage(r,tile)>0;
-      const pad=tile.pad!=null&&Math.abs(r.x-tile.pad)<.34;
-      shade.setHex(charging?0x32ff81:pad?tile.chargedPad?0xcafe14:0x27cfff:tile.dive?0x165274:0);
-      if(intensity)shade.setHex(padColors[padKind(r)]);
-      if(r.phase>0&&!r.done)shade.setHex(0x9343ff);
-      else if(r.reactor>0&&pad)shade.setHex(0xff9825);
+      // Bodywork reflects its surroundings. Crossing a pad never changes the paint.
+      shade.setHex(tile.dive?0x165274:0);
       const covered=tile.cave||tile.tunnel||tile.dive;
       const strip=covered?(.5+.5*Math.cos(r.s*Math.PI/5))**4:0;
-      if(covered&&!pad&&!charging)shade.lerp(stripLight,.07+.43*strip);
-      const bounce=wm>=2&&!menu&&!r.done&&!intensity&&!pad&&!charging&&!r.phase;
+      if(covered)shade.lerp(stripLight,.07+.43*strip);
+      const bounce=wm>=2&&!menu&&!r.done;
       if(bounce)polish.copy(shade).add(nearbyPaint(tint,ship,ships));
-      const mix=1-Math.exp(-dt*(pad||charging||covered?32:8));
+      const mix=1-Math.exp(-dt*(covered?32:8));
       const sheen=wm>=3&&!menu&&!calmFX?.5+.5*Math.sin(r.s*.76+tile.turn*2):0;
       const city=tile.street||id===12||id===10||id===8;
       const glint=city?Math.pow(sheen,6)*.35:0;
@@ -9746,7 +9704,7 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
           mat.roughness=mat.userData.cleanRoughness+.18*(r.damage||0)-.047*world.wet;
         }
         mat.envMapIntensity=covered?(tile.dive?.17:.30)+.58*strip:daylight*(mat.metalness>.4?1.32+glint:1.04);
-        mat.emissive.lerp(bounce&&mat.metalness>.4?polish:shade,mix);mat.emissiveIntensity=.23+.24*intensity;
+        mat.emissive.lerp(bounce&&mat.metalness>.4?polish:shade,mix);mat.emissiveIntensity=.23;
       }
       const braking=dt>0&&ship.previousSpeed>r.v+dt*3;
       ship.previousSpeed=r.v;
@@ -10431,7 +10389,7 @@ function H2(dt){
       const pad=Math.floor(r.s/qi.length)*qi.pickupSites.length+site.index;
       if(r.lastPad!==pad&&r.item<0&&Fe>=r.pickupReady){
         r.lastPad=pad;
-        r.pickupReady=Fe+3;padPulse(r,"pickup");
+        r.pickupReady=Fe+3;
         collectItem(r,site.index);
       }
     }
@@ -11368,7 +11326,7 @@ const pitch=+!!i("KeyR")-+!!i("KeyT")||padState.y||touchPitch();
 Wc+=(t-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
 const boostHeld=!l&&(!!i("KeyB")||pendingBoostTouch!==null)&&!El.done;
 pendingBoostTouch=null;
-let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H&&!fin,t);!l&&H&&!fin&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;c.oldS=c.s;c.oldX=c.x;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24*c.coverage)),c.charging&&!j&&padPulse(c,"charge"),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.braking=!!(a||fin);c.driving=H;cornerControl(c,f,$,t,a||!!fin,H);
+let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H&&!fin,t);!l&&H&&!fin&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;c.oldS=c.s;c.oldX=c.x;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24*c.coverage)),c.charging&&!j&&(c.chargeStart=Fe),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.braking=!!(a||fin);c.driving=H;cornerControl(c,f,$,t,a||!!fin,H);
 const boostLimit=roadLimit(qi,n,true);
 // The impact flash can outlast wall recovery. Only actual contact blocks boost.
 energyBoost(c,$,boostHeld&&H&&!fin,boostLimit);
@@ -11380,7 +11338,7 @@ if(c.shiftSide){
   if(phase>=1||c.wallSide||c.jammed||f.air)c.shiftSide=0;
   else c.x+=c.shiftSide*1.95*Math.sin(phase*Math.PI)*$/(f.width||1);
 }
-turnPose(c,t,B,$);}rideControl(c,f,qi[Pe(d+1)],$,s?-.37:pitch);c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),padPulse(c,f.chargedPad?"combo":"boost"),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),comboCharge(c,f),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200)));
+turnPose(c,t,B,$);}rideControl(c,f,qi[Pe(d+1)],$,s?-.37:pitch);c.driving&&!c.wasDriving&&(c.flare=1),c.wasDriving=c.driving,c.flare=c.driving?ue(0,c.flare-$*4):0,c.power=h$(c.power+$*(c.driving?13:-10),0,1),!s&&Qi===5&&f.seaLane!==qi[Pe(d+1)].seaLane&&ie(c.s+c.v*$)>d&&K$(f.seaLane?"RAMP":"OPEN WATER",.72),f.seaLane&&(c.v=ue(0,c.v-1.35*$)),c.x+=c.dx*$/(f.width||1),S$(c.x)>Cc&&barrierContact(c,s),f.air>0&&!c.wallSide&&c.v>0?(c.takeoff||(c.takeoff=ue(17,c.v)),c.v=ue(c.takeoff*.93,c.v)):c.takeoff&&(s||(gi(95,.17,.095,"triangle",Li?.currentTime,30),El.energy=Re(100,El.energy+6)),c.takeoff=0),c.drag>0&&!blocked(c)&&(c.v*=Math.exp(-.46*$)),qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,n,s?c.jet>0:thrustBoost()>0))),c.s+=c.v*$,qi.spa&&(c.v=Math.min(c.v,roadLimit(qi,c.s,s?c.jet>0:thrustBoost()>0))),!c.wallSide&&!c.jammed&&f.pad!==null&&S$(c.x-f.pad)<.24&&c.cd<=0&&c.v>0&&c.lastBoost!==ie(n/60)&&(c.lastBoost=ie(n/60),c.cd=.65,c.jet=ue(c.jet,c.reactor>0?1.65:.88),comboCharge(c,f),s||(me=ue(me,c.reactor>0?1.65:.88),K$(c.reactor>0?"REACTOR BOOST":f.chargedPad?"BOOST + CHARGE":"BOOST",.48),gi(220,.28,.07,"triangle",Li?.currentTime,1200)));
 }
 resolveTraffic($);
 for(const c of re){
@@ -11403,7 +11361,7 @@ sectorTiming(),
 knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone").textContent=(ca===knockout.left?"LAST · ":"OUT IN ")+Math.ceil(knockout.next-Fe)+"s",pl("zone").style.color=ca===knockout.left?"#ff8585":"#edff7b"),
 drawCountdown(),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
-hudText("gridHint",knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){bindingAction=null;padFeedback(null);pl("menu").inert=false;
+hudText("gridHint",knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){bindingAction=null;pl("menu").inert=false;
 for(const id of ["touch","hud","camera","pause"])pl(id).inert=_l==="pause";
 if(_l!=="pause")pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
@@ -12068,7 +12026,7 @@ function replayCamera(camera,track,ship,racer){
 function f2($){
   const mode=_l==="pause"?gr:_l;
   if(_l==="demo"){drawAttract($);return}
-  padFeedback(_l==="race"?El:null);if(_l==="replay"){Bi.clearRect(0,0,Ve,l$);drawReplay($);return}if(ln.draw(re,mode==="finishing"?"end":mode,Vm,Wc,thrustBoost(),cameraCycle[en],xe,$,bm,G$,_e,d$),Bi.clearRect(0,0,Ve,l$),(mode==="race"||mode==="count")&&(m2(),xe>0&&(Bi.fillStyle="rgba(255,52,94,"+xe*.35+")",Bi.fillRect(0,0,Ve,l$)),thrustBoost()>0&&El.driving&&!lookingBack())){Bi.strokeStyle="#"+exhaustColour(le).toString(16).padStart(6,"0")+"88",Bi.lineWidth=1.6,Bi.beginPath();for(let l=0;l<44;l++){let i=.58+(Vm*1.5+l*.618)%1*.52,e=(l%2?1:-1)*Ve*.62,t=l$*(Xm(l*235)*.58+.08);Bi.moveTo(Ve*.5+e*i,l$*.43+t*i),Bi.lineTo(Ve*.5+e*(i+.14),l$*.43+t*(i+.14))}Bi.stroke()}
+  if(_l==="replay"){Bi.clearRect(0,0,Ve,l$);drawReplay($);return}if(ln.draw(re,mode==="finishing"?"end":mode,Vm,Wc,thrustBoost(),cameraCycle[en],xe,$,bm,G$,_e,d$),Bi.clearRect(0,0,Ve,l$),(mode==="race"||mode==="count")&&(m2(),xe>0&&(Bi.fillStyle="rgba(255,52,94,"+xe*.35+")",Bi.fillRect(0,0,Ve,l$)),thrustBoost()>0&&El.driving&&!lookingBack())){Bi.strokeStyle="#"+exhaustColour(le).toString(16).padStart(6,"0")+"88",Bi.lineWidth=1.6,Bi.beginPath();for(let l=0;l<44;l++){let i=.58+(Vm*1.5+l*.618)%1*.52,e=(l%2?1:-1)*Ve*.62,t=l$*(Xm(l*235)*.58+.08);Bi.moveTo(Ve*.5+e*i,l$*.43+t*i),Bi.lineTo(Ve*.5+e*(i+.14),l$*.43+t*(i+.14))}Bi.stroke()}
   raceRibbon(Bi,Ve,l$);
   if(visorMix)visorDisplay(Bi,Ve,l$,El,Vm,qi[Pe(ie(El.s))],visorMix);
 }// The checkpoint is the next unscored grid, never a partially awarded result.
