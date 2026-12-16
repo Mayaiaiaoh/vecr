@@ -12108,6 +12108,31 @@ function passingLine(r,leader,road,target,bend,counter=false){
 function duelStrength(id){
   return Oe&&!trial&&id===rivalId?Math.min(1,(duels[id]||0)/12):0;
 }
+// Only reduce deceleration above cruise. Never restore lost speed or extend
+// boost thrust, energy use, effects or the higher corner speed limit.
+const momentumSeconds=3.2;
+function momentumLoss(car,dt,boosted,cruise,limit,loss,interrupted){
+  if(interrupted||car.wallSide||car.jammed||(car.drag>0&&!blocked(car))){
+    car.momentum=0;
+    return loss;
+  }
+  if(boosted){
+    car.momentum=momentumSeconds;
+    return loss;
+  }
+  const left=car.momentum;
+  if(!left)return loss;
+  const excess=car.v-cruise;
+  if(excess<=0||car.v>limit+.001){
+    car.momentum=0;
+    return loss;
+  }
+  // Smoothstep the remaining excess, sampled as a ratio for variable frame rates.
+  const next=car.momentum=Math.max(0,left-dt);
+  const ratio=next/left;
+  const retained=ratio*ratio*(3*momentumSeconds-2*next)/(3*momentumSeconds-2*left);
+  return Math.min(loss,excess*(1-retained));
+}
 function raceRival(r,road,k,dt){
   const spec=de[r.model],pilot=r.i;
   const profile=pilot===0?2:1+(pilot-1)%7;
@@ -12204,11 +12229,14 @@ function raceRival(r,road,k,dt){
   const curveCost=(tight**3)*(1.1/grip+1.2*(1-skill));
   const cruise=spec[2]+4.4+pace+(draft?1.4*(style.tow??1):0);
   let goal=(boosted?34+pace*.45:cruise)+fa(r.energy)-curveCost-cornerLoss(r,road);
-  goal=Math.min(roadLimit(qi,r.s,boosted),(goal+gradeSpeed(road))*(qi.spa?.70:1));
+  const cap=roadLimit(qi,r.s,boosted);
+  goal=Math.min(cap,(goal+gradeSpeed(road))*(qi.spa?.70:1));
   if(boxed)goal=Math.min(goal,Math.max(0,leader.v+(gap-1.75)*1.45));
   const acceleration=boosted?24:spec[4]*dynamics(r).launch*(1.24-.66*Math.min(1,r.v/cruise)**2);
   r.driving=goal>=r.v-.18;
-  r.v+=h$(goal-r.v,-dt*(r.v>road.limit?13*(style.brake??1):10),dt*acceleration*powerFactor(r.energy));
+  const loss=dt*(r.v>road.limit?13*(style.brake??1):10);
+  const slowdown=momentumLoss(r,dt,boosted,goal,cap,loss,boxed||road.seaLane);
+  r.v+=h$(goal-r.v,-slowdown,dt*acceleration*powerFactor(r.energy));
 }
 // A brief steering + brake input rotates the craft. Earn the exit only by
 // holding an inside line through a sustained bend, then unwinding cleanly.
@@ -12338,6 +12366,7 @@ function hullContact(a,b,ds,dt){
   const fresh=Fe>=(a.rubUntil[b.i]||0);
   // Sustained rubbing costs speed. Only a new hit causes impact damage.
   const friction=Math.exp(-dt*(rear?.085:.23));
+  a.momentum=b.momentum=0;
   a.v*=friction;b.v*=friction;
   if(!fresh||closing<.4)return true;
   a.rubUntil[b.i]=Fe+.32;
@@ -12377,7 +12406,7 @@ function barrierContact(r,ai){
   const side=Math.sign(r.x),impact=Math.min(1,Math.abs(r.dx)/2.3);
   r.x=side*(Cc-.015);
   r.dx=-side*(.18+.44*impact);
-  r.takeoff=0;r.jet=0;
+  r.takeoff=0;r.jet=0;r.momentum=0;
   if(!ai){
     r.apex=r.cut=0;r.blockExit=Fe+.8;
     r.wallSide=side;r.wallUntil=Fe+.18;me=0;r.burst=false;
@@ -12443,6 +12472,7 @@ function rideControl(r,tile,next,dt,pitch){
   r.trim+=((airborne?pitch*.23:0)-r.trim)*(1-Math.exp(-dt*9));
   if(!airborne&&r.takeoff){
     const mismatch=Math.abs(r.trim+.085);
+    if(mismatch>.09)r.momentum=0;
     r.v*=1-Math.max(0,mismatch-.09)*.34;
     r.heaveRate=-.85-mismatch*3;
     if(!r.i&&mismatch<.045)K$("SOFT LANDING",.6);
@@ -12504,7 +12534,15 @@ let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPas
 const boostLimit=roadLimit(qi,n,true);
 // The impact flash can outlast wall recovery. Only actual contact blocks boost.
 energyBoost(c,$,boostHeld&&H&&!fin,boostLimit);
-let I=Yr(),Z=H?(thrustBoost()>0?34+fa(c.energy)+gradeSpeed(f):I)-cornerLoss(c,f):0,D=thrustBoost()>0?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2),F=a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r;Z=Math.min(thrustBoost()>0?boostLimit:roadLimit(qi,n),Z*(qi.spa?.70:1));c.v+=h$(Z-r,-$*F,$*D*powerFactor(c.energy)),c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*steeringMotion*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19)));
+const I=Yr(),boosting=H&&thrustBoost()>0,cap=boosting?boostLimit:roadLimit(qi,n);
+const corner=cornerLoss(c,f),scale=qi.spa?.70:1;
+const cruise=(I-corner)*scale;
+const goal=H?Math.min(cap,boosting?(34+fa(c.energy)+gradeSpeed(f)-corner)*scale:cruise):0;
+const acceleration=boosting?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2);
+const loss=$*(a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r);
+const slowdown=momentumLoss(c,$,boosting,cruise,cap,loss,a||fin||f.seaLane);
+c.v+=h$(goal-r,-slowdown,$*acceleration*powerFactor(c.energy));
+c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*steeringMotion*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19)));
 if(fin)c.v=Math.max(0,Math.min(r,c.v)-$*Math.abs(fin)*(3+.24*c.v));
 wallRecovery(c,t,$);
 if(c.shiftSide){

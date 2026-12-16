@@ -54,7 +54,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state._l="race";state.drawCountdown();assert(digit.hidden);
  state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
-const tests='('+(process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -2373,4 +2373,52 @@ function sampleDuelRaces(){
   console.log(Je[id][0],"player exchanges",passes.join(", "),"repeat pairs",pairs.length);
   It();
  }
+}
+
+function exerciseMomentum(){
+  for(const hz of [30,60,120]){
+    const car={v:34},dt=1/hz;
+    momentumLoss(car,dt,true,28,36,8*dt,false);
+    for(let i=1;i<=4*hz;i++){
+      const old=car.v;
+      car.v-=Math.min(car.v-28,momentumLoss(car,dt,false,28,36,8*dt,false));
+      assert(car.v<=old&&car.v>=28);
+      if(i===hz)assert(car.v>32);
+      if(i===1.6*hz)assert(Math.abs(car.v-31)<1e-6);
+    }
+    assert.equal(car.v,28);assert.equal(car.momentum,0);
+  }
+  // Drive an isolated straight to measure actual speed after releasing B.
+  Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=2;Ym=true;turboAuto=false;
+  re=[El];El.s=11;El.x=0;El.energy=88;El.v=28;
+  for(const road of qi){
+    Object.assign(road,{turn:0,limit:36,air:0,seaLane:false,pad:null,lane:null});
+    road.f.y=0;
+  }
+  N6.KeyB=true;
+  for(let i=0;i<35;i++)ym(.01);
+  const peak=El.v,reserve=El.energy;
+  assert(peak>33);
+  N6.KeyB=false;
+  let expected=reserve;
+  for(let i=0;i<100;i++){
+    expected-=El.v*.01*.053*dynamics(El).draw;
+    ym(.01);
+  }
+  assert(Math.abs(El.energy-expected)<1e-6,"Only normal running energy after boost");
+  assert(!El.burst&&El.v>peak-2);
+  const after=El.v;
+  for(let i=0;i<240;i++)ym(.01);
+  assert(Math.abs(El.v-Yr())<.01);
+  console.log("Peak / after one second / cruise",peak,after,El.v);
+  for(const cause of ["brake","drag","wall","corner"]){
+    El.v=34;El.momentum=momentumSeconds;El.safe=El.shield=El.phase=0;
+    if(cause==="brake")N6.KeyS=true;
+    if(cause==="drag")El.drag=1;
+    if(cause==="corner")qi[Math.floor(El.s)].limit=qi[Math.ceil(El.s)].limit=20;
+    if(cause==="wall")barrierContact(El,false);
+    ym(.01);assert.equal(El.momentum,0,cause);assert(El.v<33.95);
+    El.wallSide=0;El.drag=0;N6.KeyS=false;
+  }
+  console.log("Clean boost carry, frame rates, brake, wall, drag and corner limits passed");
 }
