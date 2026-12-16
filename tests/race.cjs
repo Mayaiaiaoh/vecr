@@ -1800,17 +1800,24 @@ function exerciseEvents(){
  for(let k=1;k<=20;k++){
    Fe=k*.05;
    for(const r of re){r.s=11+Gc*3-20+k-(r.i===1?0:33);r.v=20}
-   if(k===20)re[1].done=Fe;
+   if(k===20){
+     re[1].done=Fe;timingTower();assert(visibleBoard());
+     Vm+=6;expireRaceBoard();assert(visibleBoard());
+   }
    recordFrame();
  }
  assert.equal(El.winnerCut,undefined);
  El.done=Fe=3;El.laps=[1,1,1];recordFrame();liveFinish();assert(!reel);
+ assert(visibleBoard());Vm+=12;expireRaceBoard();liveFinish();assert(visibleBoard());
+ toggleBoard();liveFinish();assert(!visibleBoard());
+ toggleBoard();Vm+=6;expireRaceBoard();assert(visibleBoard());
  f2(.016);assert(window.lastScene.getObjectByName("Finish podium").visible);
  for(let k=0;k<20;k++)f2(.1);
  assert(!El.finishShot);assert.equal(El.done,3);
  for(const r of re){r.done=3+r.i;r.laps=[1,1,1]}
  Fe=El.done;I2();
- assert(visibleBoard());Vm+=5;expireRaceBoard();assert(!visibleBoard());
+ assert(visibleBoard());Vm+=4.99;expireRaceBoard();assert(visibleBoard());
+ Vm+=.02;expireRaceBoard();assert(!visibleBoard());
  toggleBoard(false,"INPUT");assert(!visibleBoard());
  toggleBoard();assert(visibleBoard());
  pl("timingTower").querySelector("button").onclick();assert(!visibleBoard());

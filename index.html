@@ -11468,13 +11468,15 @@ function timingTower(open=false){
   const panel=pl("timingTower");
   const podium=_l==="finishing"||_l==="end";
   if(!podium&&_l!=="race"){hideRaceBoard();return}
-  const line=podium?4:El.crossings;
+  // Hold one continuous board from the first finisher to the last.
+  const finishing=_l==="finishing"||(_l==="race"&&re.some(r=>r.done));
+  const line=podium||finishing?4:El.crossings;
   if(line!==tower.line){
     tower.line=line;tower.refresh=-1;
-    if(!tower.until||Vm>=tower.until)open=true;
+    if(finishing||!tower.until||Vm>=tower.until)open=true;
     tower.before=tower.order;tower.order=runningOrder().map(r=>r.i);
   }
-  if(open){tower.until=Vm+5;tower.refresh=-1}
+  if(open){tower.until=finishing?Infinity:Vm+5;tower.refresh=-1}
   if(!tower.until)return;
   if(Vm>=tower.until){hideRaceBoard();return}
   // The final podium restores the player's finish time, behind the live clock.
@@ -12604,7 +12606,7 @@ drawCountdown(),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
 hudText("gridHint",knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){jetPointer=null;bindingAction=null;pl("menu").inert=false;
 for(const id of ["touch","hud","camera","pause"])pl(id).inert=_l==="pause";
-if(_l!=="pause")pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){driveSound?.quiet();syncRaceMusic()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){driveSound?.quiet();syncRaceMusic()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
   d$=!1;_m();Wm();
   El.ghostRun=trial?trial.best:knockout?null:raceGhost(Qi);
@@ -12771,7 +12773,7 @@ function controlsMenu() {
     <div id="tiltTrack"><i id="tiltDot"></i></div>
     <small id="tiltStatus" role="status"></small>
     <p>Z / X brake left / right. Hold both to slow straight ahead. On touch, steer while braking. In flight use R / T or slide down / up to raise / lower the nose. Aim slightly down for a soft landing.</p>
-    <p>Press ${keyLabel(bindings.KeyM)} to show or hide the race board. It closes after five seconds.</p>
+    <p>Press ${keyLabel(bindings.KeyM)} to show or hide the race board. It stays open while racers finish and closes five seconds later.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
@@ -14000,8 +14002,11 @@ function I2(){
   const home=podiumHome;
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
+  let firstPodium=true;
   function showPodium(){
-    timingTower(true);
+    // Respect an explicit M dismissal during the finish sequence.
+    if(!firstPodium||tower.line!==4||tower.until)timingTower(true);
+    firstPodium=false;
     pl("watchReplay").hidden=highlights.length<2;
     pl("watchReplay").onclick=()=>{openReplay(showPodium)};
     pl("podiumRecords").hidden=false;
