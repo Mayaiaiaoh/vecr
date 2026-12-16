@@ -234,7 +234,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #bar.live::after{content:"";position:absolute;right:-6px;top:50%;width:22px;height:20px;background:white;transform:translateY(-50%);clip-path:polygon(85% 0,55% 43%,100% 36%,9% 100%,44% 57%,0 61%);animation:current .14s steps(2) infinite}
 @keyframes current{to{transform:translateY(-50%) scaleX(.71) skewX(-24deg)}}
 #touch[inert],#hud[inert]{pointer-events:none}
-body:has(#touch[inert]) #panel{z-index:30}
+body:has(#touch[inert]) #panel{z-index:30;scrollbar-width:none}
+body:has(#touch[inert]) #panel::-webkit-scrollbar{display:none}
 body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b54}
 #hud #readout.visor>:not(#kit){display:none}
 #readout.visor #kit{max-width:min(34vw,192px)}
