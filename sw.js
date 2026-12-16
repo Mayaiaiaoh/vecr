@@ -11,7 +11,7 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil(Promise.all([
     self.clients.claim(),
-    caches.open(MUSIC).then(cache=>cache.delete(local("music/grime.mp3")))
+    caches.open(MUSIC).then(cache=>Promise.all(["grime","cognition"].map(name=>cache.delete(local("music/"+name+".mp3")))))
   ]));
 });
 async function song(request){

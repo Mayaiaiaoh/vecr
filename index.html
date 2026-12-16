@@ -11967,7 +11967,6 @@ const raceTracks=[
   ["Future Revelations","music/revelations.mp3","TeknoAXE"],
   ["Synthwave G","music/synthwave-g.mp3","TeknoAXE"],
   ["Reaper Liquid Bass Experiment","music/liquid.mp3","TeknoAXE"],
-  ["Objective Cognition","music/cognition.mp3","TeknoAXE"],
   ["Drum and Bass Glue","music/glue.mp3","TeknoAXE"],
   ["Stepping into the Unknown","music/unknown.mp3","TeknoAXE"],
   ["Future in Slow Motion Remastered","music/slow-motion.mp3","TeknoAXE"],
@@ -11980,9 +11979,9 @@ let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
 function savedSong(value){
   if(!value)return 0;
   if(value.startsWith("music/"))return raceTracks.findIndex(song=>song[1]===value)+1;
-  // Legacy choices were one-based. The retired song occupied slot 12.
+  // Legacy choices were one-based. Slots 12 and 14 have been retired.
   const slot=Number(value);
-  return slot===12?0:slot>12?slot-1:slot;
+  return slot===12||slot===14?0:slot-Number(slot>12)-Number(slot>14);
 }
 try{musicChoice=savedSong(localStorage.getItem("vecr.song"))}catch{}
 if(!Number.isInteger(musicChoice)||musicChoice<0||musicChoice>raceTracks.length)musicChoice=0;
