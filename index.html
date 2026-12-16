@@ -6368,7 +6368,7 @@ const apexOptions={
 };
 const apex={sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
 const actions={KeyA:"Left",KeyD:"Right",KeyW:"Thrust",KeyS:"Brake",KeyZ:"Left air brake",KeyX:"Right air brake",
-  KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Shield",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyP:"Pause"};
+  KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Shield",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyM:"Race board",KeyP:"Pause"};
 const bindings=Object.fromEntries(Object.keys(actions).map(k=>[k,k]));
 const allowedKey=k=>/^(Key[A-Z]|Digit[0-9]|ShiftLeft|Comma|Period|Slash|Semicolon)$/.test(k);
 let bindingAction=null,seasonConditions=null;
@@ -6376,8 +6376,11 @@ try{
   const saved=JSON.parse(localStorage.getItem("vecr.apex.1"));
   if(saved){
     for(const [k,choices] of Object.entries(apexOptions))if(Number.isInteger(saved[k])&&choices[saved[k]])apex[k]=saved[k];
-    const keys=Object.keys(actions).map(k=>saved.bindings?.[k]);
-    if(keys.every(allowedKey)&&new Set(keys).size===keys.length)for(const k of Object.keys(actions))bindings[k]=saved.bindings[k];
+    const restored={...saved.bindings};
+    // Older profiles may already use M for another action.
+    if(!restored.KeyM)restored.KeyM=["KeyM",...Object.keys(actions)].find(key=>!Object.values(restored).includes(key));
+    const keys=Object.keys(actions).map(k=>restored[k]);
+    if(keys.every(allowedKey)&&new Set(keys).size===keys.length)Object.keys(actions).forEach(k=>bindings[k]=restored[k]);
   }
 }catch{}
 function saveApex(){
@@ -11413,16 +11416,32 @@ function runningOrder(){
   return re.slice().sort((a,b)=>a.done&&b.done?a.done-b.done||a.i-b.i:
     a.done?-1:b.done?1:b.s-a.s||a.slot-b.slot);
 }
-function timingTower(){
+// The display clock keeps ticking at the podium and freezes while paused.
+function hideRaceBoard(){
+  tower.until=0;
+  pl("timingTower").classList.remove("show");
+}
+function expireRaceBoard(){
+  if(tower.until&&Vm>=tower.until)hideRaceBoard();
+}
+function toggleRaceBoard(){
+  if(trial||knockout||!["race","finishing","end"].includes(_l)||!pl("panel").hidden)return;
+  if(pl("timingTower").classList.contains("show"))hideRaceBoard();
+  else timingTower(true);
+}
+function timingTower(open=false){
   const panel=pl("timingTower");
   const podium=_l==="finishing"||_l==="end";
-  if(!podium&&(_l!=="race"||!El.crossings)){panel.classList.remove("show");return}
+  if(!podium&&_l!=="race"){hideRaceBoard();return}
   const line=podium?4:El.crossings;
   if(line!==tower.line){
-    tower.line=line;tower.until=Fe+6;tower.refresh=-1;
+    tower.line=line;tower.refresh=-1;
+    if(!tower.until||Vm>=tower.until)open=true;
     tower.before=tower.order;tower.order=runningOrder().map(r=>r.i);
   }
-  if(!podium&&Fe>=tower.until){panel.classList.remove("show");return}
+  if(open){tower.until=Vm+5;tower.refresh=-1}
+  if(!tower.until)return;
+  if(Vm>=tower.until){hideRaceBoard();return}
   // The final podium restores the player's finish time, behind the live clock.
   if(_l!=="end"&&Fe<tower.refresh)return;
   tower.refresh=Fe+.15;
@@ -11430,9 +11449,9 @@ function timingTower(){
   const compact=innerWidth<=760||innerHeight<680||innerHeight<880&&matchMedia("(any-pointer:coarse)").matches;
   const start=compact?h$(pos-2,0,order.length-5):0;
   const quickest=order.filter(r=>r.laps.length).sort((a,b)=>Math.min(...a.laps)-Math.min(...b.laps))[0];
-  let html='<header>'+(tower.line===4?'Finish':'Lap '+tower.line+' / 3')+' <span>Interval</span></header>';
+  let html='<header>'+(tower.line===4?'Finish':'Lap '+(tower.line||1)+' / 3')+' <span>Interval</span></header>';
   for(let k=start;k<(compact?start+5:order.length);k++){
-    const r=order[k],ahead=order[k-1],move=tower.before.indexOf(r.i)-k;
+    const r=order[k],ahead=order[k-1],move=(tower.before??tower.order).indexOf(r.i)-k;
     const split=k&&r.done?ahead.done-r.done:k&&r.crossings?ahead.lines[r.crossings-1]-r.lastLine:NaN;
     const gap=!k?"LEAD":Number.isFinite(split)&&split<=0?"+"+(-split).toFixed(3):"—";
     html+='<div class="'+(!r.i?'own':r.i===1?'mate':'')+'" style="--team:'+teamColour(r.i)+'">'+
@@ -11444,12 +11463,12 @@ function timingTower(){
   panel.innerHTML=html;panel.classList.add("show");
   if(_l==="end"){
     const hide=panel.querySelector("button");
-    hide.onclick=()=>panel.classList.remove("show");
+    hide.onclick=hideRaceBoard;
   }
 }
 function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;clips={};highlights=[];reel=null;surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,noseYaw:0,lean:0,leanRate:0,bend:0,apex:0,cut:0,blockExit:0,trim:0,heave:0,heaveRate:0,chain:0,rubUntil:new Float64Array(Pr.length),wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();function m2(){
   // In short landscape viewports the compact tower and map share a vertical band.
-  const moveMap=l$<530&&Ve>l$&&_l==="race"&&!trial&&tower.line&&Fe<tower.until;
+  const moveMap=l$<530&&Ve>l$&&_l==="race"&&!trial&&Vm<tower.until;
   tower.offset=(tower.offset||0)+((moveMap?148:0)-(tower.offset||0))*.24;
   let $=Re(Ve*.15,l$*.24),l=Ve*.04+tower.offset,i=l$*.93-(touchBar.matches?80:0)-31-landscapeLift(Ve,l$,touchBar.matches);drawMapTimes(l,i);function e(H){let c=qi.spa?spaPoint(qi,H):qi[Pe(ie(H))].pos;return[l+$*(.5+c.x/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500))),i-$*(.47-(c.z-(Gc===1200?220:0))/(qi.mapExtent??(Gc===1920?7400:Gc===1200?4100:qi.spa?2550:3500)))]}Bi.beginPath();for(let H=0;H<=Gc;H+=4)Bi.lineTo(...e(H));Bi.lineWidth=7,Bi.strokeStyle="#08112cd9",Bi.stroke(),Bi.lineWidth=2,Bi.strokeStyle="#cedff9",Bi.stroke();if(qi.polar){
     Bi.beginPath();for(let j=11;j<=971;j+=4)Bi.lineTo(...e(j));
@@ -12672,6 +12691,7 @@ function controlsMenu() {
     <div id="tiltTrack"><i id="tiltDot"></i></div>
     <small id="tiltStatus" role="status"></small>
     <p>Z / X brake left / right. Hold both to slow straight ahead. On touch, steer while braking. In flight use R / T or slide down / up to raise / lower the nose. Aim slightly down for a soft landing.</p>
+    <p>Press ${keyLabel(bindings.KeyM)} to show or hide the race board. It closes after five seconds.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
@@ -12772,7 +12792,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 pl("help").onclick = controlsMenu;
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Energy shield<b>E / Shield</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Shield for 3 seconds of protection. Costs 20 energy, leaves 20 in reserve and recharges in 8 seconds. Blocks incoming attacks and reduces collision energy loss by 75%. Impacts still slow you down. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Polar Rift has four, split between ascent and descent. Other tracks have two. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 24% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[5,4,6,1,0,2,3];
 var Oc=["High Nose","Nose","Cockpit","Close","Chase","Wide","Far"];
@@ -12905,6 +12925,10 @@ onkeydown=event=>{
   const $={code:mappedKey(event.code),target:event.target,repeat:event.repeat,ctrlKey:event.ctrlKey,metaKey:event.metaKey,altKey:event.altKey,preventDefault:()=>event.preventDefault?.()};
   if(!$.code)return;
   if($.target?.tagName==="INPUT"&&$.code!=="Escape")return;
+  if($.code==="KeyM"){
+    if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&$.target?.tagName!=="SELECT")toggleRaceBoard();
+    return;
+  }
   if(!$.repeat)steeringTap($.code);
   if($.code==="KeyE"){
     if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey)energyShield();
@@ -13897,7 +13921,7 @@ function I2(){
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
   function showPodium(){
-    timingTower();
+    timingTower(true);
     pl("watchReplay").hidden=highlights.length<2;
     pl("watchReplay").onclick=()=>{openReplay(showPodium)};
     pl("podiumRecords").hidden=false;
@@ -14092,6 +14116,7 @@ function Cr(now){
   if(pauseDrawn)remaining=0;
   const dt=remaining;
   Vm+=dt;
+  expireRaceBoard();
   for(;remaining>0;remaining-=.012)ym(Re(remaining,.012));
   B2();
   f2(dt);

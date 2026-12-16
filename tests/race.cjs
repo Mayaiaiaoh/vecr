@@ -1365,7 +1365,7 @@ console.log("Championship points, podium, team continuity, standings and restart
   innerWidth=844;innerHeight=390;Cm();Fe+=.2;timingTower();
   for(let i=0;i<25;i++)m2();
   assert(tower.offset>140);
-  Fe+=6;timingTower();assert(!bar.classList.contains("show"));
+  Vm+=5;timingTower();assert(!bar.classList.contains("show"));
   for(let i=0;i<25;i++)m2();
   assert(tower.offset<1);
   for(const r of re){r.done=100+r.i;r.laps=[36,37,r.i===12?31:35]}
@@ -1782,6 +1782,14 @@ function exerciseEvents(){
  Mm(lampScene);mat.dispose();
  console.log("Road light uniforms, shadow integration and four cockpit families passed");
  It();an(false);_l="race";cinematics=true;
+ const toggleBoard=(repeat=false,tagName="DIV")=>onkeydown({code:"KeyM",repeat,target:{tagName}});
+ const visibleBoard=()=>pl("timingTower").classList.contains("show");
+ toggleBoard();assert(visibleBoard());toggleBoard(true);assert(visibleBoard());
+ toggleBoard();timingTower();assert(!visibleBoard());
+ El.crossings=1;timingTower();assert(visibleBoard());
+ Vm+=4.99;timingTower();assert(visibleBoard());
+ Vm+=.02;timingTower();assert(!visibleBoard());
+ toggleBoard();assert(visibleBoard());toggleBoard();assert(!visibleBoard());
  for(let k=1;k<=20;k++){
    Fe=k*.05;
    for(const r of re){r.s=11+Gc*3-20+k-(r.i===1?0:33);r.v=20}
@@ -1795,8 +1803,12 @@ function exerciseEvents(){
  assert(!El.finishShot);assert.equal(El.done,3);
  for(const r of re){r.done=3+r.i;r.laps=[1,1,1]}
  Fe=El.done;I2();
+ assert(visibleBoard());Vm+=5;expireRaceBoard();assert(!visibleBoard());
+ toggleBoard(false,"INPUT");assert(!visibleBoard());
+ toggleBoard();assert(visibleBoard());
+ pl("timingTower").querySelector("button").onclick();assert(!visibleBoard());
  assert(!pl("podiumRecords").hidden);
- pl("podiumRecords").onclick();
+ pl("podiumRecords").onclick();toggleBoard();assert(!visibleBoard());
  assert(pl("ceremony").hidden&&pl("panel").innerHTML.includes("Fastest laps"));
  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
  assert(!pl("ceremony").hidden&&pl("panel").hidden);It();
