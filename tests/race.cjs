@@ -1931,6 +1931,39 @@ function exerciseVehicles(){
   assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
   Mm(bramble.group);
   console.log("BR-6 windscreen, hatch, quarter glass and distance model passed");
+  for(const model of [4,10]){
+    const ship=Qr(model,garagePaint[0],1);
+    const roadUp=new hi(0,1,0);
+    ship.group.rotation.set(.18,.7,-.41);
+    roadUp.applyQuaternion(ship.group.quaternion);
+    for(const hz of [30,60,120]){
+      const car={model,v:21,dx:0,lean:0,leanRate:0,noseYaw:0,slide:0};
+      for(const sign of [1,-1,0]){
+        for(let j=0;j<hz*.5;j++){
+          turnPose(car,sign,0,1/hz);
+          bodyLoad(car,{turn:0},1/hz);
+        }
+        car.foreLoad=sign;
+        ship.body.rotation.set(0,-car.noseYaw*.45,0,"YXZ");
+        for(const wheel of ship.wheels)wheel.hub.rotation.y=wheel.rear?0:-.19*sign;
+        roadSuspension(ship,car,1,.07*sign);
+        if(sign)assert(ship.body.rotation.z*sign>.055,"Visible roll on a straight steering input");
+        else assert(Math.abs(ship.body.rotation.z)<.001,"Suspension returns to level");
+        ship.group.updateMatrixWorld(true);
+        for(const {hub,radius} of ship.wheels){
+          const pos=hub.getWorldPosition(new hi());
+          const up=new hi(0,1,0).applyQuaternion(hub.getWorldQuaternion(new _i()));
+          assert(up.dot(roadUp)>.999999,"Tyre tilted with body");
+          assert(Math.abs(pos.dot(roadUp)-radius-.005)<1e-6,"Tyre lost road contact");
+          const anchor=hub.position.clone().applyAxisAngle(pm,ship.body.rotation.y);
+          anchor.y=radius+.005;
+          assert(anchor.applyQuaternion(ship.group.quaternion).distanceTo(pos)<1e-6,"Axle shifted under load");
+        }
+      }
+    }
+    Mm(ship.group);
+  }
+  console.log("Rivet and Bramble body roll, recovery and planted wheels on banked roads passed");
   for(const i of [18,19]){
     const colour=garagePaint[i];
     assert(polishedMetal(colour));

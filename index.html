@@ -8244,7 +8244,15 @@ function wheelShadow(wheels){
     }
   });
 }
+// The tyre frame follows heading and jumps, but cancels body roll, pitch and heave.
 function settleWheels(ship){
+  if(ship.axles){
+    const {body,axles}=ship;
+    axles.quaternion.copy(body.quaternion).invert();
+    axles.position.set(0,.835,0).sub(body.position).applyQuaternion(axles.quaternion);
+    axles.rotateY(body.rotation.y);
+    return;
+  }
   // Solve each hub height in the YXZ body frame, independent of steering
   // and wheel spin. Follow the local track plane, even on banked sections.
   const {body,wheels}=ship;
@@ -8254,6 +8262,16 @@ function settleWheels(ship){
     const p=hub.position;
     p.y=(radius+.005-body.position.y-roll*p.x+s*p.z)/up;
   }
+}
+function roadSuspension(ship,car,amount,heave){
+  const rally=car.model===10;
+  // Blend the damped steering response with sustained corner load. A positive
+  // roll compresses the left side when turning right.
+  const load=h$((car.sideLoad||0)*1.15+(car.lean||0)*2.25,-1,1)*amount;
+  ship.body.rotation.z=load*(rally?.103:.088);
+  ship.body.rotation.x=(car.foreLoad||0)*amount*(rally?.041:.034);
+  ship.body.position.y=.835+heave;
+  settleWheels(ship);
 }
 function showroom(model,paint){
   const scene=new it(),cam=new et(-1,1,1,-1,.1,180),ship=Qr(model,paint,1);
@@ -8505,10 +8523,12 @@ function brambleCabin(quad,detail){
 }
 function Qr($,l,i){
   const factory=[0xa21332,0x087d94,0xda5a12,0x563ba8,0x006743,0xc32419,0x194aa6];
-  const primary=$<8?l:factory[$-8];let e=new oe,t=new oe;e.add(t);let a=1383473,H=4675188,c=15856895,n=1194074,m=new Map;function r(h){return m.has(h)||m.set(h,new za({color:h,metalness:h===n?.68:h===l?.54:h===a?.19:.32,roughness:h===n?.09:h===l?.21:h===a?.56:.33,flatShading:h!==n&&h!==l,side:pi})),m.get(h)}function s(h,M){let P=[],q=[];M.forEach(([O,b,T,al,Hl],W)=>{for(let[rl,gl]of[[-.57,1],[.57,1],[1,.1],[.64,-1],[-.64,-1],[-1,.1]])P.push(b+al*rl,T+Hl*gl,O);let G=W*6;for(let rl=0;rl<6;rl++){let gl=G+rl,Dl=G+(rl+1)%6;W&&q.push(gl-6,gl,Dl,Dl-6,gl-6,Dl),rl>0&&rl<5&&(W||q.push(G,gl,Dl),W===M.length-1&&q.push(G,Dl,gl))}});let C=new $i;return C.setAttribute("position",new yl(P,3)),C.setIndex(q),C.computeVertexNormals(),zl(t,C,r(h))}function d(h,M,P,q,C,O,b,T=0){let al=zl(t,new ti(C,O,b),typeof h=="object"?h:r(h),M,P,q);return al.rotation.y=T,al}let f=si(6619135),B=si(16725342),j=si(16777215),I=[-5,-4,-6.2,-5.7,-4,-3.7,-4,-6.5,-4.63,-4.96,-4.63,-5.55,-5.45,-5.96,-5.04][$],Z=[2.24,2.63,1.86,2.34,1.05,2.42,1.02,1.81,1.03,1.03,1.03,1.03,.48,.48,1.16][$],D=12937523,F=9257514,u=1119270,N=si(16721891),L=si(16755744);function J(h,M,P){let q=new F$(P.map(C=>new hi(...C)));zl(t,new Ga(q,15,M,6,!1),typeof h=="object"?h:r(h))}function R(h,M,P,q,C,O){let b=zl(t,new oi(q,q*.91,C,12),typeof O=="object"?O:r(O),h,M,P);b.rotation.x=ri/2}const wheels=[],hoverFans=[];let wing=null;
+  const primary=$<8?l:factory[$-8];let e=new oe,t=new oe;e.add(t);let a=1383473,H=4675188,c=15856895,n=1194074,m=new Map;function r(h){return m.has(h)||m.set(h,new za({color:h,metalness:h===n?.68:h===l?.54:h===a?.19:.32,roughness:h===n?.09:h===l?.21:h===a?.56:.33,flatShading:h!==n&&h!==l,side:pi})),m.get(h)}function s(h,M){let P=[],q=[];M.forEach(([O,b,T,al,Hl],W)=>{for(let[rl,gl]of[[-.57,1],[.57,1],[1,.1],[.64,-1],[-.64,-1],[-1,.1]])P.push(b+al*rl,T+Hl*gl,O);let G=W*6;for(let rl=0;rl<6;rl++){let gl=G+rl,Dl=G+(rl+1)%6;W&&q.push(gl-6,gl,Dl,Dl-6,gl-6,Dl),rl>0&&rl<5&&(W||q.push(G,gl,Dl),W===M.length-1&&q.push(G,Dl,gl))}});let C=new $i;return C.setAttribute("position",new yl(P,3)),C.setIndex(q),C.computeVertexNormals(),zl(t,C,r(h))}function d(h,M,P,q,C,O,b,T=0){let al=zl(t,new ti(C,O,b),typeof h=="object"?h:r(h),M,P,q);return al.rotation.y=T,al}let f=si(6619135),B=si(16725342),j=si(16777215),I=[-5,-4,-6.2,-5.7,-4,-3.7,-4,-6.5,-4.63,-4.96,-4.63,-5.55,-5.45,-5.96,-5.04][$],Z=[2.24,2.63,1.86,2.34,1.05,2.42,1.02,1.81,1.03,1.03,1.03,1.03,.48,.48,1.16][$],D=12937523,F=9257514,u=1119270,N=si(16721891),L=si(16755744);function J(h,M,P,parent=t){let q=new F$(P.map(C=>new hi(...C)));zl(parent,new Ga(q,15,M,6,!1),typeof h=="object"?h:r(h))}function R(h,M,P,q,C,O){let b=zl(t,new oi(q,q*.91,C,12),typeof O=="object"?O:r(O),h,M,P);b.rotation.x=ri/2}const wheels=[],hoverFans=[];let wing=null;
+const axles=$===4||$===10?new oe:null;
+if(axles)t.add(axles);
 function roadWheel(side,span,z,depth,accent){
   const hub=new oe,roll=new oe;
-  t.add(hub);hub.add(roll);hub.position.set(side*span,0,z);
+  (axles||t).add(hub);hub.add(roll);hub.position.set(side*span,0,z);
   wheels.push({hub,roll,rear:z>0,radius:.83});
   function disc(radius,w,offset,mat){
     zl(roll,new oi(radius,radius,w,32),mat,offset*side,0,0).rotation.z=ri/2;
@@ -8726,9 +8746,9 @@ else if($===10){
     }
     for(const z of [-2.49,1.97]){
       roadWheel(side,1.79,z,.61,r(c));
-      d(primary,side*1.78,.95,z,.71,.22,1.89);
+      d(primary,side*1.78,1.07,z,.71,.22,1.89);
       for(const end of [-1,1])d(primary,side*1.77,.35,z+end*1.04,.69,1.18,.28).rotation.x=-end*.33;
-      d(u,side*1.8,-.36,z+1.13,.62,.79,.084);
+      axles.add(d(u,side*1.8,-.36,z+1.13,.62,.79,.084));
     }
   }
 }
@@ -8775,9 +8795,9 @@ for(const side of [-1,1]){
       J(H,.058,[[h*.67,-.22,z*.7+dz*.52],[x,-.15,z]]);
     }
     if(spider){
-      const cap=zl(t,new Me(1,24,14),r(l),x,.84,z);
+      const cap=zl(axles,new Me(1,24,14),r(l),x,.84,z);
       cap.scale.set(.67,.41,1.21);
-      J(f,.044,[[x,.71,z-1.19],[x+h*.64,.96,z-.46],[x+h*.65,.93,z+.46],[x,.79,z+1.16]]);
+      J(f,.044,[[x,.71,z-1.19],[x+h*.64,.96,z-.46],[x+h*.65,.93,z+.46],[x,.79,z+1.16]],axles);
       J(l,.19,[[h*.74,.83,z*.38],[h*1.83,1.14,z*.73],[x,.94,z]]);
       R(h*1.83,1.08,z*.73,.264,.41,a);R(h*1.83,1.08,z*.73-.23,.164,.05,j);
     }else{
@@ -8805,7 +8825,7 @@ for(const jet of k){
   const strip=zl(t,new ti($===14?.93:$>=12?.31:.51,.092,.085),stopLamp,$===14?Math.sign(jet.plume.position.x)*1.04:jet.plume.position.x,$===14?.555:$>=8?.49:.79,3.55);
   strip.name="Brake lamp";
 }
-let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,hoverFans,jets:k,shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){return[0,3,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===3?"#da9355":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===3||$===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
+let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,axles,hoverFans,jets:k,shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){return[0,3,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===3?"#da9355":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===3||$===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
 const shoreMap=Xe(azure?1024:1,azure?1024:1,(ctx,w,h)=>{
   ctx.fillStyle="black";ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation="lighten";
@@ -10712,7 +10732,10 @@ if(b.wheels.length){
   b.body.rotation.y*=.45;
   if(Dl){
     b.body.rotation.z*=.055;
+    if(b.axles){b.axles.quaternion.identity();b.axles.position.set(0,0,0)}
     for(const {hub} of b.wheels)hub.position.y=0;
+  }else if(b.axles){
+    roadSuspension(b,O,y?0:calmFX?.5:1,suspension);
   }else{
     const stiff=O.model===12||O.model===13;
     const amount=y?0:calmFX?.5:1;
