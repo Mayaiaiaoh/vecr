@@ -254,6 +254,33 @@ function exercise(){
    });
    if(id===7)checkCarnival(qi,previewScene);
    if(id===3){
+     const palace=previewScene.getObjectByName("Solara palace colosseum");
+     const pyramids=previewScene.getObjectsByProperty("name","Solara pyramid");
+     assert(palace);assert.equal(pyramids.length,3);
+     const eye=qi[685],angles=[],v=new hi();
+     for(const mesh of [palace,...pyramids]){
+       mesh.geometry.computeBoundingSphere();
+       const {center,radius}=mesh.geometry.boundingSphere;
+       const nearby=qi.filter(a=>a.pos.distanceTo(center)<radius+60);
+       const attr=mesh.geometry.attributes.position,peak=new hi(0,-Infinity,0);
+       for(let k=0;k<attr.count;k++){
+         v.fromBufferAttribute(attr,k);
+         if(v.y>peak.y)peak.copy(v);
+         for(const a of nearby){
+           const x=v.x-a.pos.x,z=v.z-a.pos.z;
+           assert(x*x+z*z>(De*a.width+12)**2,"Solara landmark clearance");
+         }
+       }
+       if(mesh===palace)assert(center.distanceTo(qi[11].pos)<110);
+       else{
+         peak.sub(eye.pos);
+         assert(peak.dot(eye.f)>800);
+         const angle=Math.atan2(peak.dot(eye.right),peak.dot(eye.f));
+         assert(Math.abs(angle)<.55&&angles.every(a=>Math.abs(angle-a)>.22));
+         angles.push(angle);
+       }
+     }
+     console.log("Solara palace clearance and three distinct pyramid bearings passed");
      const patches=previewScene.children.filter(o=>o.name==="Solara sandstone"||o.name==="Solara wind ripples");
      const spans=[282,1154,1710].map(i=>qi[i]);
      const covered=new Set();
