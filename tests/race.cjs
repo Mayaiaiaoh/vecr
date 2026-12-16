@@ -54,7 +54,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state._l="race";state.drawCountdown();assert(digit.hidden);
  state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
-const tests='('+(process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -122,11 +122,18 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,8);
- for(let i=0;i<16;i++){syncRaceMusic(true);assert.equal(currentSong,i%8)}
- for(let i=1;i<=8;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
+ assert.equal(raceTracks.length,20);
+ for(let cycle=0;cycle<4;cycle++){
+   const songs=new Set();
+   for(let i=0;i<20;i++){
+     const last=currentSong;syncRaceMusic(true);
+     assert.notEqual(currentSong,last);songs.add(currentSong);
+   }
+   assert.equal(songs.size,20);
+ }
+ for(let i=1;i<=20;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
  musicChoice=0;
- console.log("Eight-track rotation and manual selection passed");
+ console.log("Twenty-track shuffle and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
  assert.equal(pl("touch").before,pl("rearView"));
@@ -1046,7 +1053,7 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- assert.equal(paintNames.length,18);assert.equal(garagePaint.length,18);
+ assert.equal(paintNames.length,20);assert.equal(garagePaint.length,20);
  assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
  assert(pl("garageBox").innerHTML.includes("Graphite"));
@@ -1851,4 +1858,78 @@ function exerciseApex(){
  driverSettings();assert(pl("panel").innerHTML.includes("Standard gamepad"));It();
  offlineMenu();assert(pl("offlineStatus").textContent.length>0);
  console.log("Race conditions, championship reload, launch, bindings, shift and pad disconnect passed");
+}
+
+function exerciseVehicles(){
+  for(const i of [18,19]){
+    const colour=garagePaint[i];
+    assert(polishedMetal(colour));
+    for(let model=0;model<de.length;model++){
+      const ship=Qr(model,colour,1);
+      let finish=false;
+      ship.body.traverse(part=>{
+        const mat=part.material;
+        if(mat?.name==="Team lacquer"){
+          assert(mat.metalness>.8&&mat.roughness<.2);finish=true;
+        }
+        if(mat?.name==="brushed steel")assert.equal("#"+mat.color.getHexString(),colour);
+      });
+      assert(finish);
+      if(ship.wheels.length){
+        assert.equal(ship.shadow.material.map.image.width,256);
+        for(const sign of [-1,1]){
+          ship.body.rotation.set(.032*sign,.04,.046*sign,"YXZ");
+          ship.body.position.y=.835+.07*sign;
+          settleWheels(ship);
+          ship.group.updateMatrixWorld(true);
+          for(const wheel of ship.wheels){
+            const pos=wheel.hub.getWorldPosition(new hi());
+            assert(Math.abs(pos.y-wheel.radius-.005)<1e-6);
+          }
+        }
+      }
+      Mm(ship.group);
+    }
+  }
+  for(const rate of [30,60,120]){
+    const r={model:4,v:12,rideSpeed:12,dx:0};
+    for(const sign of [1,-1]){
+      for(let step=0;step<rate/2;step++){
+        r.v+=sign*16/rate;bodyLoad(r,{turn:sign},1/rate);
+      }
+      assert(r.foreLoad*sign>.98&&r.sideLoad*sign>.25);
+    }
+    for(let step=0;step<rate;step++)bodyLoad(r,{turn:0},1/rate);
+    assert(Math.abs(r.foreLoad)+Math.abs(r.sideLoad)<.001);
+    assert(Math.abs(r.v-12)<.00001);
+  }
+  const track=yc(0),bridge=track.findIndex(t=>t.bridge);
+  assert(bridge>0);
+  const mat=new za();mat.name="Team lacquer";
+  const reflect=railReflections([mat],track);
+  const shader={fragmentShader:"#include <opaque_fragment>",uniforms:{}};
+  mat.onBeforeCompile(shader);
+  assert(shader.fragmentShader.includes("band*fade"));
+  wm=3;effectsBudget=0;
+  reflect({s:bridge+.5},false);
+  assert(shader.uniforms.railSize.value.x>0);
+  for(const key of ["railRight","railForward","railUp","railOrigin"])
+    assert(shader.uniforms[key].value.toArray().every(Number.isFinite));
+  reflect({s:bridge+.5},true);assert.equal(shader.uniforms.railSize.value.x,0);
+  wm=2;reflect({s:bridge+.5},false);assert.equal(shader.uniforms.railSize.value.x,0);
+  const beads=rainBeads();assert.equal(beads.image.width,512);beads.dispose();
+  wm=3;
+  const scene=new it(),ship=Qr(4,garagePaint[19],1);
+  scene.add(ship.group);
+  const wear=damageFX(scene,[ship],track);
+  let paint;
+  ship.body.traverse(o=>{if(o.material?.name==="Team lacquer")paint=o.material.map});
+  const car={i:0,s:11,damage:0,strike:-1};
+  const initial=paint.version;
+  wear([car],0,true);assert.equal(paint.version,initial);
+  car.s+=track.length;wear([car],80,true);assert.equal(paint.version,initial+1);
+  wear([car],81,true);assert.equal(paint.version,initial+1);
+  car.s=11;wear([car],0,true);assert.equal(paint.version,initial+2);
+  assert.equal(car.damage,0);Mm(scene);mat.dispose();
+  console.log("Rail reflections, rain, dirt, platinum, gold, hub contact and visual load transfer passed");
 }

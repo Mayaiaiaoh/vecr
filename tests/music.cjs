@@ -1,0 +1,39 @@
+// Exercise the actual streaming and pause handlers with a controllable audio element.
+const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
+const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+const elements={},pl=id=>elements[id]??={blur(){}};
+const noop=()=>{};
+class Audio {
+  getAttribute(key){return this[key]}
+  removeAttribute(key){delete this[key]}
+  pause(){this.paused=true}
+  load(){this.ended=false;this.error=null;this.currentTime=0}
+  play(){this.paused=false;return Promise.resolve()}
+}
+const state={Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
+  tn:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
+  Li:{createGain:()=>({gain:{},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
+  check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
+const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
+vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
+  for(const [,file] of raceTracks)check(file);
+  syncRaceMusic(true);assert(!racePlayer);
+  gridWaiting=false;syncRaceMusic();const player=racePlayer;
+  assert(!player.loop);assert.equal(player.src,raceTracks[currentSong][1]);
+  _l="pause";syncRaceMusic();pauseMenu();assert(player.paused);
+  assert(pl("panel").innerHTML.includes('id="pauseSong"'));
+  const first=currentSong;
+  pl("skipSong").onclick();assert.notEqual(currentSong,first);
+  assert.equal(pl("pauseSong").selectedIndex,currentSong);
+  pl("pauseSong").selectedIndex=17;pl("pauseSong").onchange();
+  assert(player.paused);assert.equal(_l,"pause");assert.equal(musicChoice,0);
+  _l="race";syncRaceMusic();assert.equal(player.src,raceTracks[17][1]);
+  player.currentTime=37;_l="pause";syncRaceMusic();_l="race";syncRaceMusic();
+  assert.equal(player.currentTime,37);
+  player.ended=true;player.onended();assert.notEqual(currentSong,17);assert(!player.paused);
+  const missing=currentSong;player.error={};player.onerror();assert.notEqual(currentSong,missing);
+  player.onplaying();musicChoice=3;syncRaceMusic(true);assert(player.loop);assert.equal(currentSong,2);
+  ft=true;syncRaceMusic();assert(player.paused);
+  assert.equal(player,racePlayer);
+`,state);
+console.log("Streaming, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");

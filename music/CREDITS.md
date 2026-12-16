@@ -8,7 +8,7 @@ The first five recordings are by TeknoAXE and licensed under [Creative Commons A
 - [Inside the Reaktor](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=2127) starts 30 seconds into the original with an 80 ms fade-in and 3.5 dB lower gain.
 - [Drum and Bass Philosophies Sans Vocals](https://teknoaxe.com/Link_Code_3.php?genre=Drum_and_Bass&q=417) starts 44 seconds into the original with an 80 ms fade-in and 6 dB lower gain.
 
-All tracks were re-encoded as 192 kbps stereo MP3 for streaming and loop during races.
+The first five tracks were re-encoded as 192 kbps stereo MP3 for streaming.
 
 ## VECR originals
 
@@ -17,3 +17,20 @@ These additional tracks were synthesised for VECR without third-party samples.
 - Redline — 174 BPM, drum and bass
 - Slipstream — 142 BPM, breakbeat
 - Nightfall — 168 BPM, melodic drum and bass
+
+## Additional TeknoAXE recordings
+
+By TeknoAXE under [Creative Commons Attribution 4.0 International](https://creativecommons.org/licenses/by/4.0/). Full tracks re-encoded as 128 kbps stereo MP3 with the following level adjustments.
+
+- [I'm Everywhere (TeknoAXE Drum and Bass Mix)](https://teknoaxe.com/Link_Code_3.php?genre=Drum_and_Bass&q=969) — reduced by 7.3 dB.
+- [Future Revelations](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1216) — reduced by 5.1 dB.
+- [Synthwave G](https://teknoaxe.com/Link_Code_3.php?q=1813) — reduced by 6.2 dB.
+- [Beat Timed Grime (Breakbeats Remix, Sans Vocals)](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1180) — reduced by 4.4 dB.
+- [Reaper Liquid Bass Experiment](https://teknoaxe.com/Link_Code_3.php?genre=Techno&q=1136) — reduced by 1.7 dB with peak limiting.
+- [Objective Cognition](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1315) — reduced by 7.2 dB.
+- [Drum and Bass Glue](https://teknoaxe.com/Link_Code_3.php?genre=Drum_and_Bass&q=695) — reduced by 0.1 dB.
+- [Stepping into the Unknown](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1236) — reduced by 5 dB.
+- [Future in Slow Motion Remastered](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=798) — reduced by 8 dB.
+- [Synthwave E](https://teknoaxe.com/Link_Code_3.php?q=1534) — reduced by 5.4 dB.
+- [Electronic Evolution](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1706) — reduced by 5.3 dB.
+- [Driving to the Future](https://teknoaxe.com/Link_Code_3.php?genre=Background&q=1555) — reduced by 7.7 dB.
