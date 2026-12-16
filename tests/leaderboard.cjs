@@ -10,6 +10,7 @@ const fields = {panel:{hidden:false},pilotName:{value:"Racer17"}};
 const saved = new Map(), requests = [];
 const client = {
   Qi:8,Je:{8:["Plymouth City"]},de:{3:["Venom"]},crypto:require("node:crypto").webcrypto,AbortSignal,
+  circuitBook:()=>({race:122.113,raceModel:3}),raceGhost:()=>null,
   pl:id=>fields[id],readRun:()=>({time:41.237,model:3,frames:[[1234]]}),
   clockText:t=>t,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},
   $n:(title,body,actions)=>{markup=body;buttons=actions},
@@ -36,5 +37,12 @@ const settle=()=>new Promise(resolve=>setImmediate(resolve));
   assert.equal(requests[2].method,"DELETE");
   assert.equal(requests[2].headers.Authorization,requests[1].headers.Authorization);
   assert(!markup.includes("Racer17"));
+  client.leaderboard(false,true);
+  await settle();
+  assert.equal(requests[3].url,"https://board.example/v1/races/8");
+  assert.match(markup,/Top 5/);
+  buttons["Publish best"]();
+  await settle();
+  assert.deepEqual(JSON.parse(requests[4].body),{nickname:"Racer17",model:3,ms:122113});
   console.log("Leaderboard opt-in, payload, device identity and removal passed");
 })().catch(error=>{console.error(error);process.exitCode=1});

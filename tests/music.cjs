@@ -1,7 +1,7 @@
 // Exercise the actual streaming and pause handlers with a controllable audio element.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-const elements={},pl=id=>elements[id]??={blur(){}};
+const elements={},pl=id=>elements[id]??={blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
   getAttribute(key){return this[key]}
@@ -10,7 +10,7 @@ class Audio {
   load(){this.ended=false;this.error=null;this.currentTime=0}
   play(){this.paused=false;return Promise.resolve()}
 }
-const state={Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
+const state={document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
   tn:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   Li:{createGain:()=>({gain:{},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
@@ -44,5 +44,13 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   assert.equal(pl("songArtist").textContent,"VECR");assert.equal(pl("songTitle").textContent,"Redline");
   ft=true;syncRaceMusic();assert(pl("nowPlaying").hidden);assert(player.paused);
   assert.equal(player,racePlayer);
+  ft=false;musicChoice=0;_l="menu";currentSong=-1;
+  unlockMenuMusic();assert(!player.paused);player.onplaying();assert(!pl("nowPlaying").hidden);
+  const menuSong=currentSong;player.currentTime=21;
+  _l="demo";syncRaceMusic();assert.equal(player.currentTime,21);assert.equal(currentSong,menuSong);
+  player.ended=true;player.onended();assert.notEqual(currentSong,menuSong);assert(!player.paused);
+  document.hidden=true;syncRaceMusic();assert(player.paused);
+  document.hidden=false;_l="menu";syncRaceMusic();assert(!player.paused);
+  musicLevel=0;syncRaceMusic();assert(player.paused);
 `,state);
 console.log("Streaming, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");

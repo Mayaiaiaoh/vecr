@@ -57,7 +57,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
 const tests='('+(process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
-const game=src.replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
+const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
   '({setPixelRatio(){},domElement:$,setSize(w,h){$.width=w;$.height=h},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
 assert.notEqual(game.length,src.length,"Renderer entry changed")
 // Exercise the browser startup path with a streaming parser and a stub GPU.
@@ -1511,17 +1511,19 @@ function exerciseMenu(){
   finishLoad();pl("panel").hidden=true;
   f2(.016);
   const ship=window.testShip,jet=ship.jets[0],start=El.s,energy=El.energy;
-  const press=(x,y)=>pl("screen").onpointerdown({clientX:x,clientY:y,button:0,isPrimary:true});
+  const press=(x,y)=>pl("screen").onpointerdown({clientX:x,clientY:y,button:0,isPrimary:true,pointerId:77});
   press(2,2);f2(.016);assert(!jet.plume.visible);
   const camera=window.lastCamera;
   camera.updateMatrixWorld();
   const point=ship.body.localToWorld(new bc(0,.4,0)).project(camera);
   const tap=()=>press((1+point.x)*innerWidth/2,(1-point.y)*innerHeight/2);
   tap();f2(.016);assert(ship.jets.every(j=>j.plume.visible&&j.orb.visible));
-  Vm+=.8;tap();Vm+=.6;f2(.016);assert(jet.plume.visible);
+  Vm+=3;f2(.016);assert(jet.plume.visible);
+  releaseJets({pointerId:78});assert.equal(jetPointer,77);
+  releaseJets({pointerId:77});assert.equal(jetPointer,null);
   Vm+=.7;f2(.016);assert(!jet.plume.visible);
   assert.equal(El.s,start);assert.equal(El.energy,energy);assert.equal(_l,"menu");
-  console.log("Menu vehicle hit, miss, repeat and exhaust decay passed");
+  console.log("Menu vehicle hit, miss, hold, release and exhaust decay passed");
   const oldRatio=devicePixelRatio;
   devicePixelRatio=3;
   assert.equal(mapResolution(315,100).join(","),"945,300");
@@ -1537,9 +1539,21 @@ function exerciseMenu(){
    assert(window.lastPlot.isOrthographicCamera&&window.lastCamera.isPerspectiveCamera);
    assert.equal(plot.width,630);assert.equal(plot.height,200);
    const ev={pointerId:1,isPrimary:true,button:0,clientX:50,clientY:15,detail:1};
-   map.onpointerdown(ev);map.onpointermove({...ev,clientX:90});map.onlostpointercapture();map.onclick(ev);
+   map.onpointerdown(ev);map.onpointermove({...ev,clientX:90});map.onlostpointercapture(ev);map.onclick(ev);
    assert(d$&&bm>0);
-   if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture();map.onclick(ev)}
+   if(n===0){
+     const second={...ev,pointerId:2,clientX:100,isPrimary:false};
+     map.onpointerdown(ev);map.onpointerdown(second);
+     map.onpointermove({...second,clientX:200});assert.equal(mapZoom,3);
+     f2(.016);
+     const cam=window.lastPlot;cam.updateMatrixWorld();
+     const marker=window.leadMarker.position.clone().project(cam);
+     assert(Math.hypot(marker.x,marker.y)<1e-5,"Pinch follows the lead marker");
+     assert(Number.isFinite(cam.left)&&mapTouches.size===2);
+     map.onpointerup(second);map.onpointermove({...ev,clientX:66});
+     map.onpointerup(ev);map.onclick(ev);assert(d$&&mapTouches.size===0);
+   }
+   if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture(ev);map.onclick(ev)}
    assert(!d$&&!pl("menu").classList.contains("previewing"));
   }
   pl("setupLogo").onclick();
@@ -1921,7 +1935,7 @@ function exerciseApex(){
  const chosen=pl("tracks").children.find(b=>+b.dataset.n!==Qi);
  chosen.onclick();assert(d$);
  menuIdle(90000);menuIdle(119999);assert.equal(_l,"menu");
- menuIdle(120000);assert.equal(_l,"demo");assert.equal(Qi,+chosen.dataset.n);assert(!d$);
+ menuIdle(120000);assert.equal(_l,"demo");assert.equal(Qi,+chosen.dataset.n);assert(!d$);assert.equal(pl("demoTrack").textContent,Je[Qi][0]);
  const secondDemo=Qi;demoInput({type:"pointerdown"});assert.equal(_l,"menu");assert.notEqual(Qi,secondDemo);
  let suppressed=false;demoInput({type:"click",stopImmediatePropagation:()=>suppressed=true});assert(suppressed);
  const buttons=Array.from({length:16},()=>({pressed:false,value:0}));

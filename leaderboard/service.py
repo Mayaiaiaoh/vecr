@@ -1,4 +1,4 @@
-"""Standalone VECR trial board. Run behind an HTTPS reverse proxy."""
+"""Standalone VECR trial and race boards. Run behind an HTTPS reverse proxy."""
 import hashlib
 import json
 import os
@@ -29,13 +29,13 @@ def database():
     return db
 
 
-def valid(data, track):
+def valid(data, track, laps=1):
     if not isinstance(data, dict) or set(data) != {"nickname", "ms", "model"}:
         return False
     ms, model, nick = data["ms"], data["model"], data["nickname"]
     return (isinstance(nick, str) and NICK.fullmatch(nick)
             and type(model) is int and 0 <= model < 15
-            and type(ms) is int and TRACK_LENGTHS[track] * 25 <= ms <= 1_800_000)
+            and type(ms) is int and TRACK_LENGTHS[track] * laps * 25 <= ms <= 1_800_000)
 
 
 def allowed(db, address):
@@ -63,10 +63,13 @@ def application(env, start):
         if origin not in origins:
             return reply("403 Forbidden", {"error": "Origin not allowed"})
         headers.append(("Access-Control-Allow-Origin", origin))
-    match = re.fullmatch(r"/v1/trials/([0-9]|1[0-5])", env["PATH_INFO"])
+    match = re.fullmatch(r"/v1/(trials|races)/([0-9]|1[0-5])", env["PATH_INFO"])
     if not match:
         return reply("404 Not Found", {"error": "Unknown circuit"})
-    track = int(match[1])
+    race = match[1] == "races"
+    circuit = int(match[2])
+    # Preserve existing trial keys 0–15. Reserve 16–31 for three-lap races.
+    track = circuit + (16 if race else 0)
     method = env["REQUEST_METHOD"]
     if method == "OPTIONS":
         return reply("200 OK", {})
@@ -89,8 +92,8 @@ def application(env, start):
                     if not 0 < length <= 512 or env.get("CONTENT_TYPE") != "application/json":
                         return reply("400 Bad Request", {})
                     data = json.loads(env["wsgi.input"].read(length))
-                    if not valid(data, track):
-                        return reply("400 Bad Request", {"error": "Invalid trial"})
+                    if not valid(data, circuit, 3 if race else 1):
+                        return reply("400 Bad Request", {"error": "Invalid time"})
                     with db:
                         db.execute("""INSERT INTO times VALUES (?, ?, ?, ?, ?, ?)
                             ON CONFLICT(track,pilot) DO UPDATE SET
@@ -100,7 +103,7 @@ def application(env, start):
                                    (track, pilot, data["nickname"], data["model"],
                                     data["ms"], time.time_ns()))
             rows = db.execute("""SELECT nickname, model, ms FROM times WHERE track=?
-                                ORDER BY ms, recorded LIMIT 10""", (track,))
+                                ORDER BY ms, recorded LIMIT ?""", (track, 5 if race else 10))
             return reply("200 OK", {"scores": [dict(nickname=n, model=m, ms=t) for n, m, t in rows]})
     except (ValueError, UnicodeError):
         return reply("400 Bad Request", {})

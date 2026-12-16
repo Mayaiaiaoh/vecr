@@ -39,6 +39,18 @@ class Board(unittest.TestCase):
         self.assertEqual(len(self.call("DELETE", pilot=2)), 1)
         self.assertEqual(self.call("DELETE"), [])
 
+    def test_race_top_five(self):
+        board = {"PATH_INFO": "/v1/races/15"}
+        self.call("POST", track=15)
+        self.call("POST", code=400, **board)
+        for i in range(7):
+            self.call("POST", pilot=i, ms=144000-i, **board)
+        rows = self.call("POST", pilot=6, ms=155000, **board)
+        self.assertEqual([row["ms"] for row in rows], list(range(143994, 143999)))
+        self.assertEqual(self.call(PATH_INFO="/v1/races/0"), [])
+        self.assertEqual(self.call("DELETE", pilot=6, **board)[0]["ms"], 143995)
+        self.assertEqual(self.call(track=15)[0]["ms"], 41000)
+
     def test_top_ten(self):
         for i in range(14):
             self.call("POST", pilot=i, ms=39000-i)
