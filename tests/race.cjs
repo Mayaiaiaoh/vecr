@@ -69,16 +69,24 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  // Use a non-Plymouth draw so falling back to the first circuit always fails.
  const boot=game.replace("const index=Math.floor(Math.random()*schedule.length);","const index=1;");
  assert.notEqual(boot,game);
- const images=html.split('<script type="text/javascript">window.vecrSkies(')[1].split("</script>")[0];
+ const images=html.split('<script type="text/javascript">window.vecrSky(').slice(1);
+ assert.equal(images.length,5);
  vm.runInNewContext(boot,page);
  assert.equal(nodes.coursePlot.width,1520);assert.equal(nodes.coursePlot.height,1520);
  assert.equal(nodes.tracks.children.length,16);
  assert(nodes.loadName.textContent&&sandbox.lastCamera.isOrthographicCamera);
  assert(!nodes.veLoad.classList.contains("ready"));
- vm.runInNewContext("window.vecrSkies("+images,page);
+ assert.equal(nodes.loadPercent.textContent,"13%");
+ for(const [idx,part] of images.entries()){
+   vm.runInNewContext("window.vecrSky("+part.split("</script>")[0],page);
+   assert.equal(nodes.loadPercent.textContent,Math.round((idx+2)*100/8)+"%");
+   assert(!nodes.veLoad.classList.contains("ready"));
+ }
  for(let i=0;i<5&&!nodes.veLoad.classList.contains("ready");i++)queue.shift()(i*17);
  assert(nodes.veLoad.classList.contains("ready"));
- assert.equal(typeof page.vecrSkies,"undefined");
+ assert.equal(typeof page.vecrSky,"undefined");
+ assert.equal(nodes.loadPercent.textContent,"100%");
+ assert.equal(nodes.veLoad.style["--loaded"],"100%");
  assert.equal(+nodes.veLoad.dataset.track,7);
  assert.equal(nodes.raceCaption.textContent,"Race · "+nodes.loadName.textContent);
  assert(page.document.title.endsWith(nodes.loadName.textContent));
