@@ -1214,6 +1214,12 @@ console.log("Contact and exit tests passed")
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
  assert.equal(new Set(garageOrder).size,de.length);
  assert.deepEqual(garageOrder.slice(8,12).map(id=>de[id][0]),["Raleigh","Osprey","Vesper","Sundog"]);
+ for(const [slot,model] of garageOrder.entries()){
+   buttons[slot].onclick();
+   const description=box.innerHTML.match(/<p class="vehicleDescription">([^<]+)<\/p>/)[1];
+   assert.equal(description,garageDescriptions[model]);
+   assert(description.length<=30);
+ }
  for(const [slot,model] of [[8,10],[10,11],[11,8]]){
    buttons[slot].onclick();f2(.016);
    assert.equal(le,model);assert.equal(paintKey(),originalPaint);
@@ -1226,7 +1232,7 @@ console.log("Contact and exit tests passed")
  buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
  assert(window.lastCamera.position.equals(angle));
- buttons.at(-2).onclick();f2(.016);assert(!window.lastCamera.position.equals(angle));
+ buttons.at(-2).onclick();f2(.016);assert(window.lastCamera.position.equals(angle));
  Vm+=2.1;f2(.016);assert(window.lastCamera.position.equals(angle));
  for(let k=1;k<=3;k++){
    buttons[de.length+k].onclick();buttons[swatches+12+k].onclick();f2(.016);

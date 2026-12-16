@@ -47,6 +47,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #garageBox .pilotCard,#panel .licence{color:var(--acid);border-left:2px solid var(--acid);padding:9px;background:#1d3046;width:100%}
 #garageBox .main{min-width:138px;font-size:16px}
 #garageBox section{font-size:14px}#garageBox p{margin:10px 0;font-size:14px}
+#garageBox .vehicleDescription{white-space:nowrap;overflow:hidden;text-overflow:ellipsis;line-height:18px;font-size:clamp(11px,2.1vw,14px)}
+@media(orientation:portrait){#garageBox .vehicleDescription{font-size:clamp(12px,4vw,14px)}}
 #panel *{touch-action:pan-y}#panel section{font-size:15px}
 #panel select{min-width:0;max-width:60%;text-overflow:ellipsis}
 @media(max-width:480px){#panel select{padding:10px 3px;font-size:12px;letter-spacing:0}}#panel #pauseMusic{display:flex;align-items:center;gap:8px;margin-top:12px}#panel #pauseSong{min-width:0;flex:1;max-width:none}#panel #skipSong{flex:0 0 auto;font-size:13px;padding:10px 8px;margin:0;white-space:nowrap}#panel button{margin-right:4px}#panel{z-index:5}
@@ -13980,12 +13982,29 @@ function I2(){
 }
 // Display order is independent of chassis IDs stored in saves and ghosts.
 const garageOrder=de.map((_,id)=>({8:10,10:11,11:8})[id]??id);
+const garageDescriptions=[
+  "Balanced twin drives",
+  "Light fins for quick turns",
+  "Long nose, compact pods",
+  "Forked neon rails",
+  "Wide stance, exposed axles",
+  "Swept, upturned wingtips",
+  "Split wings, twin jets",
+  "Carbon fins, high top speed",
+  "Agile twin-ring hoverbike",
+  "Split nose, swept fins",
+  "Short-wheelbase rally coupé",
+  "Low-drag cycle, violet lights",
+  "Four-element front wing",
+  "Long-wheelbase single-seater",
+  "Brushed-metal hover coupé"
+];
 function Tr(){
 if(_l!=="garage"){bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
-let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","A short-wheelbase rally coupé with flared wings, a steep windscreen and a raked rear hatch.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
+let $=pl("garageBox"),l=de[le];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
 garagePaint.map((e,t)=>'<button class="swatch '+(polishedMetal(e)?"metal ":"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · <span style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆ Drive glow</span></p><div class="garageActions"><button>Test boost</button><button class="main">Select team</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0)le=garageOrder[t];
 else if(part<paintParts.length)paintPart=part;
