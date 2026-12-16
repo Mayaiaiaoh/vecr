@@ -522,7 +522,8 @@ function exercise(){
      for(let k=0;k<cameraCycle.length;k++){
        xm(k);f2(.016);const trackRotation=cam.quaternion.clone();
        setPresentation("vehicleCamera",true);f2(.016);
-       assert(cam.quaternion.angleTo(trackRotation)<.03,"Smooth follow entry "+Oc[k]);
+       const entryRotation=cam.quaternion.clone();
+       f2(.016);assert(cam.quaternion.angleTo(entryRotation)<.03,"Smooth follow movement "+Oc[k]);
        for(let frame=0;frame<30;frame++)f2(.016);
        assert(cam.quaternion.angleTo(trackRotation)>.05,"Vehicle orientation in "+Oc[k]);
        setPresentation("vehicleCamera",false);
@@ -2079,6 +2080,12 @@ function exerciseVehicles(){
     return car.followPose.rotation;
   });
   assert(turns.every(q=>q.angleTo(turns[0])<1e-6));
+  const settled={},turning=new oe;
+  turning.rotation.set(0,-.32,.35,"YXZ");
+  for(let tick=0;tick<60;tick++)vehicleFollowPose(settled,turning,1/60);
+  const behind=new bc(0,0,1).applyQuaternion(settled.followPose.heading);
+  assert(behind.distanceTo(new bc(0,0,1).applyQuaternion(turning.quaternion))<.001,
+    "Camera settles directly behind the chassis even when it rolls");
   assert.deepEqual(de[3].slice(0,2),["Venom","RX-9"]);
   for(const detail of [false,true]){
     const rows=corsaRings(detail),mid=rows[(rows.length-1)/2];
@@ -2269,6 +2276,29 @@ function exerciseVehicles(){
   for(let frame=0;frame<60;frame++)ym(.012);
   assert.equal(El.x,stopped);
   console.log("Skylance centreline and stationary steering, launch and braking passed");
+  N6.ArrowRight=N6.KeyS=false;
+  setPresentation("vehicleCamera",true);
+  for(const id of [0,7,10]){
+    It();Qi=id;le=id===7?10:0;an(false);beginCountdown();_l="race";
+    El.v=23;
+    const bend=qi.reduce((a,b,i)=>Math.abs(b.turn)>Math.abs(qi[a].turn)?i:a,0);
+    for(const side of [-1,1]){
+      El.x=side*.75;El.lean=side*.28;El.noseYaw=side*.19;
+      El.s=bend+.25;
+      for(let k=0;k<cameraCycle.length;k++){
+        if(cameraCycle[k]>=4)continue;
+        xm(k);f2(.016);
+        const camera=window.lastCamera,ship=window.testShip;
+        camera.updateMatrixWorld();
+        const pivot=ship.body.getWorldPosition(new bc());
+        assert(Math.abs(pivot.clone().project(camera).x)<1e-6,"Centred "+Oc[k]+" on "+Je[id][0]);
+        const relative=camera.position.clone().sub(pivot).applyQuaternion(ship.group.quaternion.clone().multiply(El.followPose.heading).invert());
+        assert(relative.z>0&&Math.abs(relative.x)<1e-6,"Behind vehicle in "+Oc[k]);
+      }
+    }
+  }
+  setPresentation("vehicleCamera",false);
+  console.log("All four external cameras centred at both track edges on bends");
 }
 
 function exerciseDuels(){
