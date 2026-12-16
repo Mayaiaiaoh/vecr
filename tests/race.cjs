@@ -1203,8 +1203,8 @@ console.log("Contact and exit tests passed")
  box.querySelectorAll=()=>buttons;
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
  assert.equal(new Set(garageOrder).size,de.length);
- assert(box.innerHTML.indexOf(">Vesper</button>")<box.innerHTML.indexOf(">Raleigh</button>"));
- for(const [slot,model] of [[10,11],[11,10]]){
+ assert.deepEqual(garageOrder.slice(8,12).map(id=>de[id][0]),["Raleigh","Osprey","Vesper","Sundog"]);
+ for(const [slot,model] of [[8,10],[10,11],[11,8]]){
    buttons[slot].onclick();f2(.016);
    assert.equal(le,model);assert.equal(paintKey(),originalPaint);
    assert(box.innerHTML.includes('class="active">'+de[model][0]+"</button>"));
@@ -1954,6 +1954,17 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  assert.deepEqual(de[3].slice(0,2),["Venom","RX-9"]);
+  for(const detail of [false,true]){
+    const rows=corsaRings(detail),mid=rows[(rows.length-1)/2];
+    assert(mid.top(0)[1]>mid.top(1)[1]+.12,"CS-3 roof crown");
+    assert(mid.top(0)[1]>rows[0].top(0)[1]+.9);
+    assert(mid.top(0)[1]>rows.at(-1).top(0)[1]+.8);
+    for(const [i,row] of rows.entries()){
+      assert(!i||rows[i-1].z<row.z);
+      for(const side of [-1,1])assert.deepEqual(row.top(side),row.flank(side,0));
+    }
+  }
   assert.deepEqual(de.slice(13,15).map(c=>c.slice(0,2)),[["Kaspa","C-16"],["Corsa","CS-3"]]);
   assert(!vehicleCamera);
   const camera=new oe,group=new oe,body=new oe;

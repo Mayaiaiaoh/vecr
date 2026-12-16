@@ -5033,7 +5033,7 @@ let y=new zt({vertexColors:!0});for(let o of n.values()){let h=ur(o);$.add(new S
 ["Singapore","Marina Bay · Night race",0xdebfff,0xff70ca,0x75fff5,0x253055],
 ["Suzuka","Japan · Suzuka, Mie",0xfff5df,0xff9dac,0xfe414b,0xd1e3ef],
 ["Laguna Seca","USA · Salinas, California",0xffdfa6,0xff9632,0x439bef,0xe3ceaf],
-["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Glitch","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
+["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Venom","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
 // displacements cancel, keeping the original start grid and a closed loop.
 function extendDunes(points, metres){
   const joins=[200,520,820], tau=2*Math.PI;
@@ -8554,7 +8554,7 @@ function raleighPanels(parent,paint,liner){
 }
 // A bevelled box retains flat mounting faces and rolls the highlights around
 // corners. Build the bevel before batching the static trim.
-function raleighTrim(parent,mat,x,y,z,w,h,d,radius,crown=false){
+function roundedTrim(parent,mat,x,y,z,w,h,d,radius,crown=false){
   const spans=crown?10:5;
   const geo=new ti(w,h,d,spans,5,spans),pos=geo.attributes.position,norm=geo.attributes.normal;
   const p=new hi(),v=new hi();
@@ -8612,6 +8612,28 @@ function raleighCabin(quad,detail){
   }
   quad("paint",corner(-1,false,1),corner(-1,true,1),corner(1,true,1),corner(1,false,1));
 }
+// Each ring is [longitudinal station, half width, centre height]. The roof
+// and glass share the same boundary points, including the distance model.
+function corsaRings(detail){
+  const stations=[[-1.94,1.635,.556],[-1.39,1.54,.914],[-.81,1.404,1.31],
+    [-.48,1.347,1.476],[-.18,1.322,1.565],[.28,1.308,1.603],
+    [.72,1.326,1.56],[1.04,1.367,1.47],[1.52,1.445,1.294],
+    [2.17,1.541,.994],[2.78,1.618,.735]];
+  const spline=new F$(stations.map(row=>new hi(...row)));
+  const count=detail?40:10;
+  return Array.from({length:count+1},(_,i)=>{
+    const {x:z,y:w,z:h}=spline.getPoint(i/count);
+    const base=.53+(z+1.94)*.038;
+    const rise=Math.max(0,h-base);
+    const top=u=>[w*u,h-(.016+.13*rise)*(.52*u*u+.48*u**6),z];
+    const flank=(side,v)=>{
+      const edge=top(side);
+      return [side*(w+(1.654-w)*v+.089*rise*Math.sin(Math.PI*v)),edge[1]*(1-v)+(base-.032)*v,z];
+    };
+    return {z,top,flank};
+  });
+}
+
 function Qr($,l,i){
   const factory=[0xa21332,0x087d94,0xda5a12,0x563ba8,0x006743,0xc32419,0x194aa6];
   const primary=$<8?l:factory[$-8];let e=new oe,t=new oe;e.add(t);let a=1383473,H=4675188,c=15856895,n=1194074,m=new Map;function r(h){return m.has(h)||m.set(h,new za({color:h,metalness:h===n?.68:h===l?.54:h===a?.19:.32,roughness:h===n?.09:h===l?.21:h===a?.56:.33,flatShading:h!==n&&h!==l,side:pi})),m.get(h)}function s(h,M){let P=[],q=[];M.forEach(([O,b,T,al,Hl],W)=>{for(let[rl,gl]of[[-.57,1],[.57,1],[1,.1],[.64,-1],[-.64,-1],[-1,.1]])P.push(b+al*rl,T+Hl*gl,O);let G=W*6;for(let rl=0;rl<6;rl++){let gl=G+rl,Dl=G+(rl+1)%6;W&&q.push(gl-6,gl,Dl,Dl-6,gl-6,Dl),rl>0&&rl<5&&(W||q.push(G,gl,Dl),W===M.length-1&&q.push(G,Dl,gl))}});let C=new $i;return C.setAttribute("position",new yl(P,3)),C.setIndex(q),C.computeVertexNormals(),zl(t,C,r(h))}function d(h,M,P,q,C,O,b,T=0){let al=zl(t,new ti(C,O,b),typeof h=="object"?h:r(h),M,P,q);return al.rotation.y=T,al}let f=si(6619135),B=si(16725342),j=si(16777215),I=[-5,-4,-6.2,-5.7,-4,-3.7,-4,-6.5,-4.63,-4.96,-4.63,-5.55,-5.45,-5.96,-5.04][$],Z=[2.24,2.63,1.86,2.34,1.05,2.42,1.02,1.81,1.03,1.03,1.03,1.03,.48,.48,1.16][$],D=12937523,F=9257514,u=1119270,N=si(16721891),L=si(16755744);function J(h,M,P,parent=t){let q=new F$(P.map(C=>new hi(...C)));zl(parent,new Ga(q,15,M,6,!1),typeof h=="object"?h:r(h))}function R(h,M,P,q,C,O){let b=zl(t,new oi(q,q*.91,C,12),typeof O=="object"?O:r(O),h,M,P);b.rotation.x=ri/2}const wheels=[],hoverFans=[];let wing=null;
@@ -8643,58 +8665,83 @@ if($===14){
   });
   Object.assign(steel,{map:grain,roughness:.32,metalness:.59,flatShading:true});
   Object.assign(r(rubber),{roughness:.91,metalness:.02});
-  function panel(material,...points){
-    const g=new $i;
-    g.setAttribute("position",new yl(points.flat(),3));
-    g.setAttribute("uv",new yl([0,0,1,0,1,1,0,1],2));
-    g.setIndex([0,1,2,0,2,3]);g.computeVertexNormals();
-    return zl(t,g,typeof material==="object"?material:r(material));
-  }
   steel.name="brushed steel";
-  // Each station defines the deck, folded shoulder, rub strip and inset sill.
-  const sections=[[-4.45,1.56,.21],[-3.86,1.79,.32],[-1.68,1.84,.55],[1.53,1.84,.64],[2.74,1.79,.7],[3.42,1.71,.72]];
-  const profile=([z,w,y],side)=>[[0,y,z],[side*(w-.15),y,z],[side*w,y-.115,z],
-    [side*w,.085,z],[side*w,-.015,z],[side*(w-.12),-.31,z],[side*(w-.23),-.41,z]];
-  for(let h=1;h<sections.length;h++){
-    for(const side of [-1,1]){
-      const p=profile(sections[h-1],side),q=profile(sections[h],side);
-      [steel,steel,steel,dark,primary,H].forEach((mat,k)=>panel(mat,p[k],q[k],q[k+1],p[k+1]));
+  steel.flatShading=r(primary).flatShading=false;
+  const trim=(col,...args)=>roundedTrim(t,typeof col==="object"?col:r(col),...args);
+  // Indexed strips share normals along each curved surface.
+  function skin(mat,rows){
+    const coords=[],faces=[],uv=[],cols=rows[0].length;
+    for(const [j,row] of rows.entries())for(const [k,p] of row.entries()){
+      coords.push(...p);uv.push(k/(cols-1),j/(rows.length-1));
+      const i=j*cols+k;
+      if(j&&k)faces.push(i-cols-1,i-1,i,i-cols-1,i,i-cols);
+    }
+    const g=new $i();
+    g.setAttribute("position",new yl(coords,3));g.setAttribute("uv",new yl(uv,2));
+    g.setIndex(faces);g.computeVertexNormals();zl(t,g,mat);
+  }
+  const hull=new F$([[-4.45,1.545,.205],[-4.24,1.673,.267],[-3.77,1.793,.339],
+    [-2.69,1.864,.48],[-1.94,1.837,.559],[-.27,1.79,.617],
+    [1.5,1.875,.69],[2.68,1.834,.74],[3.19,1.769,.742],[3.42,1.67,.701]].map(p=>new hi(...p)));
+  const hullRows=Array.from({length:37},(_,k)=>hull.getPoint(k/36));
+  const deck=({x:z,y:w,z:y},u)=>[w*u,y-.038*u*u-.05*u**10,z];
+  // Fold both sides into the bonnet mesh for a continuous highlight across the shoulders.
+  const rim=(row,sign)=>{
+    const {x:z,y:w,z:y}=row;
+    const depth=Math.min(.088,y-.181);
+    return [[sign*(w+.028),y-.088-depth*.3,z],[sign*(w+.045),y-.088-depth*.76,z],[sign*(w+.046),.093,z]];
+  };
+  skin(steel,hullRows.map(row=>[
+    ...rim(row,-1).reverse(),...Array.from({length:25},(_,k)=>deck(row,(k-12)/12)),...rim(row,1)
+  ]));
+  const rings=corsaRings(true);
+  const crown=(mat,rows)=>skin(mat,rows.map(row=>Array.from({length:21},(_,k)=>row.top((k-10)/10))));
+  crown(r(n),rings.slice(0,13));
+  crown(steel,rings.slice(12,29));
+  crown(r(n),rings.slice(28));
+  const seam=(mat,thickness,rows,u)=>J(mat,thickness,rows.map(row=>row.top(u)));
+  seam(dark,.031,rings.slice(12,29),0);
+  for(const sign of [-1,1]){
+    const edge=hullRows.map(row=>{
+      const {x:z,y:w}=row;
+      return [[sign*(w+.046),.093,z],[sign*(w+.033),.016,z],[sign*(w-.018),-.17,z],
+        [sign*(w-.094),-.276,z],[sign*(w-.22),-.366,z]];
+    });
+    const strip=(mat,lo,hi)=>skin(mat,edge.map(row=>sign>0?row.slice(lo,hi):row.slice(lo,hi).reverse()));
+    strip(r(dark),0,2);strip(r(primary),1,4);strip(r(H),3,5);
+    const sidePane=(mat,rows)=>skin(mat,rows.map(row=>Array.from({length:7},(_,k)=>row.flank(sign,sign>0?k/6:1-k/6))));
+    sidePane(r(n),rings.slice(0,29));sidePane(steel,rings.slice(28));
+    seam(steel,.042,rings,sign);
+    seam(primary,.019,rings.slice(12,29),sign*.079);
+    J(dark,.027,rings.map(row=>row.flank(sign,.97)));
+    J(dark,.034,Array.from({length:7},(_,k)=>rings[24].flank(sign,k/6)));
+    J(dark,.012,hullRows.slice(1,17).map(row=>deck(row,sign*.65)));
+    for(const row of [hullRows[18],hullRows[23]]){
+      const {x:z,y:w,z:y}=row;
+      J(dark,.012,[[1.648*sign,y-.027,z],deck(row,sign),[(w+.044)*sign,y-.16,z],[(w+.046)*sign,.09,z]]);
     }
   }
-  d(dark,0,-.385,-.42,2.94,.13,7.73);
-  d(dark,0,-.071,-4.44,3.12,.56,.16);
-  d(H,0,-.344,-4.37,3.22,.088,.35);
+  // Curve the rear louvres with the hatch instead of stacking flat blocks.
+  for(let j=28;j<40;j+=2){
+    skin(r(dark),[j,j+1,j+2].map((index,k)=>Array.from({length:13},(_,m)=>{
+      const p=rings[index].top((m-6)*.155);p[1]+=[.018,.074,.058][k];return p;
+    })));
+  }
+  trim(dark,0,-.355,-.42,2.98,.16,7.73,.075);
+  trim(dark,0,-.074,-4.35,3.18,.536,.35,.164);
+  trim(H,0,-.313,-4.35,3.17,.087,.345,.043);
   for(const y of [-.23,-.15,-.07,.01,.09])d(rubber,0,y,-4.53,.96,.036,.046);
-  d(steel,0,.17,-4.45,2.86,.078,.17);
-  d(dark,0,.12,3.42,3.43,1.05,.19);
-  d(steel,0,.68,3.44,3.43,.08,.23);
-  d(primary,0,.168,3.51,3.39,.094,.092);
-  d(dark,0,1.51,.29,2.72,.09,1.54);
-  panel(n,[-1.69,.55,-1.68],[1.69,.55,-1.68],[1.36,1.52,-.48],[-1.36,1.52,-.48]);
-  panel(n,[-1.36,1.52,1.06],[1.36,1.52,1.06],[1.64,.7,2.74],[-1.64,.7,2.74]);
-  for(let k=0;k<8;k++)d(dark,0,1.54-k*.1,1.14+k*.205,2.7+k*.063,.057,.178).rotation.x=.24;
+  trim(steel,0,.157,-4.415,2.98,.113,.224,.056);
+  trim(dark,0,.12,3.32,3.405,1.05,.394,.192);
+  trim(steel,0,.649,3.396,3.345,.121,.29,.06);
+  trim(primary,0,.168,3.51,3.31,.094,.092,.044);
   for(const side of [-1,1]){
-    const x=side*1.84;
+    const x=side*1.88;
     const line=(material,radius,...path)=>J(material,radius,path.map(([w,y,z])=>[side*w,y,z]));
-    line(dark,.012,[1.03,.227,-4.4],[1.12,.33,-3.86],[1.21,.56,-1.68]);
-    d(steel,side*.79,1.566,.29,1.1,.065,1.51);
-    d(primary,side*.107,1.568,.21,.07,.06,1.38);
-    const A=[side*1.69,.55,-1.68],C=[side*1.36,1.52,-.48],D=[side*1.36,1.52,1.06];
-    const E=[side*1.69,.64,1.53],F=[side*1.64,.7,2.74];
-    panel(n,A,E,D,C);
-    panel(steel,E,[side*1.665,.67,2.135],F,D);
-    line(steel,.053,[1.69,.55,-1.68],[1.525,1.035,-1.08],[1.36,1.52,-.48]);
-    line(steel,.062,[1.36,1.52,1.06],[1.5,1.11,1.9],[1.64,.7,2.74]);
-    line(dark,.036,[1.69,.62,.75],[1.53,1.08,.69],[1.36,1.52,.63]);
-    line(dark,.023,[1.69,.55,-1.68],[1.69,.595,-.075],[1.69,.64,1.53]);
-    for(const z of [-1.47,.75]){
-      const y=.55+(z+1.68)*.09/3.21;
-      line(dark,.014,[1.69,y,z],[1.84,y-.115,z],[1.84,.075,z]);
-    }
     d(dark,x,.386,.52,.045,.078,.31);
     d(H,x,.408,.52,.058,.036,.26);
     d(dark,side*1.8,.64,-1.16,.32,.07,.106);
-    d(primary,side*1.98,.709,-1.14,.31,.145,.21,side*.15);
+    trim(primary,side*1.98,.709,-1.14,.31,.145,.21,.069).rotation.y=side*.15;
     d(n,side*1.96,.71,-1.034,.268,.098,.021,side*.15);
     d(H,side*1.02,.016,-4.534,.988,.232,.048);
     for(const offset of [.789,1.25]){
@@ -8707,9 +8754,9 @@ if($===14){
     s(dark,[[1.82,duct,.74,.28,.12],[2.58,duct,.93,.46,.34],[3.54,duct,1.06,.49,.42]]);
     for(const edge of [-1,1])d(H,duct+edge*.427,1.07,3.25,.07,.78,.79).rotation.x=-.13;
     for(let k=0;k<6;k++)d(rubber,duct,1.19+k*.064,2.36+k*.226,.88,.07,.16).rotation.x=-.28;
-    d(rubber,duct,1.06,3.58,.93,.84,.17);
-    d(H,duct,1.06,3.678,.81,.69,.04);
-    d(dark,duct,1.06,3.71,.74,.62,.04);
+    trim(rubber,duct,1.06,3.58,.93,.84,.17,.084);
+    trim(H,duct,1.06,3.655,.81,.69,.094,.046);
+    trim(dark,duct,1.06,3.685,.74,.62,.09,.044);
     line(f,.024,[1.845,.19,1.48],[1.79,.659,2.46],[1.6,.783,3.29],[1.54,.8,3.39]);
     for(let k=0;k<5;k++)d(k===4?L:k===0?j:B,side*(.57+k*.226),.375,3.537,.184,.18,.055);
     for(const w of [.22,.48,1.48])d(H,side*w,-.224,3.37,.043,.36,.57).rotation.x=.16;
@@ -8803,7 +8850,7 @@ else if($===12){
 else if($===10){
   const paint=r(primary);
   paint.flatShading=false;
-  const trim=(col,...args)=>raleighTrim(t,typeof col==="object"?col:r(col),...args);
+  const trim=(col,...args)=>roundedTrim(t,typeof col==="object"?col:r(col),...args);
   raleighPanels(t,paint,r(u));
   trim(u,0,.13,-.25,2.48,.97,7.36,.12);
   trim(primary,0,.29,-3.89,3.22,.84,.35,.13);
@@ -10540,7 +10587,15 @@ function distantBody(ship,model,colour){
   }
   if(model===14){
     section(0,1.85,-4.45,3.45,.74,0xb7c2ce);
-    section(0,1.29,-1.62,1.1,1.55,0x223551);
+    const canopy=corsaRings(false);
+    for(let k=1;k<canopy.length;k++){
+      const a=canopy[k-1],b=canopy[k];
+      const top=(row,u)=>point(...row.top(u));
+      for(const side of [-1,1]){
+        body.quad(top(a,0),top(a,side),top(b,side),top(b,0),k>3&&k<=7?0xb7c2ce:0x223551);
+        body.quad(top(a,side),point(...a.flank(side,1)),point(...b.flank(side,1)),top(b,side),k>7?0x87919f:0x223551);
+      }
+    }
     for(const side of [-1,1]){
       for(const z of [-2.76,2.3]){
         const x=side*1.86;
@@ -13690,7 +13745,7 @@ function I2(){
     ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca,true);
 }
 // Display order is independent of chassis IDs stored in saves and ghosts.
-const garageOrder=de.map((_,id)=>id===10?11:id===11?10:id);
+const garageOrder=de.map((_,id)=>({8:10,10:11,11:8})[id]??id);
 function Tr(){
 if(_l!=="garage"){bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;

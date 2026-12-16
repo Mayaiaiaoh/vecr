@@ -9,7 +9,7 @@ let buttons, markup;
 const fields = {panel:{hidden:false},pilotName:{value:"Racer17"}};
 const saved = new Map(), requests = [];
 const client = {
-  Qi:8,Je:{8:["Plymouth City"]},de:{3:["Glitch"]},crypto:require("node:crypto").webcrypto,AbortSignal,
+  Qi:8,Je:{8:["Plymouth City"]},de:{3:["Venom"]},crypto:require("node:crypto").webcrypto,AbortSignal,
   pl:id=>fields[id],readRun:()=>({time:41.237,model:3,frames:[[1234]]}),
   clockText:t=>t,localStorage:{getItem:k=>saved.get(k),setItem:(k,v)=>saved.set(k,v)},
   $n:(title,body,actions)=>{markup=body;buttons=actions},
