@@ -314,6 +314,8 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 #veLoad strong{font:1000 italic clamp(17px,2.3vw,48px)/1 Arial;letter-spacing:-.065em;color:white}
 #veLoad strong i{color:#e1ff39}
 #veLoad h2{margin:0;font:1000 italic clamp(24px,5.3vw,100px)/.95 Arial;letter-spacing:-.055em;overflow-wrap:anywhere;text-wrap:balance}
+/* Nürburgring needs room for the italic final G in the landscape column. */
+#veLoad:where([data-track="2"]) h2{font-size:min(4.8vw,100px);white-space:nowrap;text-wrap:nowrap}
 #veLoad small,#veLoad span{font:700 clamp(10px,1.1vw,17px)/1.5 monospace;letter-spacing:.08em;color:#c2d5e7}
 #veLoad small{color:var(--route)}
 #veLoad aside{border-block:1px solid #b1d8ff42;padding:1.4vh 0;display:flex;gap:1em;flex-wrap:wrap;justify-content:space-between}
