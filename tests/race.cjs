@@ -14,7 +14,7 @@ assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV
 assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","KeyE","ShiftLeft","KeyV","Space","KeyB"]);
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
-const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
+const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:image=>ctx.lastImage=image,createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
@@ -1609,6 +1609,26 @@ function exerciseMenu(){
 }
 
 function exerciseEvents(){
+ for(const road of [true,false]){
+   const texture=solaraSand(road),data=texture.image.getContext("2d").lastImage.data;
+   assert.equal(texture.image.width,512);
+   let low=255,high=0;
+   for(let k=1;k<data.length;k+=4){
+     low=Math.min(low,data[k]);high=Math.max(high,data[k]);
+     assert.equal(data[k+2],255);
+   }
+   assert(high-low>60);
+   texture.dispose();
+ }
+ const studio=showroom(6,garagePaint[0]);
+ for(const yaw of [0,1.3,3.7]){
+   const poses=[],renderer={render(scene,cam){poses.push(cam.position.clone())}};
+   previewBoostEnd=-1;studio.draw(renderer,844,390,1,yaw);
+   previewBoostEnd=3;studio.draw(renderer,844,390,2,yaw);
+   studio.draw(renderer,844,390,4,yaw);
+   assert(poses.every(p=>p.equals(poses[0])),"Boost preserves garage orbit");
+ }
+ previewBoostEnd=-1;Mm(studio.scene);
  const store=new Map();
  localStorage={getItem:k=>store.get(k)??null,setItem:(k,v)=>store.set(k,v),removeItem:k=>store.delete(k)};
  assert.equal(circuitWeather(3,0).sand,0);
@@ -1689,6 +1709,17 @@ function exerciseEvents(){
  circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"0042");assert.equal(circuitBook(Qi).raceTag,"MAYA");
  assert(pl("records").innerHTML.includes('Best lap: <strong class="holder">0042</strong>'));
  assert(pl("records").innerHTML.includes('Best race: <strong class="holder">MAYA</strong>'));
+ assert.equal((recordTables(Qi).match(/<tr>/g)||[]).length,10);
+ assert.equal((recordTables(Qi).match(/<td><\/td><td><\/td>/g)||[]).length,5);
+ assert.deepEqual(circuitBook(Qi).top.race.map(row=>row.tag),["MAYA","AB12"]);
+ Wm();
+ for(const t of [124,121,123,122,128,122])assert(!logTime("race",t));
+ podiumRecord();assert(!entry.hidden);
+ tag.value="TOP5";tag.oninput();submit();circuitBooks.clear();
+ const top=circuitBook(Qi).top.race;
+ assert.equal(top.map(row=>row.time).join(),"120,121,122,123,124");
+ assert.equal(top.map(row=>row.tag).join(),"MAYA,TOP5,TOP5,TOP5,TOP5");
+ assert.equal(circuitBook(Qi).raceTag,"MAYA");
  assert.equal(F6(59.999),"01:00.00");
  assert.equal(F6(60.01),"01:00.01");
  assert.equal(resolutionStep(1,30),.86);
@@ -1761,7 +1792,14 @@ function exerciseEvents(){
  El.done=Fe=3;El.laps=[1,1,1];recordFrame();liveFinish();assert(!reel);
  f2(.016);assert(window.lastScene.getObjectByName("Finish podium").visible);
  for(let k=0;k<20;k++)f2(.1);
- assert(!El.finishShot);assert.equal(El.done,3);It();
+ assert(!El.finishShot);assert.equal(El.done,3);
+ for(const r of re){r.done=3+r.i;r.laps=[1,1,1]}
+ Fe=El.done;I2();
+ assert(!pl("podiumRecords").hidden);
+ pl("podiumRecords").onclick();
+ assert(pl("ceremony").hidden&&pl("panel").innerHTML.includes("Fastest laps"));
+ pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+ assert(!pl("ceremony").hidden&&pl("panel").hidden);It();
  console.log("Direct podium, charge bolts, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }

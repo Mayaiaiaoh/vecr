@@ -302,6 +302,15 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 .raceRow.own{background:#c8ff2b15;box-shadow:inset 2px 0 var(--acid)}
 .raceRow strong{text-align:right}
 .raceRow small{letter-spacing:0}
+.recordTables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
+.recordTables table{border-collapse:collapse;table-layout:fixed;width:100%;font:700 clamp(11px,2.9vw,14px) monospace;font-variant-numeric:tabular-nums}
+.recordTables caption{color:var(--acid);font:bold italic 14px Arial;text-align:left;padding-bottom:6px;text-transform:uppercase}
+.recordTables tr{background:#102443;border-bottom:2px solid #080e23}
+.recordTables th{width:14%;color:#a6c3dd;text-align:center}
+.recordTables td{height:clamp(26px,5vh,42px);text-align:right;padding-right:5px}
+.recordTables td:first-of-type{width:30%;color:#ffda71;text-align:left;padding:0}
+.recordTables tr:first-child{background:#213753}
+@media(max-width:410px){.recordTables{grid-template-columns:1fr;gap:10px}.recordTables table{font-size:13px}}
 .roundSummary p,.tie{font-size:13px}
 @media(max-height:470px){
  #ceremony header{padding-top:6px}
@@ -412,7 +421,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
     <button id="recordSave" type="submit" disabled>Save</button>
   </form>
 </div>
-<nav><button id="advance"></button><button hidden id="watchReplay">Highlights</button><button id="viewBoard"></button><button id="returnMenu">Main menu</button></nav></footer>
+<nav><button id="advance"></button><button hidden id="watchReplay">Highlights</button><button hidden id="podiumRecords">Records</button><button id="viewBoard"></button><button id="returnMenu">Main menu</button></nav></footer>
 </div><style>
 #recordStrip{display:flex;width:fit-content;max-width:96vw;margin:0 auto 1vh;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;border-left:3px solid var(--acid);background:#061327f5;box-sizing:border-box}
 #ceremony #recordCaption{color:#b7f4ff;letter-spacing:.035em;text-transform:uppercase}
@@ -503,7 +512,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 #replayUI strong{display:block;color:#78ffeb;text-transform:uppercase;letter-spacing:.24em;padding:calc(3vh + env(safe-area-inset-top)) 0 5px}
 #replayUI nav{position:absolute;bottom:calc(4vh + env(safe-area-inset-bottom));width:100%;display:flex;gap:6px;justify-content:center}
 #replayUI button{pointer-events:auto;font-size:clamp(11px,2vw,15px);padding:12px 2vw}
-#watchReplay[hidden],#replayUI[hidden]{display:none}
+#podiumRecords[hidden],#watchReplay[hidden],#replayUI[hidden]{display:none}
 </style>
 <div id="replayUI" hidden><strong id="replayTitle"></strong><span id="replayTime"></span>
 <nav><button id="replayToggle">Pause</button><button id="finishPhoto">Finish photo</button><button id="leaveReplay">Podium</button></nav></div>
@@ -7592,6 +7601,42 @@ function solaraPyramids(scene){
   }
 }
 
+// Bake seamless wind ripples once. Both textures use the same wind direction,
+// with flatter, compressed sand on the racing line. No per-frame shading pass.
+function solaraSand(road){
+  const size=512;
+  return Xe(size,size,(ctx,w,h)=>{
+    const image=ctx.createImageData(w,h),pixels=image.data;
+    const wave=new Float32Array(4096);
+    for(let i=0;i<wave.length;i++)wave[i]=Math.sin(i*Math.PI/2048);
+    const sin=phase=>wave[Math.floor(phase*4096)&4095];
+    let seed=road?3201:917;
+    for(let y=0;y<h;y++){
+      const v=y/h,drift=sin(2*v)*.035;
+      for(let x=0;x<w;x++){
+        const u=x/w,wind=u+drift;
+        const sweep=sin(wind+v)+.55*sin(3*wind-2*v);
+        const dune=2*v-u+.2*sweep;
+        const phase=(road?19:13)*v+2*u+.45*sweep+.14*sin(5*u+3*v);
+        // Short dark lee face, broader sunlit face and a narrow bright crest.
+        const fold=sin(phase+.105*sin(phase));
+        const crest=Math.max(0,sin(phase+.31));
+        const ripple=fold*14+crest**6*15+4*sin(phase*2+sin(3*u-v)*.3);
+        const relief=sin(dune)*16+sin(2*dune+.14)*7+6*sweep;
+        const lane=road?Math.max(0,sin(6*wind+.25))**4:0;
+        seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+        const grit=(seed/4294967296-.5)*26;
+        const light=(relief+ripple)*(road?.66:1)-lane*17+grit;
+        const i=(y*w+x)*4;
+        pixels[i]=(road?222:235)+light*.68;
+        pixels[i+1]=(road?153:177)+light;
+        pixels[i+2]=(road?87:107)+light*.85;
+        pixels[i+3]=255;
+      }
+    }
+    ctx.putImageData(image,0,0);
+  });
+}
 // Continuous sand shelves and wind-cut sandstone alongside the extended route.
 function solaraBasin(scene,track){
   solaraPalace(scene,track);
@@ -7632,17 +7677,9 @@ function solaraBasin(scene,track){
       ctx.fillRect(random()*w,random()*h,1+random()*6,1);
     }
   });
-  const grains=Xe(256,256,(ctx,w,h)=>{
-    ctx.fillStyle="#efb56d";ctx.fillRect(0,0,w,h);
-    for(let x=0;x<w;x++)for(let y=-24;y<h+24;y+=8){
-      const ridge=y+6*sin(x*PI/128+y*.049)+2*cos(x*PI/32-y*.098);
-      ctx.fillStyle="#ae592b32";ctx.fillRect(x,ridge,1,2);
-      ctx.fillStyle="#ffefb745";ctx.fillRect(x,ridge+2,1,1);
-    }
-    for(let j=0;j<9000;j++){
-      ctx.fillStyle=j%2?"#70391c22":"#ffedac42";ctx.fillRect(random()*w,random()*h,1,1);
-    }
-  });
+  const grains=solaraSand(false);
+  // Keep the original rock placement sequence independent of the new texture.
+  for(let j=0;j<18000;j++)random();
   const floor=(x,z)=>new hi(x,-189+17*sin(x*.016+z*.009)+13*sin(z*.026+x*.007),z);
   for(let x=-4300;x<4300;x+=75)for(let z=-3900;z<3900;z+=75){
     const a=floor(x,z),b=floor(x+75,z),c=floor(x+75,z+75),d=floor(x,z+75);
@@ -7688,8 +7725,14 @@ function solaraBasin(scene,track){
       return [15,20,29,43,69,108,144].map((x,j)=>{
         const p=a.pos.clone().addScaledVector(a.right,side*wc*a.width*x);
         p.addScaledVector(a.u,[0,.85,4,12,23,8,0][j]*(1+.5*wave+.19*cos(i*PI/12+j)));
+        // Leave the deck edge and the outer skirt fixed. Shade opposite slopes
+        // differently so the folds remain legible beyond the texture mip levels.
+        const ridge=i*PI/24+side*j*.91+.63*sin(i*PI/60);
+        const height=[0,.34,1.25,3.8,6.4,4.2,0][j];
+        p.addScaledVector(a.u,height*(sin(ridge)+.28*sin(2*ridge+.6)));
         if(j===6)p.y=-228;
-        const shade=.83+.16*side*sin(i*PI/48+j*.72)+.08*cos(i*PI/15+j);
+        const shade=.86+.13*side*sin(i*PI/48+j*.72)+.08*cos(i*PI/15+j)
+          +Math.min(1,height)*.16*(cos(ridge)+.4*cos(2*ridge+.6));
         return [p,new ol([0xf6dcc7,0xfffbe6,0xffe6bd,0xfff6cd,0xffe7ca,0xe8baaa,0xb58384][j]).multiplyScalar(shade)];
       });
     };
@@ -8346,7 +8389,7 @@ function showroom(model,paint){
     cam.left=-(w+left)*units/2;cam.right=(w-left)*units/2;
     cam.top=(h-bottom)*units/2;cam.bottom=-(h+bottom)*units/2;
     const preview=time<previewBoostEnd;
-    const angle=preview?.59:2.24+drag;
+    const angle=2.24+drag;
     cam.position.set(Math.sin(angle)*24,10.5,Math.cos(angle)*24).add(focus);
     cam.lookAt(focus);cam.updateProjectionMatrix();
     driveGlow(ship,preview?1:.44+.055*Math.sin(time*3),0,0,preview,time,preview,true);
@@ -8982,7 +9025,7 @@ for(const jet of k){
   const strip=zl(t,new ti($===14?.93:$>=12?.31:.51,.092,.085),stopLamp,$===14?Math.sign(jet.plume.position.x)*1.04:jet.plume.position.x,$===14?.555:$>=8?.49:.79,3.55);
   strip.name="Brake lamp";
 }
-let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,axles,hoverFans,jets:k,shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){return[0,3,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===3?"#da9355":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===3||$===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
+let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,axles,hoverFans,jets:k,shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){if($===3)return solaraSand(true);return[0,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
 const shoreMap=Xe(azure?1024:1,azure?1024:1,(ctx,w,h)=>{
   ctx.fillStyle="black";ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation="lighten";
@@ -12989,7 +13032,7 @@ function br(el, screen) {
     xc();
   };
   el.onpointermove = event => {
-    if (preview() && event.buttons) { previewBoostEnd=-1;bm += event.movementX * .013; return; }
+    if (preview() && event.buttons) { bm += event.movementX * .013; return; }
     if (!rt.has(event.pointerId)) return;
     if(slide(event.pointerId,event))xc();
   };
@@ -13642,15 +13685,20 @@ function saveBests(id,book){
 }
 function circuitBook(id){
   if(circuitBooks.has(id))return circuitBooks.get(id);
-  const book={lap:null,race:null};
-  function retain(type,t){
-    if(Number.isFinite(t)&&t>0&&(!book[type]||t<book[type]))book[type]=t;
+  const book={lap:null,race:null,top:{lap:[],race:[]}};
+  function retain(type,time,tag){
+    if(!Number.isFinite(time)||time<=0)return;
+    const rows=book.top[type];
+    if(!rows.some(row=>row.time===time))rows.push({time,tag:validTag(tag)?tag:""});
+    if(!book[type]||time<book[type])book[type]=time;
   }
   try{
     const data=JSON.parse(localStorage.getItem(timeKey(id)))||{};
     for(const type of ["lap","race"]){
-      if(Array.isArray(data[type]))for(const row of data[type])retain(type,row?.time);
-      else retain(type,data[type]);
+      if(Array.isArray(data[type])){
+        for(const row of data[type])retain(type,row?.time,row?.tag);
+      }else retain(type,data[type],data[type+"Tag"]);
+      if(Array.isArray(data.top?.[type]))for(const row of data.top[type])retain(type,row?.time,row?.tag);
     }
     const legacy=[];
     if(id!==0&&id!==6&&id!==4)for(let grid=1;grid<=8;grid++)for(let level=0;level<3;level++)for(const items of [true,false]){
@@ -13659,7 +13707,10 @@ function circuitBook(id){
       if(time>0&&Number.isFinite(time)){retain("race",time);legacy.push(key)}
     }
     for(const type of ["lap","race"]){
-      if(book[type]&&data[type]===book[type]&&validTag(data[type+"Tag"]))book[type+"Tag"]=data[type+"Tag"];
+      const rows=book.top[type];
+      rows.sort((a,b)=>a.time-b.time);
+      rows.splice(5);
+      if(rows[0]?.tag)book[type+"Tag"]=rows[0].tag;
     }
     if(book.race&&data.race===book.race&&Number.isInteger(data.raceModel)&&de[data.raceModel])book.raceModel=data.raceModel;
     if(legacy.length||Array.isArray(data.lap)||Array.isArray(data.race)){
@@ -13671,8 +13722,13 @@ function circuitBook(id){
 }
 function logTime(type,time){
   if(!Number.isFinite(time)||time<=0)return false;
-  const book=circuitBook(Qi);
-  if(book[type]&&time>=book[type])return false;
+  const book=circuitBook(Qi),rows=book.top[type];
+  if(rows.some(row=>row.time===time)||rows.length===5&&time>=rows[4].time)return false;
+  const result={time,tag:""};
+  rows.push(result);rows.sort((a,b)=>a.time-b.time);rows.splice(5);
+  (El.placedTimes??=[]).push(result);
+  // Only a new first place replaces the best-time ghost and earns a record call.
+  if(rows[0]!==result){saveBests(Qi,book);return false}
   book[type]=time;
   if(type==="race")book.raceModel=le;
   delete book[type+"Tag"];
@@ -13687,18 +13743,36 @@ function validTag(value){
 function recordText(book,type){
   return (book[type+"Tag"]?book[type+"Tag"]+" · ":"")+bestText(book[type]);
 }
+function recordTables(id){
+  const book=circuitBook(id);
+  function table(type,heading){
+    const rows=book.top[type];
+    return '<table><caption>'+heading+'</caption><tbody>'+Array.from({length:5},(_,i)=>{
+      const row=rows[i];
+      return '<tr><th scope="row">'+(i+1)+'</th><td>'+(row?.tag||"")+'</td><td>'+
+        (row?clockText(row.time):"")+'</td></tr>';
+    }).join("")+'</tbody></table>';
+  }
+  return '<div class="roundSummary"><small>'+Je[id][0]+' · '+(temporaryRecords?"This tab":"This device")+
+    '</small></div><div class="recordTables">'+table("lap","Fastest laps")+table("race","Race times")+'</div>';
+}
 // Keep the entry attached to this finish when the live podium becomes final.
 function podiumRecord(){
   const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
   const save=pl("recordSave"),caption=pl("recordCaption");
   const earned=["race","lap"].filter(type=>El.recordTimes?.[type]===book[type]&&!book[type+"Tag"]);
+  const placed=(El.placedTimes||[]).filter(row=>!row.tag&&(book.top.race.includes(row)||book.top.lap.includes(row)));
   if(!El.entryOpened){
     input.value="";El.entryOpened=true;
   }
   const label=earned.length===2?"New lap + race":earned.length?"New "+earned[0]:"Race record";
-  caption.textContent=label+" · "+recordText(book,earned[0]||"race")+(temporaryRecords?" · Tab only":"");
-  form.hidden=!earned.length;
-  if(!earned.length)return;
+  const result=placed.find(row=>book.top.race.includes(row))||placed[0];
+  const summary=!earned.length&&result?
+    "Top 5 "+(book.top.race.includes(result)?"race":"lap")+" · "+clockText(result.time):
+    label+" · "+recordText(book,earned[0]||"race");
+  caption.textContent=summary+(temporaryRecords?" · Tab only":"");
+  form.hidden=!placed.length;
+  if(!placed.length)return;
   input.oninput=()=>{
     input.value=input.value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,4);
     save.disabled=!validTag(input.value);
@@ -13708,6 +13782,7 @@ function podiumRecord(){
   form.onsubmit=event=>{
     event.preventDefault();
     if(driver!==El||id!==Qi||!validTag(input.value)||form.hidden)return;
+    for(const row of placed)row.tag=input.value;
     for(const type of earned){
       if(book[type]===driver.recordTimes[type]&&!book[type+"Tag"])book[type+"Tag"]=input.value;
     }
@@ -13756,7 +13831,7 @@ function podiumHome(){
   if(wipe)return;
   switchCircuit("menu",()=>{Qi=st;It()});
 }
-function liveFinish(){pl("watchReplay").hidden=true;
+function liveFinish(){pl("watchReplay").hidden=pl("podiumRecords").hidden=true;
   if(_l==="race"){
     _l="finishing";Ba();
     El.newBest=logTime("race",El.done);
@@ -13825,6 +13900,12 @@ function I2(){
     timingTower();
     pl("watchReplay").hidden=highlights.length<2;
     pl("watchReplay").onclick=()=>{openReplay(showPodium)};
+    pl("podiumRecords").hidden=false;
+    pl("podiumRecords").onclick=()=>{
+      pl("timingTower").classList.remove("show");
+      stage.hidden=true;pl("shade").hidden=false;
+      $n("Records",recordTables(Qi),{Podium:showPodium});
+    };
     panel.hidden=true;pl("shade").hidden=true;stage.hidden=false;
     pl("roundName").textContent=round+Je[Qi][0];
     pl("finishTitle").textContent=title;
