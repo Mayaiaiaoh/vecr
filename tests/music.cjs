@@ -17,6 +17,12 @@ const state={document:{hidden:false},window:{addEventListener:noop},_m:noop,Audi
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
   for(const [,file] of raceTracks)check(file);
+  assert.equal(raceTracks.length,19);
+  assert.equal(savedSong("12"),0);
+  assert.equal(savedSong("music/grime.mp3"),0);
+  assert.equal(savedSong("11"),11);
+  assert.equal(savedSong("13"),savedSong("music/liquid.mp3"));
+  assert.equal(savedSong("20"),19);
   syncRaceMusic(true);assert(!racePlayer);
   gridWaiting=false;syncRaceMusic();const player=racePlayer;
   assert(!player.loop);assert.equal(player.src,raceTracks[currentSong][1]);

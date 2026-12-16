@@ -151,18 +151,18 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,20);
+ assert.equal(raceTracks.length,19);
  for(let cycle=0;cycle<4;cycle++){
    const songs=new Set();
-   for(let i=0;i<20;i++){
+   for(let i=0;i<raceTracks.length;i++){
      const last=currentSong;syncRaceMusic(true);
      assert.notEqual(currentSong,last);songs.add(currentSong);
    }
-   assert.equal(songs.size,20);
+   assert.equal(songs.size,raceTracks.length);
  }
- for(let i=1;i<=20;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
+ for(let i=1;i<=raceTracks.length;i++){musicChoice=i;syncRaceMusic(true);assert.equal(currentSong,i-1)}
  musicChoice=0;
- console.log("Twenty-track shuffle and manual selection passed");
+ console.log("Soundtrack shuffle and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
  assert.equal(pl("touch").before,pl("rearView"));

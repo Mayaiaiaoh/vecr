@@ -11949,7 +11949,6 @@ const raceTracks=[
   ["I'm Everywhere (Drum and Bass Mix)","music/everywhere.mp3","TeknoAXE"],
   ["Future Revelations","music/revelations.mp3","TeknoAXE"],
   ["Synthwave G","music/synthwave-g.mp3","TeknoAXE"],
-  ["Beat Timed Grime (Instrumental Remix)","music/grime.mp3","TeknoAXE"],
   ["Reaper Liquid Bass Experiment","music/liquid.mp3","TeknoAXE"],
   ["Objective Cognition","music/cognition.mp3","TeknoAXE"],
   ["Drum and Bass Glue","music/glue.mp3","TeknoAXE"],
@@ -11960,7 +11959,15 @@ const raceTracks=[
   ["Driving to the Future","music/driving.mp3","TeknoAXE"]
 ];
 let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
-try{musicChoice=Number(localStorage.getItem("vecr.song"))||0}catch{}
+// Store the file name so playlist changes cannot move a saved selection.
+function savedSong(value){
+  if(!value)return 0;
+  if(value.startsWith("music/"))return raceTracks.findIndex(song=>song[1]===value)+1;
+  // Legacy choices were one-based. The retired song occupied slot 12.
+  const slot=Number(value);
+  return slot===12?0:slot>12?slot-1:slot;
+}
+try{musicChoice=savedSong(localStorage.getItem("vecr.song"))}catch{}
 if(!Number.isInteger(musicChoice)||musicChoice<0||musicChoice>raceTracks.length)musicChoice=0;
 // Draw without replacement across races, including skips and long races.
 const songQueue=[];
@@ -12885,7 +12892,7 @@ pl("camera").addEventListener("touchstart",event=>{
 },{passive:false});
 applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{
   const paused=_l==="pause";
-  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;chooseSong(l?l-1:drawSong());syncRaceMusic();try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
+  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;chooseSong(l?l-1:drawSong());syncRaceMusic();try{localStorage.setItem("vecr.song",l?raceTracks[l-1][1]:"")}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
   // Pause already has its own live music picker. Keep race rules fixed.
   if(paused)$=$.filter(([label])=>!["Pickups","Class","Soundtrack"].includes(label));
   $n("Race setup",

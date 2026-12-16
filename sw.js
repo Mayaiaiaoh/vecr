@@ -9,7 +9,10 @@ self.addEventListener("install",event=>{
   event.waitUntil(caches.open(SHELL).then(cache=>cache.addAll(files)).then(()=>self.skipWaiting()));
 });
 self.addEventListener("activate",event=>{
-  event.waitUntil(self.clients.claim());
+  event.waitUntil(Promise.all([
+    self.clients.claim(),
+    caches.open(MUSIC).then(cache=>cache.delete(local("music/grime.mp3")))
+  ]));
 });
 async function song(request){
   const cache=await caches.open(MUSIC);

@@ -11,7 +11,7 @@ const caches={open:async name=>{
      assert(fs.existsSync(path.join(__dirname,"..",url.slice(scope.length))));
      files.set(url,new Response("cached"));
    }
- },match:async key=>files.get(key)?.clone(),put:async (key,value)=>files.set(key,value)};
+ },delete:async key=>files.delete(key),match:async key=>files.get(key)?.clone(),put:async (key,value)=>files.set(key,value)};
 }};
 let network=false;
 const context={self,caches,URL,Response,setTimeout:(fn,ms)=>setTimeout(fn,ms).unref(),fetch:async()=>{
@@ -26,7 +26,13 @@ async function fire(name,request){
  return response;
 }
 (async()=>{
- await fire("install");await fire("activate");
+ await fire("install");
+ const audio=await caches.open("vecr-soundtrack-v1");
+ await audio.put(scope+"music/grime.mp3",new Response("old"));
+ await audio.put(scope+"music/liquid.mp3",new Response("keep"));
+ await fire("activate");
+ assert(!await audio.match(scope+"music/grime.mp3"));
+ assert(await audio.match(scope+"music/liquid.mp3"));
  const home=new Request(scope);
  assert.equal(await (await fire("fetch",home)).text(),"cached");
  network=true;assert.equal(await (await fire("fetch",home)).text(),"updated");
