@@ -53,6 +53,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #panel select{min-width:0;max-width:60%;text-overflow:ellipsis}
 @media(max-width:480px){#panel select{padding:10px 3px;font-size:12px;letter-spacing:0}}#panel #pauseMusic{display:flex;align-items:center;gap:8px;margin-top:12px}#panel #pauseSong{min-width:0;flex:1;max-width:none}#panel #skipSong{flex:0 0 auto;font-size:13px;padding:10px 8px;margin:0;white-space:nowrap}#panel button{margin-right:4px}#panel{z-index:5}
 #time{text-align:center;white-space:nowrap}#time small{display:block;color:var(--acid)}
+#elapsedTime{display:block;font-size:2em;line-height:1;font-variant-numeric:tabular-nums}
 #menu h1{font-size:min(9.7vw,14vh)}#info{line-height:1.6}
 @media(max-aspect-ratio:1/1){#menu{top:9%;transform:none}#menu h1{font-size:min(16vw,11vh);margin:2vh 0 3vh}#garageBox{top:2%;transform:none;max-height:47vh}#menu .row button{padding:9px 3px;width:138px}.main{min-width:280px}#tools{top:1%;right:2%}#time{top:85px;left:0;transform:none;text-align:left;font-size:20px}}
 @media(max-height:550px){#menu h1{font-size:14vh;margin:10px 0}.main{padding:9px;margin:8px 0}.row button{padding:7px}#menu{top:50%;transform:translateY(-50%)}}
@@ -511,6 +512,22 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
  #timingTower div{grid-template-columns:1.65em 6.7em 1em 4.1em;height:16px;padding:0 .3em}
 }
 @media(prefers-reduced-motion:reduce){#timingTower{transition:none}}
+/* Keep the clock centred when the compact HUD switches to a second row. */
+@media(max-width:650px),(orientation:portrait){
+  #hud #time{left:50%;transform:translateX(-50%);text-align:center;top:clamp(48px,8vh,76px)}
+}
+@media(orientation:landscape) and (min-width:541px){
+  #hud #time{top:0}
+}
+@media(max-height:510px) and (min-width:761px){
+  #lane{top:max(16%,96px)}
+}
+@media(max-height:500px) and (max-width:760px){
+  #lane{top:max(16%,58px)}
+}
+@media(orientation:landscape) and (max-width:540px){
+  #lane{top:108px}
+}
 #replayUI{position:fixed;inset:0;z-index:65;text-align:center;pointer-events:none;color:white;background:linear-gradient(#061225dc,transparent 24%,transparent 73%,#061225e6);font:700 clamp(12px,2vw,17px) system-ui;letter-spacing:.04em;text-shadow:0 2px 7px #000}
 #replayUI strong{display:block;color:#78ffeb;text-transform:uppercase;letter-spacing:.24em;padding:calc(3vh + env(safe-area-inset-top)) 0 5px}
 #replayUI nav{position:absolute;bottom:calc(4vh + env(safe-area-inset-bottom));width:100%;display:flex;gap:6px;justify-content:center}
