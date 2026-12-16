@@ -41,6 +41,8 @@ sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
 assert(!html.includes('id="startDial"'));
+assert.match(html,/<div id="time"><span id="elapsedTime"><\/span><small id="raceCircuit"><\/small><div id="bulbs">(?:<i><\/i>){3}<\/div><div id="countDigit"[^>]*><\/div><\/div>/);
+assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"));
 {
  const digit=el(),state={pl:()=>digit,calmFX:false,_l:"count",gridWaiting:false,_e:3};
  vm.runInNewContext(src.slice(src.indexOf("function drawCountdown()"),src.indexOf("function beginCountdown()")),state);
@@ -1161,7 +1163,7 @@ for(const id of schedule){
  const gridS=El.s;
  xm(dt%cameraCycle.length);cinematics=true;
  f2(.016);for(let i=0;i<360;i++)ym(.01);
- assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("countDigit").hidden);
+ assert.equal(_e,3);assert.equal(El.s,gridS);assert(pl("countDigit").hidden&&!pl("launch").hidden);
  const gridEye=window.lastCamera.position.clone();
  Vm+=3;f2(.016);assert(window.lastCamera.position.distanceTo(gridEye)<.001);
  if(dt%2)pl("gridStart").onclick();
@@ -1173,7 +1175,7 @@ for(const id of schedule){
  for(const digit of [3,2,1]){
    f2(.016);assert(window.lastCamera.position.distanceTo(driverEye)<.001);
    assert.equal(pl("countDigit").textContent,String(digit));
-   assert(!pl("countDigit").hidden);
+   assert(!pl("countDigit").hidden&&pl("launch").hidden);
    assert.equal(El.s,gridS);assert.equal(Fe,0);
    for(let j=0;j<50;j++)ym(.01);
    d2();assert.equal(pl("countDigit").textContent,String(digit));

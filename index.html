@@ -145,25 +145,29 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 @media(max-height:510px){#menu h1 svg{max-height:13vh}:root{--touch-height:46px}#menu h1{margin:3px 0}}
 #cap{display:block;font-size:12px;color:#b7f6ff;margin-top:3px}#meter{position:relative}#meter:after{content:"";position:absolute;left:30%;top:0;height:100%;width:2px;background:#111827}
 #launch,#lane{position:absolute;left:50%;transform:translateX(-50%);text-align:center;white-space:nowrap;text-shadow:none}
-#countDigit{position:absolute;left:50%;top:36%;transform:translate(-50%,-50%);font:italic 900 clamp(64px,15vh,152px)/1 Arial,sans-serif;color:#fff;text-shadow:0 .035em #07152d,0 0 .13em #07152d,0 0 .25em #39dcff88;pointer-events:none}
+#countDigit{margin-top:clamp(5px,1vh,12px);font:italic 900 clamp(46px,14vh,142px)/1 Arial,sans-serif;color:#fff;text-shadow:0 .035em #07152d,0 0 .13em #07152d,0 0 .25em #39dcff88;pointer-events:none}
 #qualify{display:block;margin:0 auto 6px;font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
 #gridStart{background:var(--acid);color:#09112a;pointer-events:auto;font:900 italic clamp(14px,2.6vh,24px) Arial;padding:10px 20px;margin-bottom:6px}
-#launch:has(#gridStart:not([hidden])){top:49%;bottom:auto;transform:translate(-50%,-50%);pointer-events:auto;z-index:10;width:max-content;max-width:96%}
-#hud:has(#countDigit:not([hidden])) #lane,#launch:has(#gridStart:not([hidden])) #bulbs{display:none}
-#launch{bottom:5%;background:#07102be6;padding:10px 24px 12px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);border-bottom:3px solid var(--acid)}
+#hud:has(#countDigit:not([hidden])) #lane{display:none}
+/* Keep the lights and number in the timer's flow, including while paused. */
+#time:has(#countDigit:not([hidden])){left:50%;top:0;transform:translateX(-50%);text-align:center}
+@media(orientation:portrait),(max-width:540px){
+  #time:has(#countDigit:not([hidden])){top:clamp(48px,8vh,76px)}
+}
+#launch{top:49%;transform:translate(-50%,-50%);pointer-events:auto;z-index:10;width:max-content;max-width:96%;background:#07102be6;padding:10px 24px 12px;clip-path:polygon(6% 0,100% 0,94% 100%,0 100%);border-bottom:3px solid var(--acid)}
 #launch small,#slot{display:block;font:bold 13px monospace;letter-spacing:.08em}#slot{color:var(--acid)}
-#bulbs{display:flex;justify-content:center;gap:14px;margin:8px auto}
+#bulbs{display:none;justify-content:center;gap:14px;width:max-content;margin:clamp(4px,1vh,10px) auto 0;padding:7px 19px;background:#07102be6;border:1px solid #708198;border-radius:24px}
+#time:has(#countDigit:not([hidden])) #bulbs{display:flex}
 #bulbs i{height:22px;width:22px;background:#242e48;border:2px solid #708198;border-radius:50%}
 #bulbs i.lit{background:#ff2142;border-color:#ff96a4;box-shadow:0 0 14px #ff3047}
-#launch:not([hidden])~#readout{opacity:.8}
-#hud:has(#launch:not([hidden])) #kit{visibility:hidden}
+#hud:has(#launch:not([hidden]),#countDigit:not([hidden])) #readout{opacity:.8}
+#hud:has(#launch:not([hidden]),#countDigit:not([hidden])) #kit{visibility:hidden}
 #lane{top:21%;font:900 italic 17px Arial;color:#5effa3;background:#031d20e8;padding:7px 15px;border-bottom:2px solid #46ff92}
 #lane:empty{display:none}
 #call{color:var(--acid)}
 #call.boostCall{transform:translateY(var(--boost-shift,0px))}
-@media(any-pointer:coarse){#launch{bottom:84px}}
-@media(max-width:760px){#launch{top:55%;bottom:auto;transform:translate(-50%,-50%)}#launch small{font-size:11px}#lane{top:32%;font-size:13px}#cap{font-size:10px}}
-@media(max-height:500px){#lane{top:16%}#launch{bottom:60px;top:auto;transform:translateX(-50%);padding:6px 20px}#bulbs{margin:4px 0}#launch small{font-size:11px}}
+@media(max-width:760px){#launch small{font-size:11px}#lane{top:32%;font-size:13px}#cap{font-size:10px}}
+@media(max-height:500px){#lane{top:16%}#launch{padding:6px 20px}#bulbs{padding:4px 14px;gap:11px}#bulbs i{width:18px;height:18px}#launch small{font-size:11px}}
 
 #tracks button:first-child svg{stroke:#ffff00}
 #tracks button{min-width:0;overflow-wrap:anywhere}
@@ -382,7 +386,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Race modes</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
-<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><div id="bulbs"><i></i><i></i><i></i></div><small><span id="gridHint">Press thrust on green</span></small></div><div id="countDigit" hidden aria-live="assertive"></div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
+<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
@@ -11380,7 +11384,7 @@ function hudText(id,value){
     if(id==="call")node.classList.toggle("boostCall",text==="BOOST"||text==="BOOST + CHARGE"||text==="REACTOR BOOST");
   }
 }
-function d2(){boostReadout();shieldReadout();onboardAlerts();if(!trial&&!knockout&&_l!=="end"){timingTower();raceCalls()}pl("zone").style.color="";let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),hudText("speed",Math.round(El.v*qi.step*3.6)),hudText("rank",trial?.qualifying?"Q":trial?"TT":ca),pl("fieldSize").hidden=!!trial,hudText("lap",trial?"1/1":h$(El.crossings,1,3)+"/3"),hudText("elapsedTime",F6(Fe)),hudText("raceCircuit",Je[Qi][0]+(Oe?" · "+(dt+1)+"/"+Je.length:"")),pl("bar").classList.toggle("live",El.charging&&!calmFX),pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,hudText("charge",(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%"),!touchBar.matches&&hudText("cap",El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h");let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);hudText("lane",i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":""),pl("launch").hidden=_l!=="count",
+function d2(){boostReadout();shieldReadout();onboardAlerts();if(!trial&&!knockout&&_l!=="end"){timingTower();raceCalls()}pl("zone").style.color="";let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),hudText("speed",Math.round(El.v*qi.step*3.6)),hudText("rank",trial?.qualifying?"Q":trial?"TT":ca),pl("fieldSize").hidden=!!trial,hudText("lap",trial?"1/1":h$(El.crossings,1,3)+"/3"),hudText("elapsedTime",F6(Fe)),hudText("raceCircuit",Je[Qi][0]+(Oe?" · "+(dt+1)+"/"+Je.length:"")),pl("bar").classList.toggle("live",El.charging&&!calmFX),pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,hudText("charge",(El.charging?"CHARGING ":Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%"),!touchBar.matches&&hudText("cap",El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h");let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);hudText("lane",i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":""),pl("launch").hidden=_l!=="count"||!gridWaiting,
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 hudText("fieldSize"," / "+(knockout?.left??16)),
 sectorTiming(),
@@ -12770,7 +12774,7 @@ function drawCountdown(){
   if(digit.textContent!==String(value))digit.textContent=String(value);
   if(calmFX)return;
   const enter=Math.max(0,1-t/.18)**3,exit=Math.max(0,(t-.87)/.13)**2;
-  digit.style.transform="translate(-50%,"+(-50+15*enter-6*exit)+"%) scale("+(1-.14*enter)+")";
+  digit.style.transform="translateY("+(15*enter-6*exit)+"%) scale("+(1-.14*enter)+")";
   digit.style.opacity=1-.32*enter-.85*exit;
 }
 function beginCountdown(){
