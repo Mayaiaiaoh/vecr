@@ -1912,25 +1912,40 @@ function exerciseApex(){
 function exerciseVehicles(){
   for(const detail of [true,false]){
     const screens=[];
-    brambleCabin((kind,...vertices)=>{
+    raleighCabin((kind,...vertices)=>{
       if(kind!=="glass")return;
       const [a,b,c,d]=vertices;
       if(a[2]!==b[2])return;
       assert(a[1]<d[1]&&b[1]<c[1]);
       assert(Math.abs(a[0])>Math.abs(d[0]));
-      assert(Math.abs(a[2])>Math.abs(d[2]),"BR-6 roof edge must sit inside the screen base");
+      assert(Math.abs(a[2])>Math.abs(d[2]),"RA-6 roof edge must sit inside the screen base");
       screens.push(d[2]-a[2]);
     },detail);
     assert.equal(screens.length,2);
     assert(screens[0]>0&&screens[1]<0&&screens[0]<-screens[1]);
   }
-  const bramble=Qr(10,garagePaint[0],1);
-  const glass=bramble.body.children.find(m=>m.material?.color?.getHex()===0x15435c);
+  assert.deepEqual(de[10].slice(0,2),["Raleigh","RA-6"]);
+  for(const detail of [true,false]){
+    const rows=raleighShell(detail);
+    assert(rows.every((row,i)=>!i||row[0][2]>rows[i-1][0][2]));
+    for(const axle of [-2.49,1.97]){
+      const lips=rows.map(row=>row.at(-1)).filter(p=>Math.abs(p[2]-axle)<1.08);
+      assert(lips.length>=9);
+      for(const [x,y,z] of lips){
+        assert(x>1.75&&Math.hypot(y,z-axle)>1.06,"Raleigh wheel opening");
+      }
+    }
+  }
+  const raleigh=Qr(10,garagePaint[0],1);
+  const paintMesh=raleigh.body.getObjectByName("RA-6 Team lacquer");
+  assert(paintMesh&&paintMesh.material.flatShading===false);
+  for(const attr of Object.values(paintMesh.geometry.attributes))assert(attr.array.every(Number.isFinite));
+  const glass=raleigh.body.children.find(m=>m.material?.color?.getHex()===0x15435c);
   assert(glass&&glass.geometry.attributes.position.count===36);
-  const proxy=distantBody(bramble,10,garagePaint[0]);
+  const proxy=distantBody(raleigh,10,garagePaint[0]);
   assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
-  Mm(bramble.group);
-  console.log("BR-6 windscreen, hatch, quarter glass and distance model passed");
+  Mm(raleigh.group);
+  console.log("RA-6 windscreen, hatch, quarter glass and distance model passed");
   for(const model of [4,10]){
     const ship=Qr(model,garagePaint[0],1);
     const roadUp=new hi(0,1,0);
@@ -1963,7 +1978,7 @@ function exerciseVehicles(){
     }
     Mm(ship.group);
   }
-  console.log("Rivet and Bramble body roll, recovery and planted wheels on banked roads passed");
+  console.log("Rivet and Raleigh body roll, recovery and planted wheels on banked roads passed");
   for(const i of [18,19]){
     const colour=garagePaint[i];
     assert(polishedMetal(colour));

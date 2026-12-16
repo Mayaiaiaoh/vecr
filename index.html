@@ -5022,7 +5022,7 @@ let y=new zt({vertexColors:!0});for(let o of n.values()){let h=ur(o);$.add(new S
 ["Singapore","Marina Bay · Night race",0xdebfff,0xff70ca,0x75fff5,0x253055],
 ["Suzuka","Japan · Suzuka, Mie",0xfff5df,0xff9dac,0xfe414b,0xd1e3ef],
 ["Laguna Seca","USA · Salinas, California",0xffdfa6,0xff9632,0x439bef,0xe3ceaf],
-["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Glitch","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Bramble","BR-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Corsa","C-16",25.2,1.99,9.2],["Cirrus","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
+["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Glitch","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Corsa","C-16",25.2,1.99,9.2],["Cirrus","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
 // displacements cancel, keeping the original start grid and a closed loop.
 function extendDunes(points, metres){
   const joins=[200,520,820], tau=2*Math.PI;
@@ -8483,9 +8483,89 @@ function batchBodywork(body,flap,prefix){
     for(const geo of geometries)geo.dispose();
   }
 }
-// BR-6 glasshouse, shared by the full chassis and distant silhouette.
+// Sweep the bonnet, shoulder and wheel openings together so highlights run
+// continuously from the front wings to the rear quarters.
+function raleighShell(detail){
+  const sections=[],steps=detail?24:8;
+  function section(z,lip=-.32){
+    const distance=Math.min(Math.abs(z+2.49),Math.abs(z-1.97));
+    const flare=Math.exp(-((distance/1.18)**4));
+    const end=Math.max(0,-z-3.64,z-3.1);
+    const width=1.71+.48*flare-1.1*end*end;
+    const deck=1.035-.072*Math.max(0,-z-1.51)-.49*end*end;
+    const crown=Math.max(deck+.21*flare,lip+.175);
+    const shoulder=Math.min(1.56,width-.14);
+    const row=[[0,deck+.025],[shoulder*.79,deck+.014],[shoulder,deck+.41*(crown-deck)],
+      [width-.12,crown-.018],[width-.042,crown-.047],[width,crown-.093],
+      [width-.012,lip+.37*(crown-lip)],[width-.065,lip+.032],[width-.105,lip]];
+    if(!detail)row.splice(3,3,[width,crown-.06]);
+    sections.push(row.map(([x,y])=>[x,y,z]));
+  }
+  for(const z of [-4.03,-4,-3.91,-3.77])section(z);
+  for(const axle of [-2.49,1.97]){
+    if(axle>0)for(const z of [-1.24,-1.07,-.82,-.48,0,.29,.55,.72])section(z);
+    section(axle-1.12);
+    for(let j=0;j<=steps;j++){
+      const angle=Math.PI*j/steps;
+      section(axle-1.075*Math.cos(angle),.035+1.09*Math.sin(angle));
+    }
+    section(axle+1.12);
+  }
+  for(const z of [3.17,3.29,3.42,3.48,3.5])section(z);
+  return sections;
+}
+function raleighPanels(parent,paint,liner){
+  const rows=raleighShell(true),cols=rows[0].length;
+  for(const sign of [-1,1]){
+    const coords=[],faces=[],well=[],edges=[];
+    for(const [j,row] of rows.entries()){
+      for(const [k,[x,y,z]] of row.entries()){
+        coords.push(sign*x,y,z);
+        const i=j*cols+k;
+        if(k&&j)faces.push(i-cols-1,i-1,i,i-cols-1,i,i-cols);
+      }
+      const [x,y,z]=row[cols-1],inner=Math.min(y-.028,row[1][1]-.09);
+      well.push(sign*x,y,z,sign*1.27,inner,z,sign*1.27,-.36,z);
+      const i=j*3;
+      if(j)edges.push(i-3,i-2,i,i,i-2,i+1,i-2,i-1,i+1,i+1,i-1,i+2);
+    }
+    function surface(points,indices,material){
+      if(sign<0)indices.reverse();
+      const geo=new $i();
+      geo.setAttribute("position",new yl(points,3));
+      geo.setAttribute("uv",new yl(new Float32Array(points.length/3*2),2));
+      geo.setIndex(indices);geo.computeVertexNormals();
+      zl(parent,geo,material);
+    }
+    surface(coords,faces,paint);
+    surface(well,edges,liner);
+  }
+}
+// A bevelled box retains flat mounting faces and rolls the highlights around
+// corners. Build the bevel before batching the static trim.
+function raleighTrim(parent,mat,x,y,z,w,h,d,radius,crown=false){
+  const spans=crown?10:5;
+  const geo=new ti(w,h,d,spans,5,spans),pos=geo.attributes.position,norm=geo.attributes.normal;
+  const p=new hi(),v=new hi();
+  for(let i=0;i<pos.count;i++){
+    p.fromBufferAttribute(pos,i);
+    for(const [axis,size] of [["x",w],["y",h],["z",d]]){
+      const half=size/2,core=half-radius;
+      const count=axis==="y"?5:spans;
+      const t=Math.round((p[axis]/size+.5)*count);
+      v[axis]=core*h$((t-2)*2/(count-4)-1,-1,1);
+      p[axis]=Math.sign(t-count/2)*Math.max(0,1-Math.min(t,count-t)/2);
+    }
+    p.normalize();
+    norm.setXYZ(i,p.x,p.y,p.z);
+    v.addScaledVector(p,radius);pos.setXYZ(i,v.x,v.y,v.z);
+  }
+  return zl(parent,geo,mat,x,y,z);
+}
+
+// RA-6 glasshouse, shared by the full chassis and distant silhouette.
 // Negative Z is the bonnet. Both screens narrow and slope in towards the roof.
-function brambleCabin(quad,detail){
+function raleighCabin(quad,detail){
   const corner=(side,rear,h)=>[
     side*(1.56-.21*h),1.035+.855*h,rear?3.08-1.43*h:-1.51+.74*h
   ];
@@ -8710,44 +8790,55 @@ else if($===12){
   d(B,0,.06,3.65,.22,.34,.08);
 }
 else if($===10){
-  // Short rally coupe, glasshouse and deep boxed arches.
-  d(u,0,-.28,-.23,3.21,.4,7.58);
-  d(primary,0,.29,-.26,3.36,1.06,7.52);
-  d(primary,0,.87,-2.69,3.29,.18,2.62).rotation.x=-.065;
-  d(primary,0,.925,.94,3.35,.22,5.10);
-  brambleCabin((kind,...points)=>{
+  const paint=r(primary);
+  paint.flatShading=false;
+  const trim=(col,...args)=>raleighTrim(t,typeof col==="object"?col:r(col),...args);
+  raleighPanels(t,paint,r(u));
+  trim(u,0,.13,-.25,2.48,.97,7.36,.12);
+  trim(primary,0,.29,-3.89,3.22,.84,.35,.13);
+  trim(primary,0,.616,-3.986,2.98,.242,.194,.082);
+  trim(primary,0,.836,3.422,3.05,.28,.18,.079);
+  trim(primary,0,.31,3.33,3.28,1.04,.39,.15);
+  raleighCabin((kind,...points)=>{
     const geo=new $i();
     geo.setAttribute("position",new yl(points.flat(),3));
     geo.setAttribute("uv",new yl([0,0,1,0,1,1,0,1],2));
     geo.setIndex([0,1,2,0,2,3]);geo.computeVertexNormals();
     zl(t,geo,r(kind==="paint"?primary:kind==="glass"?n:u));
   },true);
-  d(primary,0,1.915,.44,2.75,.066,2.45);
-  d(u,0,1.049,-1.56,2.96,.052,.16);
-  d(u,0,.42,-4.04,3.35,.59,.13);
-  d(c,0,-.18,-4.11,3.74,.32,.29);
-  d(a,0,-.41,-4.14,3.84,.15,.42);
-  d(primary,0,1.43,3.37,3.82,.135,.71).rotation.x=-.15;
-  for(let k=0;k<5;k++)d(a,0,1.018,-2.46+k*.16,1.39,.06,.09);
+  const roof=trim(primary,0,1.883,.44,2.74,.145,2.49,.071,true).geometry;
+  const vertices=roof.attributes.position;
+  for(let k=0;k<vertices.count;k++){
+    const x=vertices.getX(k)/1.37,z=vertices.getZ(k)/1.245;
+    vertices.setY(k,vertices.getY(k)+.069*(1-x*x)+.027*(1-z*z));
+  }
+  roof.computeVertexNormals();
+  trim(u,0,1.053,-1.55,2.94,.048,.12,.023);
+  trim(u,0,.392,-4.065,3.13,.49,.115,.055);
+  trim(primary,0,-.092,-4.035,3.54,.39,.55,.15);
+  trim(a,0,-.304,-4.106,3.62,.126,.52,.062);
+  trim(u,0,-.104,-4.313,1.66,.19,.044,.021);
+  trim(primary,0,-.059,3.49,3.57,.4,.47,.155);
+  trim(u,0,.526,3.518,3.08,.38,.068,.032);
+  trim(primary,0,1.393,3.32,3.73,.146,.68,.072).rotation.x=-.142;
+  for(let k=0;k<5;k++)d(a,0,.994+k*.011,-2.48+k*.16,1.31,.044,.089).rotation.x=-.072;
   for(const side of [-1,1]){
     d(u,side*1.59,1.062,-1.12,.28,.11,.24);
-    d(primary,side*1.81,1.142,-1.12,.32,.19,.26);
-    d(H,side*1.81,1.032,-.985,.27,.135,.022);
-    d(u,side*1.686,.868,.44,.038,.065,.325);
-    d(u,side*1.683,.408,.757,.024,1.19,.028);
-    d(a,side*1.69,-.211,-.285,.105,.15,2.46);
-    d(primary,side*1.49,1.08,3.35,.12,.71,.51);
-    d(B,side*1.18,.58,3.53,.88,.27,.09);
-    d(c,side*1.69,.32,-.25,.052,.63,2.19);
-    for(let k=0;k<3;k++)d([0xfac334,0xfb4c22,0xb9152a][k],side*1.73,.34,.16+k*.25,.046,.82,.2).rotation.x=.39;
-    d(j,side*1.16,.42,-4.13,.79,.31,.06);
+    trim(primary,side*1.81,1.142,-1.12,.38,.208,.29,.098);
+    d(H,side*1.81,1.142,-.976,.246,.114,.022);
+    trim(u,side*1.713,.839,.28,.058,.066,.312,.026);
+    // Three slim rally flashes on the flat portion of the door.
+    for(let k=0;k<3;k++)d([0xfac334,0xfb4c22,0xb9152a][k],side*1.717,.319,-.49+k*.164,.024,.67,.119).rotation.x=.39;
+    trim(a,side*1.698,-.23,-.26,.177,.183,2.23,.071);
+    trim(primary,side*1.43,1.095,3.312,.118,.638,.409,.056);
+    trim(B,side*1.062,.541,3.56,.905,.242,.065,.031);
+    d(L,side*1.348,.541,3.595,.22,.152,.016);
+    trim(j,side*1.114,.428,-4.131,.762,.276,.07,.034);
     for(const offset of [.32,.87]){
       R(side*offset,.09,-4.29,.276,.33,u);R(side*offset,.09,-4.47,.22,.055,offset<.5?j:L);
     }
     for(const z of [-2.49,1.97]){
       roadWheel(side,1.79,z,.61,r(c));
-      d(primary,side*1.78,1.07,z,.71,.22,1.89);
-      for(const end of [-1,1])d(primary,side*1.77,.35,z+end*1.04,.69,1.18,.28).rotation.x=-end*.33;
       axles.add(d(u,side*1.8,-.36,z+1.13,.62,.79,.084));
     }
   }
@@ -10452,14 +10543,28 @@ function distantBody(ship,model,colour){
     }
   }else if([4,6,10].includes(model)){
     const rally=model===10,split=model===6;
-    section(0,rally?2:1.44,split?-5.17:-4.42,3.6,rally?1.02:.74,colour);
+    if(!rally)section(0,1.44,split?-5.17:-4.42,3.6,.74,colour);
     if(rally){
-      brambleCabin((kind,a,b,c,d)=>body.quad(point(...a),point(...b),point(...c),point(...d),
+      // Keep the same waistline and arch profile when the distance model takes over.
+      const rows=raleighShell(false);
+      for(const side of [-1,1]){
+        const at=(i,k)=>{const [x,y,z]=rows[i][k];return point(side*x,y,z)};
+        for(let i=1;i<rows.length;i++)for(const [a,b] of [[0,2],[2,3],[3,6]])
+          body.quad(at(i-1,a),at(i,a),at(i,b),at(i-1,b),colour);
+        for(const z of [-2.49,1.97]){
+          const edge=k=>point(side*2.1,.83*Math.cos(k*ri/5),z+.83*Math.sin(k*ri/5));
+          const centre=point(side*2.1,0,z);
+          for(let k=0;k<10;k++)body.quad(edge(k),edge(k+1),centre,centre,0x16171c);
+        }
+      }
+      for(const z of [-4.03,3.5])body.quad(point(-1.55,-.26,z),point(1.55,-.26,z),point(1.55,.76,z),point(-1.55,.76,z),colour);
+      body.quad(point(-1.35,1.92,-.77),point(1.35,1.92,-.77),point(1.35,1.92,1.65),point(-1.35,1.92,1.65),colour);
+      raleighCabin((kind,a,b,c,d)=>body.quad(point(...a),point(...b),point(...c),point(...d),
         kind==="paint"?colour:kind==="glass"?0x23334f:0x10131a),false);
       body.quad(point(-1.91,1.38,3.02),point(-1.91,1.49,3.72),point(1.91,1.49,3.72),point(1.91,1.38,3.02),colour);
     }else section(0,.98,-2.27,2.1,split?1.12:1.85,0x23334f);
     for(const side of [-1,1]){
-      for(const z of split?[-3.15]:[-2.49,2.18])section(side*(rally?1.77:split?2.17:2.56),.56,z-1,z+1,1,colour);
+      if(!rally)for(const z of split?[-3.15]:[-2.49,2.18])section(side*(split?2.17:2.56),.56,z-1,z+1,1,colour);
       if(split)for(const y of [-.39,1.98])body.quad(point(side,.69,.4),point(side,.69,1.6),point(3.4*side,y,3.55),point(3.4*side,y,2.5),colour);
     }
   }else if(model===13){
@@ -13533,7 +13638,7 @@ if(_l!=="garage"){bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
-let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","A short-wheelbase rally coupé with boxed arches, a steep windscreen and a raked rear hatch.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(le+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+de.map((e,t)=>'<button class="'+(t===le?"active":"")+'">'+e[0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
+let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","A short-wheelbase rally coupé with flared wings, a steep windscreen and a raked rear hatch.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(le+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+de.map((e,t)=>'<button class="'+(t===le?"active":"")+'">'+e[0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
 garagePaint.map((e,t)=>'<button class="swatch '+(polishedMetal(e)?"metal ":"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · <span style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆ Drive glow</span></p><div class="garageActions"><button>Test boost</button><button class="main">Select team</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0)le=t;
 else if(part<paintParts.length)paintPart=part;
