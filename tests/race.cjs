@@ -79,7 +79,7 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  for(let i=0;i<5&&!nodes.veLoad.classList.contains("ready");i++)queue.shift()(i*17);
  assert(nodes.veLoad.classList.contains("ready"));
  assert.equal(typeof page.vecrSkies,"undefined");
- assert.equal(+nodes.veLoad.dataset.track,+nodes.tracks.children[1].dataset.n);
+ assert.equal(+nodes.veLoad.dataset.track,7);
  assert.equal(nodes.raceCaption.textContent,"Race · "+nodes.loadName.textContent);
  assert(page.document.title.endsWith(nodes.loadName.textContent));
  console.log("Embedded skies and 3D loading screen handoff passed");
@@ -514,6 +514,8 @@ function exercise(){
      for(let k=0;k<cameraCycle.length;k++){
        xm(k);f2(.016);const trackRotation=cam.quaternion.clone();
        setPresentation("vehicleCamera",true);f2(.016);
+       assert(cam.quaternion.angleTo(trackRotation)<.03,"Smooth follow entry "+Oc[k]);
+       for(let frame=0;frame<30;frame++)f2(.016);
        assert(cam.quaternion.angleTo(trackRotation)>.05,"Vehicle orientation in "+Oc[k]);
        setPresentation("vehicleCamera",false);
      }
@@ -1504,6 +1506,7 @@ console.log("Championship points, podium, team continuity, standings and restart
 
 // Run independently so track changes do not alter seeded championship outcomes.
 function exerciseMenu(){
+  assert.equal(Array.from(pl("tracks").children,b=>+b.dataset.n).join(),"7,3,0,5,4,1,8,6,10,11,12,13,14,15,2,9");
   const map=pl("mapPanel"),plot=pl("menuPlot");
   const oldRatio=devicePixelRatio;
   devicePixelRatio=3;
@@ -1551,6 +1554,22 @@ function exerciseMenu(){
   console.log("Time trial, setup and controls isolate the menu and close on Escape");
   console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
   assert.equal(n,16);
+  an(false);_l="race";tn();
+  const panel=pl("panel"),original=panel.querySelectorAll,racer=El,distance=El.s;
+  const selectors={};
+  panel.querySelectorAll=key=>key==="select"?Array.from(panel.innerHTML.matchAll(/<select aria-label="([^"]+)"/g),m=>selectors[m[1]]={}):[];
+  panel.children.findLast(b=>b.textContent==="Race setup").onclick();
+  assert.equal(_l,"pause");
+  for(const key of ["Class","Pickups","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
+  const nextView=(en+1)%Oc.length;
+  selectors.Camera.selectedIndex=nextView;selectors.Camera.onchange();
+  selectors["Camera follows"].selectedIndex=1;selectors["Camera follows"].onchange();
+  assert(vehicleCamera&&en===nextView&&!pauseDrawn);
+  panel.querySelectorAll=original;
+  pl("setupDone").onclick();assert.equal(panel["aria-label"],"Paused");
+  assert.equal(_l,"pause");tn();assert.equal(_l,"race");
+  assert(El===racer&&El.s===distance&&vehicleCamera&&en===nextView);
+  console.log("Paused setup updates both camera options and preserves race progress");
 }
 
 function exerciseEvents(){
@@ -1885,8 +1904,10 @@ function exerciseApex(){
  onkeydown({type:"keydown",repeat:true,code:"Space"});assert.equal(_l,"menu");
  onkeyup({code:"Space"});
  pl("setup").onclick();menuIdle(34000);menuIdle(86000);assert.equal(_l,"menu");It();
- d$=true;menuIdle(90000);menuIdle(150000);assert.equal(_l,"menu");d$=false;
- menuIdle(151000);menuIdle(181000);assert.equal(_l,"demo");
+ const chosen=pl("tracks").children.find(b=>+b.dataset.n!==Qi);
+ chosen.onclick();assert(d$);
+ menuIdle(90000);menuIdle(119999);assert.equal(_l,"menu");
+ menuIdle(120000);assert.equal(_l,"demo");assert.equal(Qi,+chosen.dataset.n);assert(!d$);
  const secondDemo=Qi;demoInput({type:"pointerdown"});assert.equal(_l,"menu");assert.notEqual(Qi,secondDemo);
  let suppressed=false;demoInput({type:"click",stopImmediatePropagation:()=>suppressed=true});assert(suppressed);
  const buttons=Array.from({length:16},()=>({pressed:false,value:0}));
@@ -1954,6 +1975,18 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  const turns=[30,60,120].map(hz=>{
+    const car={},body=new oe;
+    body.rotation.set(.1,.35,.4);
+    for(let i=0;i<hz/2;i++)vehicleFollowPose(car,body,1/hz);
+    const peak=car.followPose.rotation.clone();
+    body.rotation.set(-.1,-.35,-.4);
+    assert(peak.angleTo(vehicleFollowPose(car,body,0))<1e-6);
+    assert(peak.angleTo(vehicleFollowPose(car,body,1/hz))<.06);
+    for(let i=1;i<hz/10;i++)vehicleFollowPose(car,body,1/hz);
+    return car.followPose.rotation;
+  });
+  assert(turns.every(q=>q.angleTo(turns[0])<1e-6));
   assert.deepEqual(de[3].slice(0,2),["Venom","RX-9"]);
   for(const detail of [false,true]){
     const rows=corsaRings(detail),mid=rows[(rows.length-1)/2];

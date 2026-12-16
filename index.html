@@ -6444,6 +6444,7 @@ function startAttract(){
   if(!wipe)switchCircuit("demo",enterAttract);
 }
 function enterAttract(){
+  d$=false;bm=0;pl("menu").classList.remove("previewing");
   Wm();
   const offset=11-El.s;
   for(const car of re){
@@ -6471,7 +6472,7 @@ function restoreAttractMenu(){
 }
 function menuIdle(now){
   if(document.hidden){endAttract();idleSince=null;return}
-  if(wipe||_l!=="menu"||loader||d$||!pl("panel").hidden||pl("menu").inert){
+  if(wipe||_l!=="menu"||loader||mapDrag||!pl("panel").hidden||pl("menu").inert){
     idleSince=null;return;
   }
   idleSince??=now;
@@ -10943,14 +10944,16 @@ if(y){
   i.setViewOffset(s,d,C?0:-s*.196,C?-d*.2:-d*.066,s,d);
 }else{if(u==="count")j=0;else j+=((J>0?1:0)-j)*km(1,v*6);
   const dynamicView=!calmFX&&(u==="race"||u==="demo"||u==="replay");
-  const bankDelay=dynamicView?h$(M.dx*.23-M.lean*.4,-.46,.46):0;
+  const follow=vehicleCamera&&(u==="race"||u==="count")?vehicleFollowPose(M,h.body,v):null;
+  const cameraSteer=follow?0:L;
+  const bankDelay=dynamicView&&!follow?h$(M.dx*.23-M.lean*.4,-.46,.46):0;
   const surge=dynamicView?h$((M.v-(M.eyeSpeed??M.v))*.68,-1.8,2.4):0;
   M.eyeSpeed=dynamicView?(M.eyeSpeed??M.v)+(M.v-(M.eyeSpeed??M.v))*(1-Math.exp(-6*Math.max(0,v))):M.v;
   // Damped local displacement only. Never feed camera lag into steering.
   const lag=1-Math.exp(-8*Math.max(0,v));
   M.eyeRoll=dynamicView?(M.eyeRoll||0)+(h$(M.lean*.3,-.16,.16)-(M.eyeRoll||0))*lag:0;
   M.eyePitch=dynamicView?(M.eyePitch||0)+((M.braking?-.16:surge*.055)-(M.eyePitch||0))*lag:0;
-  function pose(R){let O=h.body.position.y*P.scale.x+(h.wheels.length?.78:0),b=[16.8,11.2,24.6,34,0,0,0][R]+Tc(0,.83-i.aspect)*12;i.fov=[61,66,62,63,76,76,71][R]+M.v*.34+j*7+surge+(dynamicView&&M.draftTime>0?Math.min(1.6,M.draftTime*2):0)+(C?10:0);let T=(K>0&&!calmFX?K*.14*apex.shake*B$(N*132):0)-(R<4?bankDelay:0),al=new bc(0,1,0).applyQuaternion(P.quaternion);if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster||r.board?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T-M.eyeRoll*.4,O+(R===6?1.38:R===5?1.78:.48)+T+M.eyePitch*.35,(R===6?-.52:-4.3)+M.eyePitch*.48));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(L*.9+Hl*1.52,O-.48-5*h.body.rotation.x,-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.board||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/r.step)%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T+M.eyePitch,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+L*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-L*.57+T,O+W+T+M.eyePitch,Hl+M.eyePitch*2)),i.lookAt(q(-M.x*1.2+L*.5,O+.35,-31))}}
+  function pose(R){let O=h.body.position.y*P.scale.x+(h.wheels.length?.78:0),b=[16.8,11.2,24.6,34,0,0,0][R]+Tc(0,.83-i.aspect)*12;i.fov=[61,66,62,63,76,76,71][R]+M.v*.34+j*7+surge+(dynamicView&&M.draftTime>0?Math.min(1.6,M.draftTime*2):0)+(C?10:0);let T=(K>0&&!calmFX?K*.14*apex.shake*B$(N*132):0)-(R<4?bankDelay:0),al=new bc(0,1,0).applyQuaternion(P.quaternion);if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster||r.board?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T-M.eyeRoll*.4,O+(R===6?1.38:R===5?1.78:.48)+T+M.eyePitch*.35,(R===6?-.52:-4.3)+M.eyePitch*.48));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(cameraSteer*.9+Hl*1.52,O-.48-(follow?0:5*h.body.rotation.x),-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.board||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/r.step)%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T+M.eyePitch,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+cameraSteer*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-cameraSteer*.57+T,O+W+T+M.eyePitch,Hl+M.eyePitch*2)),i.lookAt(q(-M.x*1.2+cameraSteer*.5,O+.35,-31))}}
   if(lookingBack()||!(u==="race"||u==="count"&&!gridWaiting))cameraMove=null;
   if(cameraMove){
     const move=cameraMove;
@@ -10976,7 +10979,7 @@ if(y){
     P.visible=chase>0&&pos.sub(P.position).dot(new bc(0,0,1).applyQuaternion(P.quaternion))>3.6;
     if(t===1)cameraMove=null;
   }else pose(R);
-  if(vehicleCamera&&(u==="race"||u==="count")&&!lookingBack())orientWithVehicle(i,P,h.body);
+  if(follow&&!lookingBack())orientWithVehicle(i,P,h.body,follow);
   else if(dynamicView&&!lookingBack())i.rotateZ(-M.eyeRoll*(R>=4?.065:.145));
 }
 if(u==="race"&&lookingBack()){
@@ -11376,10 +11379,26 @@ function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;
   if(Qi===5){Bi.beginPath();for(let j=370;j<=680;j+=2)Bi.lineTo(...e(j));Bi.strokeStyle="#bf92ff";Bi.lineWidth=3;Bi.stroke()}for(let H of qi.zones){Bi.beginPath();for(let c=H.start;c<=H.end;c+=2)Bi.lineTo(...e(c));Bi.strokeStyle="#4bff94",Bi.lineWidth=4,Bi.stroke()}let[t,a]=e(11);Bi.fillStyle=kr,Bi.fillRect(t-4,a-4,8,8);for(let H=re.length-1;H>=0;H--)if(!re[H].out)Bi.beginPath(),Bi.arc(...e(re[H].s),H?3:6,0,l2),Bi.fillStyle=H?teamColour(H):kr,Bi.fill()}function gi($,l,i,e="sine",t=Li?.currentTime,a=$){if(!Li||ft||_l==="demo")return;let H=Li.createOscillator(),c=Li.createGain();H.type=e,H.frequency.setValueAtTime($,t),H.frequency.exponentialRampToValueAtTime(a,t+l),c.gain.setValueAtTime(i,t),c.gain.exponentialRampToValueAtTime(1e-4,t+l),H.connect(c).connect(Li.destination),H.start(t),H.stop(t+l)}// Commentary uses browser voices when available. All essential calls also appear on screen.
 let vehicleCamera=false;
 try{vehicleCamera=localStorage.getItem("vecr.vehicleCamera")==="1"}catch{}
-function orientWithVehicle(camera,group,body){
+// Dampen only the chassis motion relative to the road so loops stay in sync.
+function vehicleFollowPose(car,body,dt){
+  const state=car.followPose??={angles:body.rotation.clone().set(0,0,0,"YXZ"),velocity:new bc(),rotation:new _i()};
+  const t=h$(dt,0,.1),rate=14,decay=Math.exp(-rate*t);
+  // Exact critically damped spring for a constant input over this frame.
+  function ease(axis,target){
+    const offset=state.angles[axis]-target;
+    const slope=state.velocity[axis]+rate*offset;
+    state.angles[axis]=target+(offset+slope*t)*decay;
+    state.velocity[axis]=(state.velocity[axis]-rate*slope*t)*decay;
+  }
+  ease("x",h$(body.rotation.x*.7,-.16,.16));
+  ease("y",h$(body.rotation.y*.85,-.24,.24));
+  ease("z",h$(body.rotation.z*.52,-.22,.22));
+  return state.rotation.setFromEuler(state.angles);
+}
+function orientWithVehicle(camera,group,body,rotation=body.quaternion){
   // Apply the chassis rotation in the banked road frame around the body centre.
   const pivot=body.position.clone().multiply(group.scale).applyQuaternion(group.quaternion).add(group.position);
-  const turn=group.quaternion.clone().multiply(body.quaternion).multiply(group.quaternion.clone().invert());
+  const turn=group.quaternion.clone().multiply(rotation).multiply(group.quaternion.clone().invert());
   camera.position.sub(pivot).applyQuaternion(turn).add(pivot);
   camera.quaternion.premultiply(turn);
   camera.up.applyQuaternion(turn);
@@ -11426,7 +11445,7 @@ try{
   commentary=canSpeak&&localStorage.getItem("vecr.announcer")==="1";
 }catch{}
 function setPresentation(name,enabled){
-  if(name==="vehicleCamera")vehicleCamera=enabled;
+  if(name==="vehicleCamera"){vehicleCamera=enabled;if(!enabled&&El)El.followPose=null}
   else if(name==="intro")cinematics=enabled;
   else if(name==="assistant"){
     assistant=canSpeak&&enabled;
@@ -12633,7 +12652,7 @@ function storeRaceGhost(){
   catch{El.traceTemporary=true}
 }
 function pauseMenu() {
-  const options={Resume:tn};
+  const options={Resume:tn,"Race setup":pl("setup").onclick};
   options["Driver settings"]=driverSettings;
   if(El.ghostRun)options["GHOST · "+(ghostVisible()?"ON":"OFF")]=flipGhost;
   const note=El.ghostRun?"<p>"+(El.ghostRun.pace?"Estimated pace · time only":"Recorded ghost")+" · "+clockText(El.ghostRun.time)+"</p>":"";
@@ -12687,12 +12706,17 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{
+  const paused=_l==="pause";
+  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
+  // Pause already has its own live music picker. Keep race rules fixed.
+  if(paused)$=$.filter(([label])=>!["Pickups","Class","Soundtrack"].includes(label));
+  $n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
-  apexRows({sky:"Time of day",weather:"Weather"})+
+  (paused?"":apexRows({sky:"Time of day",weather:"Weather"}))+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
-  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
-  pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>$[i][3](l.selectedIndex)});
+  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
+  pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>{$[i][3](l.selectedIndex);if(paused)pauseDrawn=false}});
   bindApex();
   if(canSpeak)pl("testRadio").onclick=()=>{
     pl("testRadio").textContent=ft?"Sound muted":"Preview announcer";
@@ -12897,21 +12921,22 @@ function br(el, screen) {
   el.onpointerup = el.onpointercancel = el.onlostpointercapture = r2;
 }
 br(pl("screen"),true);
+let mapDrag=null;
 {
   const panel=pl("mapPanel");
-  let drag=null,moved=false;
+  let moved=false;
   panel.onpointerdown=ev=>{
     if(!ev.isPrimary||ev.button!==0)return;
     panel.setPointerCapture(ev.pointerId);
-    moved=false;drag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,angle:bm};
+    moved=false;mapDrag={id:ev.pointerId,x:ev.clientX,y:ev.clientY,angle:bm};
   };
   panel.onpointermove=ev=>{
-    if(!drag||ev.pointerId!==drag.id)return;
-    const dx=ev.clientX-drag.x;
-    if(Math.hypot(dx,ev.clientY-drag.y)>5)moved=true;
-    if(moved)bm=drag.angle+dx*.018;
+    if(!mapDrag||ev.pointerId!==mapDrag.id)return;
+    const dx=ev.clientX-mapDrag.x;
+    if(Math.hypot(dx,ev.clientY-mapDrag.y)>5)moved=true;
+    if(moved)bm=mapDrag.angle+dx*.018;
   };
-  panel.onlostpointercapture=panel.onpointercancel=()=>{drag=null};
+  panel.onlostpointercapture=panel.onpointercancel=()=>{mapDrag=null;idleSince=null};
   panel.onclick=ev=>{
     if(moved&&ev.detail)return;
     d$=false;bm=0;h6();
@@ -12927,7 +12952,9 @@ function trackIcon(id){
   const dive=id===5?'<polyline style="fill:none;stroke:#bf92ff;stroke-width:3" points="'+points(route.filter(a=>a.dive))+'"/>':"";
   return '<svg viewBox="-5 -5 110 90"><polygon points="'+points(route)+'"/>'+dive+'</svg>';
 }
-var qr="",st=schedule[0];for(let $ of schedule){let l=document.createElement("button");l.innerHTML=trackIcon($)+"<span><b>"+Je[$][0]+"</b></span>",l.style.setProperty("--track",["#ff9274","#77ebff","#cb94ff","#ffcb56","#ff30cb","#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][$]??("#"+Je[$][3].toString(16).padStart(6,"0"))),l.dataset.n=$,l.onclick=event=>{d$=Qi!==$||!d$;bm=0;Qi=$;h6();if(event?.detail!==0)l.blur()},pl("tracks").append(l)}
+// The circuit picker has its own order, independent of championship rounds.
+const menuOrder=[7,3,0,5,4,1,8,6,10,...schedule.slice(9)];
+var qr="",st=schedule[0];for(let $ of menuOrder){let l=document.createElement("button");l.innerHTML=trackIcon($)+"<span><b>"+Je[$][0]+"</b></span>",l.style.setProperty("--track",["#ff9274","#77ebff","#cb94ff","#ffcb56","#ff30cb","#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][$]??("#"+Je[$][3].toString(16).padStart(6,"0"))),l.dataset.n=$,l.onclick=event=>{d$=Qi!==$||!d$;bm=0;Qi=$;h6();if(event?.detail!==0)l.blur()},pl("tracks").append(l)}
 // Keep the action rows the same height for every circuit.
 function fitMenuNames(){
   const race=pl("single"),caption=pl("raceCaption");
