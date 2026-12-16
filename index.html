@@ -7,6 +7,17 @@
 <meta name="theme-color" content="#070d21">
 <link rel="manifest" href="site.webmanifest">
 <style>
+#nowPlaying{position:absolute;right:0;top:calc(100% + 10px);width:clamp(200px,23vw,314px);box-sizing:border-box;padding:10px 15px;border-left:3px solid var(--acid);background:linear-gradient(112deg,#061227f5,#102744ed);box-shadow:0 4px 16px #020a1c47;pointer-events:none;color:white;text-align:left;font:700 12px/1.25 Arial,sans-serif;animation:songNotice 5s both}
+#nowPlaying span:first-child{font:800 10px monospace;letter-spacing:.12em;color:var(--acid);text-transform:uppercase}
+#nowPlaying strong{display:block;font:italic 900 clamp(14px,1.16vw,19px)/1.1 Arial,sans-serif;margin:4px 0;text-wrap:balance}
+#songArtist{color:#aeefff}
+@keyframes songNotice{0%,100%{opacity:0}6%,87%{opacity:1}}
+@media(max-height:520px),(max-width:600px){
+  #nowPlaying{width:min(31vw,228px);padding:5px 8px;top:calc(100% + 5px);font-size:10px}
+  #nowPlaying span:first-child{display:none}
+  #nowPlaying strong{font-size:12px;margin:0 0 2px}
+}
+@media(max-aspect-ratio:1/1){#nowPlaying{width:min(47vw,240px)}}
 #circuitWipe:not([hidden]){display:grid;place-content:center;position:fixed;inset:0 -12vh;z-index:9999;pointer-events:none;text-align:center;transform:skewX(-10deg);background:repeating-linear-gradient(90deg,transparent 0 7vw,#83e7ff08 7vw calc(7vw + 1px)),linear-gradient(110deg,#07122b 10%,#13365a,#070e23 90%);border-inline:5px solid #84fff3;box-shadow:0 0 25px #2cfcea,inset 14px 0 #145376,inset -14px 0 #145376}
 #circuitWipe img{width:min(44vw,48vh,260px);height:auto;transform:skewX(10deg);filter:drop-shadow(0 8px 24px #03132c99)}
 #demoNotice:not([hidden]){position:fixed;inset:0;z-index:120;display:grid;justify-items:center;align-items:end;padding-bottom:max(8vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 68%,#03091988);cursor:pointer}
@@ -386,7 +397,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="lane"></div><div id="call"></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
-<div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
+<div id="tools"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><span>♫ &nbsp; Now playing</span><strong id="songTitle"></strong><span id="songArtist"></span></div><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
@@ -5022,7 +5033,7 @@ let y=new zt({vertexColors:!0});for(let o of n.values()){let h=ur(o);$.add(new S
 ["Singapore","Marina Bay · Night race",0xdebfff,0xff70ca,0x75fff5,0x253055],
 ["Suzuka","Japan · Suzuka, Mie",0xfff5df,0xff9dac,0xfe414b,0xd1e3ef],
 ["Laguna Seca","USA · Salinas, California",0xffdfa6,0xff9632,0x439bef,0xe3ceaf],
-["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Glitch","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Corsa","C-16",25.2,1.99,9.2],["Cirrus","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
+["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Glitch","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
 // displacements cancel, keeping the original start grid and a closed loop.
 function extendDunes(points, metres){
   const joins=[200,520,820], tau=2*Math.PI;
@@ -6080,7 +6091,7 @@ function raceBroadcast(scene,track,id,point,sun,sky){
   }
   const copter=helicopter(),drones=[drone(),drone()];
   const open=a=>!a.dive&&!a.loop&&!a.air&&!a.cave&&!a.atrium&&!a.tunnel&&!a.street&&!a.glass&&!a.launch;
-  const sponsors=[["VECR.LOL","#dfff39"],["VERDANT","#58ffc2"],["CIRRUS","#63dfff"],["CORSA","#ff704f"],["HELION","#ffd241"],["MANTA","#a993ff"]];
+  const sponsors=[["VECR.LOL","#dfff39"],["VERDANT","#58ffc2"],["CORSA","#63dfff"],["KASPA","#ff704f"],["HELION","#ffd241"],["MANTA","#a993ff"]];
   const boards=[],frames=ce(),pools=ce(),bands=ce();
   const screens=[0,1].map(()=>Xe(512,96,()=>{}));
   function paint(map,index,time){
@@ -8080,7 +8091,7 @@ function coatPanels(body,materials,model,paint,number,primary,stripe){
   lacquer.roughness=finish[0];lacquer.metalness=finish[1];
   if(polishedMetal(paint)){
     lacquer.metalness=.82;lacquer.roughness=.17;
-    // The Cirrus has separate brushed panels surrounding its painted sills.
+    // The Corsa has separate brushed panels surrounding its painted sills.
     const steel=materials.get(0xb7c2ce);
     if(steel){
       steel.color.set(paint);steel.metalness=.83;steel.roughness=.205;
@@ -8334,7 +8345,7 @@ function showroom(model,paint){
 }
 // C-16. Sections run from the nose (-Z) to the rear crash structure (+Z).
 // Keep wheel pivots, the adjustable flap and exhaust independent of the shell.
-function corsaC16(body,paint,number,material,box,rod,wheels){
+function kaspaC16(body,paint,number,material,box,rod,wheels){
   const carbon=0x141925,alloy=4675188,glass=1194074,tyre=0x16171c;
   const trim=number<=2&&details[1]?details[1]:0xf3efe1;
   const gold=0xf5b531,black=0x080b10;
@@ -8706,13 +8717,13 @@ if($===14){
       const x=side*1.86;
       d(dark,side*1.54,-.39,z,.92,.19,.43);
       for(const dz of [-1,1])line(H,.055,[1.51,-.24,z+.69*dz],[1.97,-.33,z+.42*dz],[1.86,-.5,z]);
-      const hub=new oe;hub.name="Cirrus hover wheel";hub.position.set(x,-.715,z);t.add(hub);
+      const hub=new oe;hub.name="Corsa hover wheel";hub.position.set(x,-.715,z);t.add(hub);
       const ring=(radius,thickness,y,mat)=>{
         const mesh=zl(hub,new H$(radius,thickness,8,32),mat,0,y,0);
         mesh.rotation.x=ri/2;
       };
       const tyre=r(rubber);
-      zl(hub,new oi(.71,.71,.325,36),tyre).name="Cirrus tread";
+      zl(hub,new oi(.71,.71,.325,36),tyre).name="Corsa tread";
       for(const face of [-1,1]){
         ring(.64,.071,face*.158,tyre);
         ring(.47,.029,face*.185,r(H));
@@ -8727,12 +8738,12 @@ if($===14){
       hoverFans.push({fan,rotor,side});
     }
   }
-  zl(t,new He(.91,.286),new ji({map:j6("CIRRUS","#101626","#beedff",380)}),0,.38,3.54);
+  zl(t,new He(.91,.286),new ji({map:j6("CORSA","#101626","#beedff",380)}),0,.38,3.54);
   d(primary,0,.756,3.05,1.52,.074,.69);
   d(f,0,.83,3.08,.76,.08,.26);
 }
 else if($===13){
-  wing=corsaC16(t,primary,i,r,d,J,wheels);
+  wing=kaspaC16(t,primary,i,r,d,J,wheels);
 }
 else if($===12){
   const base=primary,accent=0xffc338,nose=-5.45,front=-3.38;
@@ -10910,7 +10921,8 @@ if(y){
     P.visible=chase>0&&pos.sub(P.position).dot(new bc(0,0,1).applyQuaternion(P.quaternion))>3.6;
     if(t===1)cameraMove=null;
   }else pose(R);
-  if(dynamicView&&!lookingBack())i.rotateZ(-M.eyeRoll*(R>=4?.065:.145));
+  if(vehicleCamera&&(u==="race"||u==="count")&&!lookingBack())orientWithVehicle(i,P,h.body);
+  else if(dynamicView&&!lookingBack())i.rotateZ(-M.eyeRoll*(R>=4?.065:.145));
 }
 if(u==="race"&&lookingBack()){
   // A temporary view in the vehicle frame. Steering and the saved camera stay unchanged.
@@ -11307,6 +11319,16 @@ function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;
     const [x,y]=e(971);Bi.fillStyle=Tm;Bi.fillRect(x-3,y-3,6,6);
   }
   if(Qi===5){Bi.beginPath();for(let j=370;j<=680;j+=2)Bi.lineTo(...e(j));Bi.strokeStyle="#bf92ff";Bi.lineWidth=3;Bi.stroke()}for(let H of qi.zones){Bi.beginPath();for(let c=H.start;c<=H.end;c+=2)Bi.lineTo(...e(c));Bi.strokeStyle="#4bff94",Bi.lineWidth=4,Bi.stroke()}let[t,a]=e(11);Bi.fillStyle=kr,Bi.fillRect(t-4,a-4,8,8);for(let H=re.length-1;H>=0;H--)if(!re[H].out)Bi.beginPath(),Bi.arc(...e(re[H].s),H?3:6,0,l2),Bi.fillStyle=H?teamColour(H):kr,Bi.fill()}function gi($,l,i,e="sine",t=Li?.currentTime,a=$){if(!Li||ft||_l==="demo")return;let H=Li.createOscillator(),c=Li.createGain();H.type=e,H.frequency.setValueAtTime($,t),H.frequency.exponentialRampToValueAtTime(a,t+l),c.gain.setValueAtTime(i,t),c.gain.exponentialRampToValueAtTime(1e-4,t+l),H.connect(c).connect(Li.destination),H.start(t),H.stop(t+l)}// Commentary uses browser voices when available. All essential calls also appear on screen.
+let vehicleCamera=false;
+try{vehicleCamera=localStorage.getItem("vecr.vehicleCamera")==="1"}catch{}
+function orientWithVehicle(camera,group,body){
+  // Apply the chassis rotation in the banked road frame around the body centre.
+  const pivot=body.position.clone().multiply(group.scale).applyQuaternion(group.quaternion).add(group.position);
+  const turn=group.quaternion.clone().multiply(body.quaternion).multiply(group.quaternion.clone().invert());
+  camera.position.sub(pivot).applyQuaternion(turn).add(pivot);
+  camera.quaternion.premultiply(turn);
+  camera.up.applyQuaternion(turn);
+}
 let cinematics=!matchMedia("(prefers-reduced-motion: reduce)").matches,commentary=false;
 let podiumIds=[],seriesOrder=[],lastCall=-100,spoken=null;
 const canSpeak=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
@@ -11349,7 +11371,8 @@ try{
   commentary=canSpeak&&localStorage.getItem("vecr.announcer")==="1";
 }catch{}
 function setPresentation(name,enabled){
-  if(name==="intro")cinematics=enabled;
+  if(name==="vehicleCamera")vehicleCamera=enabled;
+  else if(name==="intro")cinematics=enabled;
   else if(name==="assistant"){
     assistant=canSpeak&&enabled;
     if(!assistant&&assistantSpeaking)stopCall();
@@ -11723,26 +11746,26 @@ function _m(){
 }
 // Stream one race track at a time. Credits and edits are documented in music/CREDITS.md.
 const raceTracks=[
-  ["Nebula Boss Fight","music/nebula.mp3"],
-  ["Vampire Underground","music/underground.mp3"],
-  ["You Still Can’t Dodge a Laser","music/laser.mp3"],
-  ["Inside the Reaktor","music/reaktor.mp3"],
-  ["Drum and Bass Philosophies","music/philosophies.mp3"],
-  ["Redline","music/redline.mp3"],
-  ["Slipstream","music/slipstream.mp3"],
-  ["Nightfall","music/nightfall.mp3"],
-  ["I'm Everywhere (Drum and Bass Mix)","music/everywhere.mp3"],
-  ["Future Revelations","music/revelations.mp3"],
-  ["Synthwave G","music/synthwave-g.mp3"],
-  ["Beat Timed Grime (Instrumental Remix)","music/grime.mp3"],
-  ["Reaper Liquid Bass Experiment","music/liquid.mp3"],
-  ["Objective Cognition","music/cognition.mp3"],
-  ["Drum and Bass Glue","music/glue.mp3"],
-  ["Stepping into the Unknown","music/unknown.mp3"],
-  ["Future in Slow Motion Remastered","music/slow-motion.mp3"],
-  ["Synthwave E","music/synthwave-e.mp3"],
-  ["Electronic Evolution","music/evolution.mp3"],
-  ["Driving to the Future","music/driving.mp3"]
+  ["Nebula Boss Fight","music/nebula.mp3","TeknoAXE"],
+  ["Vampire Underground","music/underground.mp3","TeknoAXE"],
+  ["You Still Can’t Dodge a Laser","music/laser.mp3","TeknoAXE"],
+  ["Inside the Reaktor","music/reaktor.mp3","TeknoAXE"],
+  ["Drum and Bass Philosophies","music/philosophies.mp3","TeknoAXE"],
+  ["Redline","music/redline.mp3","VECR"],
+  ["Slipstream","music/slipstream.mp3","VECR"],
+  ["Nightfall","music/nightfall.mp3","VECR"],
+  ["I'm Everywhere (Drum and Bass Mix)","music/everywhere.mp3","TeknoAXE"],
+  ["Future Revelations","music/revelations.mp3","TeknoAXE"],
+  ["Synthwave G","music/synthwave-g.mp3","TeknoAXE"],
+  ["Beat Timed Grime (Instrumental Remix)","music/grime.mp3","TeknoAXE"],
+  ["Reaper Liquid Bass Experiment","music/liquid.mp3","TeknoAXE"],
+  ["Objective Cognition","music/cognition.mp3","TeknoAXE"],
+  ["Drum and Bass Glue","music/glue.mp3","TeknoAXE"],
+  ["Stepping into the Unknown","music/unknown.mp3","TeknoAXE"],
+  ["Future in Slow Motion Remastered","music/slow-motion.mp3","TeknoAXE"],
+  ["Synthwave E","music/synthwave-e.mp3","TeknoAXE"],
+  ["Electronic Evolution","music/evolution.mp3","TeknoAXE"],
+  ["Driving to the Future","music/driving.mp3","TeknoAXE"]
 ];
 let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
 try{musicChoice=Number(localStorage.getItem("vecr.song"))||0}catch{}
@@ -11760,7 +11783,21 @@ function drawSong(){
   }
   return songQueue.pop();
 }
+let songAnnounced=false;
+function showSong(){
+  if(songAnnounced||racePlayer.paused||ft||!musicLevel||gridWaiting||(_l!=="race"&&_l!=="count"))return;
+  const [title,file,artist]=raceTracks[currentSong];
+  if(racePlayer.getAttribute("src")!==file)return;
+  songAnnounced=true;
+  const panel=pl("nowPlaying");
+  pl("songTitle").textContent=title;
+  pl("songArtist").textContent=artist;
+  panel.hidden=false;
+  panel.onanimationend=()=>{panel.hidden=true};
+}
 function chooseSong(index){
+  songAnnounced=false;
+  pl("nowPlaying").hidden=true;
   const queued=songQueue.indexOf(index);
   if(queued!==-1)songQueue.splice(queued,1);
   currentSong=index;
@@ -11769,14 +11806,14 @@ function chooseSong(index){
 function syncRaceMusic(restart=false){
   if(restart)chooseSong(musicChoice?musicChoice-1:drawSong());
   if(!Li||!musicLevel||ft||gridWaiting||currentSong<0||(_l!=="count"&&_l!=="race")){
-    racePlayer?.pause();
+    racePlayer?.pause();pl("nowPlaying").hidden=true;
     return;
   }
   if(!racePlayer){
     racePlayer=new Audio();
     // An offline player may have saved only the older eight-track collection.
     let misses=0;
-    racePlayer.onplaying=()=>{misses=0};
+    racePlayer.onplaying=()=>{misses=0;showSong()};
     racePlayer.onerror=()=>{
       if(!racePlayer.error||musicChoice||(_l!=="race"&&_l!=="count"))return;
       if(++misses>=raceTracks.length){misses=0;return}
@@ -12295,7 +12332,7 @@ drawCountdown(),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
 hudText("gridHint",knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){bindingAction=null;pl("menu").inert=false;
 for(const id of ["touch","hud","camera","pause"])pl(id).inert=_l==="pause";
-if(_l!=="pause")pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+if(_l!=="pause")pl("timingTower").classList.remove("show");s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){racePlayer?.pause();pl("nowPlaying").hidden=true;driveSound?.quiet()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
   d$=!1;_m();Wm();
   El.ghostRun=trial?trial.best:knockout?null:raceGhost(Qi);
@@ -12595,7 +12632,7 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;try{localStorage.setItem("vecr.song",l)}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]),$n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   apexRows({sky:"Time of day",weather:"Weather"})+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
@@ -12928,48 +12965,63 @@ function drawReplay(dt){
 function renderCut(a,frames,step){
   let j=1;
   while(j<frames.length-1&&frames[j].t<a.t)j++;
-  const left=frames[j-1],right=frames[j],f=(a.t-left.t)/(right.t-left.t);
+  const left=frames[j-1],right=frames[j],f=h$((a.t-left.t)/(right.t-left.t),0,1);
+  // Time-weighted tangents keep velocity continuous across irregular recordings.
+  // Limit them at direction changes to avoid overshooting the barriers.
+  function sample(i,key){
+    const before=frames[j-2],after=frames[j+1],dt=right.t-left.t;
+    const x=left.cars[i][key],y=right.cars[i][key],delta=y-x;
+    const tangent=slope=>delta*slope>0?Math.sign(delta)*Math.min(1.5*Math.abs(delta),Math.abs(slope)):0;
+    const m=before?tangent((y-before.cars[i][key])*dt/(right.t-before.t)):delta;
+    const n=after?tangent((after.cars[i][key]-x)*dt/(after.t-left.t)):delta;
+    return x+f*delta+f*(1-f)*((1-f)*(m-delta)+f*(delta-n));
+  }
   const actors=left.cars.map((r,i)=>{
     const next=right.cars[i],car={...(f>=1?next:r),raceTime:a.t};
-    for(const k of ["s","x","v","dx","slide","energy","noseYaw","lean","trim","heave","foreLoad","sideLoad"])car[k]=r[k]+(next[k]-r[k])*f;
+    for(const k of ["s","x","noseYaw","lean","trim","heave","foreLoad","sideLoad"])car[k]=sample(i,k);
+    for(const k of ["v","dx","slide","energy","power","flare"])car[k]=r[k]+(next[k]-r[k])*f;
     // Rivals who have just crossed coast clear of the timing line.
     if(i&&next.done&&a.t>=next.done&&a.t-next.done<.45){
       car.s=11+3*Gc+next.v*(a.t-next.done);car.done=0;
     }
     return car;
   });
-  ln.draw(actors,"replay",a.t,left.steer,left.boost,3,0,step,0,[],0,false);
+  ln.draw(actors,"replay",a.t,left.steer+(right.steer-left.steer)*f,left.boost,3,0,step,0,[],0,false);
 }
 function replayCamera(camera,track,ship,racer){
   const remaining=reel.end-reel.t,tile=track[Math.floor(racer.s)%track.length];
   const enclosed=t=>t.tunnel||t.glass||t.cave||t.atrium||t.air||t.dive||Math.abs(t.f.y)>.45;
   if(remaining>.44&&enclosed(tile))return;
-  const frames=reel.t<reel.start?reel.cuts[reel.index].frames:highlights;
-  const mark=(frames===highlights?reel.pass?.at:null)??Math.floor(frames[Math.floor(frames.length*.52)].cars[0].s);
-  const fixed=track[mark%track.length];
-  if(remaining>.64&&Math.abs(mark-racer.s)<6&&!enclosed(fixed)&&Math.abs(fixed.turn)<.55){
+  // The renderer has already interpolated this road quaternion at sub-tile precision.
+  const up=new hi(0,1,0).applyQuaternion(ship.quaternion);
+  const forward=new hi(0,0,-1).applyQuaternion(ship.quaternion);
+  const right=new hi(1,0,0).applyQuaternion(ship.quaternion);
+  // Hold a single chase shot through short clips. Reserve the roadside cut for a recorded pass.
+  const pass=reel.t>=reel.start&&reel.pass;
+  const fixed=pass&&track[pass.at%track.length];
+  if(pass&&remaining>.64&&Math.abs(pass.at-racer.s)<6&&!enclosed(fixed)&&Math.abs(fixed.turn)<.55){
     camera.up.copy(fixed.u);camera.fov=camera.aspect<1?83:68;
-    camera.position.copy(fixed.pos).addScaledVector(fixed.right,(reel.pass?.side??1)*De*fixed.width*.93).addScaledVector(fixed.u,5);
-    camera.lookAt(ship.position.clone().addScaledVector(tile.u,1.2));return;
+    camera.position.copy(fixed.pos).addScaledVector(fixed.right,pass.side*De*fixed.width*.93).addScaledVector(fixed.u,5);
+    camera.lookAt(ship.position.clone().addScaledVector(up,1.2));return;
   }
   if(remaining>6&&reel.t>=reel.start){
-    camera.up.copy(tile.u);camera.fov=55;
-    camera.position.copy(ship.position).addScaledVector(tile.u,31).addScaledVector(tile.f,-38)
-      .addScaledVector(tile.right,11*Math.sin(remaining*.54));
-    camera.lookAt(ship.position.clone().addScaledVector(tile.f,12));return;
+    camera.up.copy(up);camera.fov=55;
+    camera.position.copy(ship.position).addScaledVector(up,31).addScaledVector(forward,-38)
+      .addScaledVector(right,11*Math.sin(remaining*.54));
+    camera.lookAt(ship.position.clone().addScaledVector(forward,12));return;
   }
   if(remaining>.44&&remaining<2)return;
-  const line=remaining<=.44,base=line?track[11]:tile;
+  const line=remaining<=.44,base=line?track[11]:{u:up,f:forward,right};
   camera.up.copy(base.u);
   camera.fov=camera.aspect<1?76:56;
   if(line){
     camera.position.copy(base.pos).addScaledVector(base.u,8)
-      .addScaledVector(base.right,(racer.x>0?-1:1)*De*base.width*.82).addScaledVector(base.f,-2);
+      .addScaledVector(base.right,(highlights.at(-1).cars[0].x>0?-1:1)*De*base.width*.82).addScaledVector(base.f,-2);
   }else{
     camera.position.copy(ship.position).addScaledVector(base.u,12)
       .addScaledVector(base.f,-21).addScaledVector(base.right,5);
   }
-  camera.lookAt(ship.position.clone().addScaledVector(tile.u,1.3));
+  camera.lookAt(ship.position.clone().addScaledVector(up,1.3));
 }
 function f2($){
   const mode=_l==="pause"?gr:_l;
@@ -13516,6 +13568,10 @@ function podiumPlaces(winners){
   pl("winners").innerHTML=[1,0,2].map(k=>'<div><span>P'+(k+1)+'</span>'+
     (winners[k]?pilotLabel(winners[k]):'<small>Awaiting finish</small>')+'</div>').join("");
 }
+function podiumHome(){
+  if(wipe)return;
+  switchCircuit("menu",()=>{Qi=st;It()});
+}
 function liveFinish(){pl("watchReplay").hidden=true;
   if(_l==="race"){
     _l="finishing";Ba();
@@ -13538,7 +13594,7 @@ function liveFinish(){pl("watchReplay").hidden=true;
       if(_l==="finishing"){
         finishSpeed=8;pl("returnMenu").textContent="Saving…";exitAfterFinish=true;return;
       }
-      Qi=st;It();
+      podiumHome();
     };
   }
   timingTower();
@@ -13550,7 +13606,7 @@ function liveFinish(){pl("watchReplay").hidden=true;
   pl("finishTitle").textContent=ca===1?"Victory":"Finish · P"+ca;
   podiumPlaces(order.slice(0,3));
   pl("podiumDetail").textContent="Finished "+count+" / "+re.length;
-  if(count===re.length){Fe=El.done;I2();if(exitAfterFinish){exitAfterFinish=false;pl("returnMenu").textContent="Main menu";Qi=st;It()}}
+  if(count===re.length){Fe=El.done;I2();if(exitAfterFinish){exitAfterFinish=false;pl("returnMenu").textContent="Main menu";podiumHome()}}
 }
 function I2(){
   _l="end";Ba();
@@ -13578,7 +13634,7 @@ function I2(){
     if(Oe&&!last){qualifiedGrid=null;Qi=schedule[++dt];Om()}
     else{Qi=st;an(Oe)}
   }
-  function home(){Qi=st;It()}
+  const home=podiumHome;
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
   function showPodium(){
@@ -13633,14 +13689,16 @@ function I2(){
   announce(last?(overall===1?"You are the series champion!":"Series complete. Position "+overall):
     ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca,true);
 }
+// Display order is independent of chassis IDs stored in saves and ghosts.
+const garageOrder=de.map((_,id)=>id===10?11:id===11?10:id);
 function Tr(){
 if(_l!=="garage"){bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
-let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","A short-wheelbase rally coupé with flared wings, a steep windscreen and a raked rear hatch.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(le+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+de.map((e,t)=>'<button class="'+(t===le?"active":"")+'">'+e[0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
+let $=pl("garageBox"),l=de[le],i=["A balanced all-rounder with twin outboard drives.","Lightweight fins for quick changes of direction.","A long nose and compact pods for high speed.","A night courier with forked neon rails.","Built from two reclaimed turbines and a pickup cab.","A wide glider with upturned wing tips.","Mismatched salvage pods, copper lines and a roof aerial.","Tall carbon fins and the highest straight-line speed.","A twin-ring hoverbike with a low riding position and the sharpest steering.","Swept fins and a split nose for fast, flowing bends.","A short-wheelbase rally coupé with flared wings, a steep windscreen and a raked rear hatch.","A low drag cycle with violet running lights and a long sprint fairing.","Open-wheel precision with a four-element front wing for tight corners.","Long-wheelbase single-seater with a slim engine cover for high-speed runs.","Brushed-metal hover coupé with four folded wheels and rapid acceleration."];$.innerHTML="<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+"</div><p>"+i[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
 garagePaint.map((e,t)=>'<button class="swatch '+(polishedMetal(e)?"metal ":"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · <span style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆ Drive glow</span></p><div class="garageActions"><button>Test boost</button><button class="main">Select team</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
-if(part<0)le=t;
+if(part<0)le=garageOrder[t];
 else if(part<paintParts.length)paintPart=part;
 else if(swatch<garagePaint.length)selectPaint(swatch);
 else if(swatch===garagePaint.length){previewBoostEnd=Vm+2;return}

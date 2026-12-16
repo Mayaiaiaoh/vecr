@@ -508,7 +508,17 @@ function exercise(){
    }
    if(id===4){
      _l="race";El.s=80;xm(Oc.indexOf("Far"));f2(.016);
-     const cam=window.lastCamera,far=cam.position.clone();
+     const cam=window.lastCamera;
+     const poseSave={lean:El.lean,noseYaw:El.noseYaw};
+     El.lean=.14;El.noseYaw=.18;
+     for(let k=0;k<cameraCycle.length;k++){
+       xm(k);f2(.016);const trackRotation=cam.quaternion.clone();
+       setPresentation("vehicleCamera",true);f2(.016);
+       assert(cam.quaternion.angleTo(trackRotation)>.05,"Vehicle orientation in "+Oc[k]);
+       setPresentation("vehicleCamera",false);
+     }
+     Object.assign(El,poseSave);xm(Oc.indexOf("Far"));f2(.016);
+     const far=cam.position.clone();
      wr();f2(.016);
      assert(cam.position.distanceTo(far)<.5&&cameraMove);
      for(let j=0;j<11;j++)f2(.016);
@@ -1037,7 +1047,7 @@ console.log("Contact and exit tests passed")
        const size=new t$().setFromObject(hub).getSize(new hi());
        assert(size.y<size.x*.4&&Math.abs(size.x-size.z)<.01);
        assert(Math.abs(hub.position.x)>=1.82&&Math.abs(hub.position.x)+size.x/2<=2.59&&hub.position.y+size.y/2<-.45);
-       assert(hub.getObjectByName("Cirrus tread"));
+       assert(hub.getObjectByName("Corsa tread"));
        assert(hub.children.some(m=>m.material===ship.hoverFans[0].rotor&&m.position.y<-.2));
        for(const tilt of [-.16,.16]){
          const bottom=new hi(Math.abs(hub.position.x)+size.x/2,hub.position.y-size.y/2,0);
@@ -1191,7 +1201,17 @@ console.log("Contact and exit tests passed")
  localStorage={getItem:key=>settings.get(key)??null,setItem:(key,value)=>settings.set(key,value)};
  const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
- const paint=Uc;Tr();bm=1.2;f2(.016);
+ const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
+ assert.equal(new Set(garageOrder).size,de.length);
+ assert(box.innerHTML.indexOf(">Vesper</button>")<box.innerHTML.indexOf(">Raleigh</button>"));
+ for(const [slot,model] of [[10,11],[11,10]]){
+   buttons[slot].onclick();f2(.016);
+   assert.equal(le,model);assert.equal(paintKey(),originalPaint);
+   assert(box.innerHTML.includes('class="active">'+de[model][0]+"</button>"));
+   assert(box.innerHTML.includes((slot+1)+" of "+de.length));
+ }
+ buttons[garageOrder.indexOf(previousModel)].onclick();
+ bm=1.2;f2(.016);
  const angle=window.lastCamera.position.clone();
  buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
@@ -1304,7 +1324,11 @@ console.log("Championship points, podium, team continuity, standings and restart
   an(true);dt=1;u6[1]=8;
   for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
   Fe=El.done;I2();assert.equal(u6[0],u6[1]);assert.equal(seriesOrder[0],0);
-  pl("returnMenu").onclick();assert.equal(_l,"menu");
+  const cover=pl("circuitWipe");let animation;
+  cover.animate=()=>animation={cancel(){}};
+  pl("returnMenu").onclick();assert.equal(_l,"end");assert(!cover.hidden);
+  animation.onfinish();assert.equal(_l,"menu");
+  animation.onfinish();assert(cover.hidden&&!wipe);delete cover.animate;
   an(false);
   for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
   Fe=El.done;I2();assert.equal(pl("advance").textContent,"Race again")
@@ -1512,7 +1536,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,15);
+      assert.equal(markup.split("<select ").length-1,16);
+      assert(markup.includes('aria-label="Camera follows"><option selected>Track</option><option >Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="AI voice"'));
       assert(markup.includes('aria-label="Onboard AI"><option selected>Off</option><option >On</option>'));
@@ -1751,6 +1776,24 @@ function exerciseOffline(){
  }
  assert(clips.contact.frames.length>40&&clips.pass.frames.length>40);
  openReplay(()=>{});assert.equal(reel.cuts.length,3);
+ // Adjacent samples either side of a tile seam must not jerk the camera.
+ const cam=window.lastCamera,ship=new oe;
+ const mock=[0,1,2].map(i=>({u:new hi(0,1,0),f:new hi(0,0,-1),right:new hi(1,0,0),turn:0}));
+ mock[1].f.set(.18,0,-.984);
+ mock[1].right.set(.984,0,.18);
+ const aim=s=>{
+   ship.quaternion.setFromAxisAngle(pm,-.18*s);
+   replayCamera(cam,mock,ship,{s,x:0});
+   return cam.position.clone();
+ };
+ assert(aim(.99999).distanceTo(aim(1.00001))<.001);
+ const original=ln.draw;
+ let position;
+ ln.draw=cars=>{position=cars[0].s};
+ const samples=[0,1,1.6,2].map((s,t)=>({t,cars:[{...El,s}],steer:0,boost:0}));
+ const at=t=>{renderCut({t},samples,.016);return position};
+ assert(Math.abs(at(1.001)-2*at(1)+at(.999))<.00001);
+ ln.draw=original;
  for(const cut of reel.cuts){
    reel.t=cut.frames.at(-1).t;drawReplay(.05);
  }
@@ -1828,6 +1871,7 @@ function exerciseApex(){
  const previous=Qi;endAttract();endAttract();assert.equal(_l,"demo");
  anim.onfinish();assert.equal(_l,"menu");assert.notEqual(previous,Qi);
  anim.onfinish();assert(layer.hidden&&!wipe);delete layer.animate;
+
  console.log("Charge coverage, wipe timing and cancellation passed");
  menuIdle(100);menuIdle(30099);assert.equal(_l,"menu");
  menuIdle(30100);assert.equal(_l,"demo");assert(!pl("demoNotice").hidden);
@@ -1910,6 +1954,21 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  assert.deepEqual(de.slice(13,15).map(c=>c.slice(0,2)),[["Kaspa","C-16"],["Corsa","CS-3"]]);
+  assert(!vehicleCamera);
+  const camera=new oe,group=new oe,body=new oe;
+  group.position.set(9,5,-33);group.rotation.set(.2,.5,1.6);
+  body.position.y=1.6;body.rotation.set(.08,.24,-.2,"YXZ");
+  group.add(body);
+  camera.position.set(0,5,13).applyQuaternion(group.quaternion).add(group.position);
+  camera.quaternion.copy(group.quaternion);
+  orientWithVehicle(camera,group,body);
+  const relative=body.worldToLocal(camera.position.clone());
+  assert(relative.distanceTo(new hi(0,3.4,13))<1e-6);
+  assert(camera.quaternion.angleTo(body.getWorldQuaternion(new _i()))<1e-6);
+  setPresentation("vehicleCamera",true);assert(vehicleCamera);
+  setPresentation("vehicleCamera",false);assert(!vehicleCamera);
+  console.log("Vehicle camera follows heading, pitch and bank in the local track frame");
   for(const detail of [true,false]){
     const screens=[];
     raleighCabin((kind,...vertices)=>{
