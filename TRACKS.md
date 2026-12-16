@@ -2,6 +2,14 @@
 
 The 16-round championship starts in Plymouth and finishes at Spa. The loading screen and menu use the same 3D preview function (`Ar`) and playable route (`yc`) in `index.html`. The game builds the routes offline before loading the embedded sky images. Widths, scenery, corner markers and turn profiles are VECR adaptations. Sector distances are approximate.
 
+## Sky Carnival
+
+Start on Thunder Rail and cross Star Plaza on the lowest deck. Each return brings you one level higher as you race through Wheel Plaza, Splash Falls and Rose Gardens before heading back to Thunder Rail. White sections mark the three vertical loops.
+
+![Sky Carnival circuit viewed from above](docs/sky-carnival.png)
+
+The four centre decks are spaced 62 metres apart. The new route uses the `.star-plaza` timing key to keep previous best times and ghosts separate.
+
 ## New rounds
 
 | Round | Circuit | VECR distance | Feature |

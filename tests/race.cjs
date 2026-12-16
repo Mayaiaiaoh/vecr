@@ -87,6 +87,27 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
 vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})();'),sandbox,{filename:'vecr.js'})
 
 function exercise(){
+ function checkCarnival(track,scene){
+   const prev=i=>track[(i+track.length-1)%track.length];
+   const crossings=track.filter((t,i)=>t.hub&&!prev(i).hub);
+   assert.equal(crossings.length,4);
+   assert.deepEqual(crossings.map(t=>t.sector),[1,2,3,4].map(n=>"Star Plaza · L"+n));
+   const loops=track.filter((t,i)=>t.loop&&!prev(i).loop);
+   assert.deepEqual(loops.map(t=>t.loop),[1,2,3]);
+   for(const loop of loops)assert(track.some(t=>t.loop===loop.loop&&t.u.y<-.96));
+   assert.equal(track.zones.length,3);
+   assert(track.every((t,i)=>prev(i).u.dot(t.u)>.95));
+   for(let i=0;i<track.length;i++){
+     for(let j=i+9;j<Math.min(i+track.length-8,track.length);j++){
+       assert(track[i].pos.distanceToSquared(track[j].pos)>52**2,"Sky Carnival deck clearance");
+     }
+   }
+   for(const name of [...carnivalDistricts,"Flume boat","Splash Falls log flume","Sunburst Ferris wheel","Star Plaza swings","Coaster car"])
+     assert(scene.getObjectByName(name),name);
+   assert.equal(scene.getObjectsByProperty("name","Thunder Rail coaster").length,4);
+   assert(timeKey(7).endsWith(".star-plaza"));
+   console.log("Sky Carnival four decks, three inversions, park rides and route clearance passed");
+ }
  {
    const sample=(sign,hz,speed=22)=>{
      const car={noseYaw:0,lean:0,leanRate:0,v:speed,x:.2,dx:0,slide:0};
@@ -231,6 +252,7 @@ function exercise(){
          "Invalid texture on "+Je[id][0]+" / "+obj.name);
      }
    });
+   if(id===7)checkCarnival(qi,previewScene);
    if(id===3){
      const patches=previewScene.children.filter(o=>o.name==="Solara sandstone"||o.name==="Solara wind ripples");
      const spans=[282,1154,1710].map(i=>qi[i]);
