@@ -128,6 +128,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 @media(max-width:760px){#tools #camera:not([hidden]){padding:5px;display:flex;flex-direction:column;gap:0;font-size:9px;min-width:45px}#tools button{width:35px;padding:6px}#tools{gap:3px}#hud strong{font-size:30px}#hud{font-size:18px}}
 
 #menu h1{width:100%;max-width:370px;margin:1.4vh 0;transform:none;line-height:0;letter-spacing:0;-webkit-text-stroke:0;text-shadow:none}
+#menu h1 svg.wideLogo{display:none}
 #menu h1 svg{display:block;width:100%;height:auto;max-height:18vh;stroke:none;fill:inherit}
 #menu{overflow-x:hidden}
 /* A full-width deck with equal key travel and room for phone cutouts. */
@@ -427,11 +428,14 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 @media(orientation:landscape) and (max-height:550px){
  #menu{width:min(55vw,398px);top:50%;transform:translateY(-50%)}
  #menu #tracks{margin:3px 0}
- #menu #tracks button{flex-direction:row;padding:1px 2px 1px 6px;min-height:6.6vh;line-height:1}
+ #menu #tracks button{flex-direction:row;padding:1px 5px 1px 6px;min-height:6.6vh;line-height:1}
  #menu #tracks button svg{width:27%;height:5vh}
  #menu #tracks button span{min-width:0;overflow-wrap:anywhere}
  #menu .row button{padding:4px 0;font-size:11px}
- #menu #tip,#menu #description,#menu>.label:first-child{display:none}
+ #menu #tip,#menu>.label:first-child,#menu h1 svg:first-child{display:none}
+ #menu h1 svg.wideLogo{display:block;max-height:9dvh}
+ #menu #description{display:block;margin:1px 0 0;font:700 clamp(10px,2.9vh,12px)/1.25 Arial;letter-spacing:.04em}
+ #menu #records{margin-top:3px}
  #menu h1{margin:2px 0}
 }
 #veLoad #coursePlot{mask-image:radial-gradient(ellipse closest-side,#000 86%,transparent 100%)}
@@ -450,15 +454,19 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 <div id="demoNotice" hidden><div><small id="demoTrack"></small><strong>DEMO - PRESS ANY KEY</strong><i id="demoProgress"></i></div></div>
 <canvas id="screen" aria-label="3D race"></canvas><canvas id="overlay"></canvas><div id="shade"></div>
 <div id="menu"><div class="label"><i class="mark"></i> 3D　/　World series</div><h1 aria-label="Vector Rush"><svg viewBox="0 0 406 137" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
-<defs><path id="letterR" fill-rule="evenodd" d="M0 0H46L56 10V31L45 41H41L58 60H35L20 42H18V60H0ZM18 15V28H37V15Z"/></defs>
-<g transform="translate(28 5) skewX(-10)" fill="white">
+<defs><path id="letterR" fill-rule="evenodd" d="M0 0H46L56 10V31L45 41H41L58 60H35L20 42H18V60H0ZM18 15V28H37V15Z"/>
+<g id="vectorWord" fill="white">
 <path d="M0 0H20L30 39L41 0H61L40 60H18Z M64 0H117V15H82V23H112V36H82V45H117V60H64Z M134 0H178V16H142V44H178V60H134L123 49V11Z M184 0H239V16H221V60H202V16H184Z"/>
 <path fill-rule="evenodd" d="M255 0H291L302 11V49L291 60H255L244 49V11ZM263 16V44H283V16Z"/>
 <use href="#letterR" x="309"/>
-<g transform="translate(0 66)" fill="#e1ff39">
+</g><g id="rushWord" fill="#e1ff39">
 <use href="#letterR"/>
 <path d="M63 0H82V44H102V0H121V49L110 60H74L63 49Z M139 0H184V15H145V23H175L185 33V50L175 60H128V45H167V37H138L128 27V11Z M192 0H211V22H230V0H249V60H230V38H211V60H192Z M266 0H286L268 60H248Z M294 0H314L296 60H276Z M322 0H342L324 60H304Z"/>
-</g></g></svg></h1>
+</g></defs>
+<g transform="translate(28 5) skewX(-10)"><use href="#vectorWord"/><use href="#rushWord" y="66"/></g>
+</svg><svg class="wideLogo" viewBox="0 0 752 70" preserveAspectRatio="xMinYMid meet" aria-hidden="true">
+<g transform="translate(13 5) skewX(-10)"><use href="#vectorWord"/><use href="#rushWord" x="392"/></g>
+</svg></h1>
 <div class="label"><span id="info"></span></div>
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Race modes</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
@@ -536,7 +544,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
   #menu:not([hidden]){height:94vh;height:94dvh}
   #menu #tracks button{min-height:23px}
   #menu #tracks{grid-template-rows:repeat(4,minmax(23px,1fr))}
-  #menu #tracks button svg{flex:none;width:27%;height:90%}
+  #menu #tracks button svg{flex:none;width:25%;height:90%}
   #menu #tracks button span{flex:1 1 0;min-width:0}
   #menu #raceModes #single{min-height:clamp(36px,11vh,46px);font-size:13px}
 }
