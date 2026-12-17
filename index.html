@@ -189,7 +189,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #hud:has(#launch:not([hidden]),#countDigit:not([hidden])) #kit{visibility:hidden}
 /* Keep both cues anchored to the circuit without changing the clock width. */
 #raceCues{position:absolute;top:100%;left:50%;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;gap:3px;padding-top:4px;width:max-content;max-width:76vw}
-#call,.callDust{color:var(--acid);font:italic 900 clamp(18px,min(3.1vw,4.6vh),40px)/1.08 Arial;white-space:normal;overflow-wrap:anywhere;text-shadow:0 2px 4px #04081e,0 0 8px #04081e}
+#call,.callDust{color:var(--acid);font:italic 900 clamp(20px,min(3.4vw,5.1vh),44px)/1.08 Arial;white-space:normal;overflow-wrap:anywhere;text-shadow:0 2px 4px #04081e,0 0 8px #04081e}
 @media(prefers-reduced-motion:no-preference){
   #call:not(:empty):not(.goCall){animation:callIn .13s ease-out both}
 }
@@ -12189,7 +12189,11 @@ try{
 }catch{}
 for(const action of ["pointerup","keydown","click"])window.addEventListener(action,unlockMenuMusic,true);
 function B2(){driveSound?.update()}
-function K$($,l=.85){Pm=$,E6=l}// Rivals use the same energy reserve, boost timer and chassis specs as the player.
+function K$(message,duration=.85){
+  Pm=message;
+  E6=duration+(message==="GO!"?0:.4);
+}
+// Rivals use the same energy reserve, boost timer and chassis specs as the player.
 function cornerLoss(r,road){
   // Carry speed on a clean inside line. Drifting out costs speed before the wall.
   const outside=Math.max(0,-r.x*Math.sign(road.turn))+1.6*(1-traction(r));

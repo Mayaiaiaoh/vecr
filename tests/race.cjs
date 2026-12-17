@@ -54,6 +54,14 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state._l="race";state.drawCountdown();assert(digit.hidden);
  state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
+// Timed yellow messages get extra reading time without extending the green start.
+{
+ const state={};
+ vm.runInNewContext(src.slice(src.indexOf("function K$("),src.indexOf("function cornerLoss(")),state);
+ state.K$("BOOST");assert.equal(state.E6,1.25);
+ state.K$("CHARGING",.45);assert(Math.abs(state.E6-.85)<1e-9);
+ state.K$("GO!");assert.equal(state.E6,.85);
+}
 // A fresh call must take precedence over any outgoing fragments.
 {
  const node=el(),state={pl:()=>node,calmFX:false,_l:"race",document:{createElement:el}};
