@@ -1,12 +1,12 @@
 // Exercise the actual streaming and pause handlers with a controllable audio element.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-// Both drawer states sit below the same button row in every orientation.
-assert.match(html,/<div id="toolDock"><div id="tools">.*?<\/button><\/div><div id="nowPlaying".*?<\/div><\/div><\/div><aside/);
-const drawerRules=[...html.matchAll(/#nowPlaying\{([^}]*)\}/g)].map(m=>m[1]).join(";");
-assert.deepEqual(drawerRules.match(/top:[^;]+/g),["top:calc(100% + 8px)"]);
-assert(drawerRules.includes("position:absolute")&&drawerRules.includes("right:0;"));
-const elements={},pl=id=>elements[id]??={dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
+// The controls, CD and expanded list are siblings in normal flow.
+assert.match(html,/<div id="toolDock"><div id="tools">.*?<\/button><\/div><div id="musicShelf"><div id="nowPlaying".*?id="musicButton".*?<\/div>\s*<section id="musicPicker"/);
+assert.match(html,/#toolDock\{[^}]*display:flex;flex-direction:column;align-items:flex-end/);
+assert(!/#(?:nowPlaying|musicShelf|songDrawer|musicPicker)\{[^}]*position:(absolute|fixed)/.test(html));
+assert.match(html,/#musicShelf\{[^}]*overflow:hidden/);
+const elements={},pl=id=>elements[id]??={hidden:id==="musicPicker",children:[],setAttribute(k,v){this[k]=v},focus(){},dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
   getAttribute(key){return this[key]}
@@ -15,7 +15,7 @@ class Audio {
   load(){this.ended=false;this.error=null;this.currentTime=0}
   play(){this.paused=false;return Promise.resolve()}
 }
-const state={document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
+const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
   tn:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   Li:{createGain:()=>({gain:{},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
@@ -80,6 +80,23 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   const garageSong=currentSong;
   player.ended=true;player.onended();assert.notEqual(currentSong,garageSong);assert(!player.paused);
   player.onplaying();assert.equal(pl("songTitle").textContent,raceTracks[currentSong][0]);
+  pl("musicButton").onclick();
+  const picker=pl("musicPicker"),shelf=pl("musicShelf"),list=pl("songList");
+  assert(!picker.hidden&&shelf.hidden);
+  assert.equal(list.innerHTML.match(/data-song=/g).length,raceTracks.length);
+  assert(list.innerHTML.includes('data-song="'+currentSong+'" aria-current="true"'));
+  pl("closeMusic").onclick();assert(picker.hidden&&!shelf.hidden);
+  pl("songDrawer").onclick();assert(!picker.hidden);
+  list.onclick({target:{closest:()=>({dataset:{song:"6"}})}});
+  assert(picker.hidden&&!shelf.hidden);
+  assert.equal(currentSong,6);assert.equal(musicChoice,7);assert(player.loop);
+  assert.equal(localStorage["vecr.song"],raceTracks[6][1]);
+  _l="race";syncRaceMusic(true);assert.equal(player.src,raceTracks[6][1]);
+  player.onplaying();assert.equal(pl("songTitle").textContent,"Slipstream");
+  pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
+  ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
+  ft=false;syncRaceMusic();assert.equal(player.src,raceTracks[1][1]);
   musicLevel=0;syncRaceMusic();assert(player.paused);
+  console.log("Drawer controls, all tracks, persistence, race start, shuffle and global mute passed");
 `,state);
 console.log("Streaming, garage continuity, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");
