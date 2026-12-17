@@ -1622,6 +1622,17 @@ console.log("Championship points, podium, team continuity, standings and restart
  assert.equal(paintKey(),appearance);assert.equal(El.slot,16);assert.equal(u6.join(),scores);
  It();an(false);It();assert.equal(readSeason().round,1);
  const backup=prefs.get(seasonKey);
+ assert.equal(championshipOrder.slice(11,13).map(id=>Je[id][0]).join(),"Fuji Speedway,Laguna Seca");
+ assert.equal(new Set(championshipOrder).size,30);
+ const legacy={...save,round:12};delete legacy.circuit;
+ restoreSeason(legacy);assert.equal(Je[Qi][0],"Fuji Speedway");It();
+ assert.equal(resumeCircuit(readSeason()),15);
+ restoreSeason({...legacy,round:11,qualifying:save.grid});
+ assert.equal(Je[Qi][0],"Fuji Speedway");assert.equal(qualifiedGrid,null);
+ for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
+ Fe=El.done;I2();It();memorySeason=undefined;
+ const nextRound=readSeason();assert.equal(nextRound.round,12);
+ restoreSeason(nextRound);assert.equal(Je[Qi][0],"Laguna Seca");It();
  for(const [round,next] of [[4,4],[5,5],[6,5],[15,14]]){
    prefs.set(seasonKey,JSON.stringify({...save,calendar:16,round,qualifying:save.grid}));
    memorySeason=undefined;

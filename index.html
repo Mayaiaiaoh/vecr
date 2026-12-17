@@ -12188,6 +12188,9 @@ if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0
 }}var ln;try{ln=Mr(document.getElementById("screen"))}catch($){throw document.body.innerHTML="<h2>WebGL 2 required</h2><p>Open the downloaded game in a recent version of Chrome or Safari with graphics acceleration enabled.</p>",$}// Storage ID 4 remains reserved for archived Null Circuit times and ghosts.
 const schedule=[8,7,3,0,5,1,10,6,11,12,13,14,15,2,9,
   16,17,18,19,20,21,22,23,24,25,26,27,28,29,30];
+// Fuji then Laguna in rounds 12–13. Keep the original rotation for daily challenges and older saves.
+const championshipOrder=schedule.slice();
+championshipOrder.splice(11,2,schedule[12],schedule[11]);
 var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;var pauseDrawn=false;function Cm(){
   pauseDrawn=false;Ve=innerWidth;l$=innerHeight;
   i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Math.round(Ve*ta),qm.height=Math.round(l$*ta),ln.resize(Ve,l$,ta);
@@ -14668,6 +14671,11 @@ function f2($){
 }// The checkpoint is the next unscored grid, never a partially awarded result.
 const seasonKey="vecr.world.1";
 let memorySeason,seasonStored=true;
+function resumeCircuit(save){
+  // Older saves awaiting round 13 have already raced Laguna. Finish the pair at Fuji.
+  if(save.round===12&&(save.circuit==null||save.circuit===schedule[12]))return schedule[12];
+  return championshipOrder[save.round];
+}
 function readSeason(){
   let state=memorySeason;
   if(state===undefined)try{state=JSON.parse(localStorage.getItem(seasonKey))}catch{return null}
@@ -14695,7 +14703,7 @@ function readSeason(){
 function checkpoint(round){
   if(!Oe)return;
   memorySeason=round===schedule.length?null:{
-    round,conditions:seasonConditions,calendar:schedule.length,qualifying:round===dt?qualifiedGrid?.slice():undefined,level:ma,pickups:Ne,models:Ha.slice(),points:u6.slice(),duels:duels.slice(),
+    round,circuit:round===dt?Qi:championshipOrder[round],conditions:seasonConditions,calendar:schedule.length,qualifying:round===dt?qualifiedGrid?.slice():undefined,level:ma,pickups:Ne,models:Ha.slice(),points:u6.slice(),duels:duels.slice(),
     rival:rivalId,grid:nextGrid.slice(),standings:seriesOrder.slice(),colour:Uc,parts:details.slice(1)
   };
   try{
@@ -14707,8 +14715,9 @@ function checkpoint(round){
 function restoreSeason(save){
   const c=save.conditions;
   seasonConditions=c&&Number.isInteger(c.sky)&&apexOptions.sky[c.sky]&&Number.isInteger(c.weather)&&apexOptions.weather[c.weather]?{sky:c.sky,weather:c.weather}:{sky:0,weather:0};
-  qualifiedGrid=save.qualifying?.slice()??null;
-  Oe=true;st=schedule[0];dt=save.round;Qi=schedule[dt];Ha=save.models.slice();le=Ha[0];
+  // A qualifying grid earned at Laguna cannot transfer to Fuji.
+  qualifiedGrid=(save.circuit??schedule[save.round])===resumeCircuit(save)?save.qualifying?.slice()??null:null;
+  Oe=true;st=schedule[0];dt=save.round;Qi=resumeCircuit(save);Ha=save.models.slice();le=Ha[0];
   ma=save.level;Ne=save.pickups;Uc=save.colour;
   details.splice(1,3,...save.parts);
   nextGrid=save.grid.filter(id=>id!==0);if(dt)nextGrid.push(0);seriesOrder=save.standings.slice();
@@ -14800,7 +14809,7 @@ function careerMenu(){
 function championshipMenu(){
   const save=readSeason();
   if(!save)return $n("World Championship","<p>"+schedule.length+" rounds · "+classes[ma]+" · "+de[le][0]+"</p><p>Choose a team in Garage or sign a contract in Pilot career.</p>",{"Start championship":()=>an(true),"Pilot career":careerMenu,Back:It});
-  $n("World Championship","<p>Round "+(save.round+1)+" / "+schedule.length+" · "+Je[schedule[save.round]][0]+
+  $n("World Championship","<p>Round "+(save.round+1)+" / "+schedule.length+" · "+Je[resumeCircuit(save)][0]+
     "<br>"+de[save.models[0]][0]+" · "+paintNames[save.colour]+" · "+save.points[0]+" pts</p>"+
     "<p>Resume from the starting grid. Starting a new season replaces this save.</p>"+
     (seasonStored?"":"<p>Storage unavailable. This save lasts until you close the tab.</p>"),
@@ -15289,10 +15298,10 @@ function I2(){
   const winners=(last?leaders:order).slice(0,3);
   const title=last?(overall===1?"Series champion":"Series · P"+overall):ca===1?"Victory":"Finish · P"+ca;
   const round=Oe?"Round "+(dt+1)+" / "+schedule.length+" · ":"";
-  const next=Oe?(last?"Restart series":"Next · "+Je[schedule[dt+1]][0]):"Race again";
+  const next=Oe?(last?"Restart series":"Next · "+Je[championshipOrder[dt+1]][0]):"Race again";
   function advance(){
     if(_l!=="end")return;
-    if(Oe&&!last){qualifiedGrid=null;Qi=schedule[++dt];Om()}
+    if(Oe&&!last){qualifiedGrid=null;Qi=championshipOrder[++dt];Om()}
     else{Qi=st;an(Oe)}
   }
   const home=podiumHome;
