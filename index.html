@@ -8429,55 +8429,28 @@ function nozzleFlaps(body,jets,model){
   return mesh;
 }
 function driveCone(body,x,model,number){
-  const points=[],uv=[],faces=[],sides=12,rows=24;
-  const radius=model>=8?.255:.455;
-  // Two optical layers. UV stores distance along the jet and core membership.
-  for(const core of [0,1]){
+  // One mesh with a tapered outer plume and a brighter inner jet.
+  const points=[],colours=[],faces=[],sides=12;
+  const hue=new ol(exhaustColour(model,number));
+  for(const core of [false,true]){
     const first=points.length/3;
-    for(let row=0;row<=rows;row++){
-      const t=row/rows,r=radius*(core?.54:1)*(1-t**1.45);
+    for(let row=0;row<=16;row++){
+      const t=row/16;
+      const radius=(model>=8?.26:.47)*(core?.47:1)*(1-.56*t)*(1-t**4);
+      const shade=hue.clone().lerp(new ol(0xffffff),core?.78:.14*(1-t));
       for(let i=0;i<sides;i++){
         const a=i*2*Math.PI/sides,n=first+row*sides+i,k=first+row*sides+(i+1)%sides;
-        points.push(r*Math.cos(a)*(model===14?1.28:1),r*Math.sin(a)*(model===14?.76:1),t*(core?.73:1));
-        uv.push(t,core);
-        if(row<rows)faces.push(n,k,n+sides,k,k+sides,n+sides);
+        points.push(radius*Math.cos(a),radius*Math.sin(a),t*(core?.82:1));
+        colours.push(shade.r,shade.g,shade.b,(1-t)**1.12*(core?.94:.60));
+        if(row<16)faces.push(n,k,n+sides,k,k+sides,n+sides);
       }
     }
   }
   const geo=new $i();
   geo.setAttribute("position",new Ei(new Float32Array(points),3));
-  geo.setAttribute("uv",new Ei(new Float32Array(uv),2));geo.setIndex(faces);
-  const mat=new ke({
-    uniforms:{tint:{value:new ol(exhaustColour(model,number))},phase:{value:0},thrust:{value:0},aperture:{value:0}},
-    transparent:true,blending:ge,side:pi,depthWrite:false,forceSinglePass:true,toneMapped:false,
-    vertexShader:`
-      uniform float phase, thrust, aperture;
-      uniform vec3 tint;
-      varying vec4 emission;
-      void main(){
-        float t=uv.x, core=uv.y;
-        float wave=sin(27.*position.z-phase);
-        float eddy=sin(42.*position.z-phase*1.73+position.x*9.+position.y*7.);
-        // Alternating expansions and compressions form shock diamonds.
-        float cell=cos(32.*position.z+.4*wave);
-        float pinch=.5+.5*cell;
-        vec3 p=position;
-        p.xy*=1.+aperture*(.11-.32*pinch*core)+t*(.09*wave+.08*eddy);
-        p.xy+=t*t*.045*vec2(wave,eddy);
-        float hot=clamp(.24*(1.-t)+core*(.47+.39*aperture*pinch),0.,1.);
-        vec3 light=mix(tint,vec3(1.),hot);
-        float alpha=(.29+.35*core+aperture*.34*pinch*pinch)*(1.-t)*(1.-t*.66);
-        emission=vec4(light,alpha*thrust*(1.+.14*eddy));
-        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
-      }`,
-    fragmentShader:`
-      varying vec4 emission;
-      void main(){
-        gl_FragColor=emission;
-        #include <colorspace_fragment>
-      }`
-  });
-  const mesh=zl(body,geo,mat,x,.03,3.89);
+  geo.setAttribute("color",new Ei(new Float32Array(colours),4));geo.setIndex(faces);
+  const mesh=zl(body,geo,new ji({vertexColors:true,transparent:true,blending:ge,side:pi,
+    depthWrite:false,forceSinglePass:true,toneMapped:false}),x,.03,3.89);
   mesh.name="Drive plume";
   return mesh;
 }
@@ -8491,15 +8464,16 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground){
   const opening=ship.flaps.morphTargetInfluences;
   opening[0]+=(target-opening[0])*(1-Math.exp(-dt*(target?19:10)));
   if(Math.abs(opening[0]-target)<.001)opening[0]=target;
-  const aperture=opening[0],burn=target*.42+aperture*.58;
-  const cruise=1.28+flow*(close?1.15:2.42);
-  const size=energy*(1+flow*.12+.17*flare)*(cruise+burn*((close?3.6:6.7)-cruise));
+  // The stream focuses immediately. The mechanical lip follows behind it.
+  const burn=target||opening[0]*.58;
+  const cruise=3.55+flow*(close?.45:1.65);
+  const size=Math.sqrt(energy)*(cruise+burn*((close?5.8:10.6)-cruise));
   for(const {fan,rotor,side} of ship.hoverFans){
     fan.rotation.y=side*time*5;
     rotor.color.copy(tint).lerp(ship.white,boost?.68:.08+.1*flow).multiplyScalar(.78+energy*.44+.1*Math.sin(time*6));
   }
   ship.pool.visible=lit&&ground;
-  ship.pool.scale.set(.94+.14*burn,.86+.55*burn,1);
+  ship.pool.scale.set(.94-.14*burn,.86+.55*burn,1);
   ship.pool.material.opacity=Math.min(.78,energy*(.36+.22*burn));
   ship.pool.material.color.copy(tint);
   for(const {plume,orb,rim,core} of ship.jets){
@@ -8508,14 +8482,11 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground){
     rim.color.copy(tint).multiplyScalar(.095+.83*energy);
     core.color.copy(tint).lerp(ship.white,boost?.93:.57).multiplyScalar(.16+energy);
     if(!lit)continue;
-    const width=(.7+.18*energy+.27*aperture)*(1+pulse*.38);
+    const width=(.7+.18*energy*(1-burn))*(1+pulse*.22);
     plume.scale.set(width,width,Math.max(.001,size*(1+pulse)));
-    const jet=plume.material.uniforms;
-    jet.phase.value=calmFX?0:time*22+plume.position.x*2;
-    jet.thrust.value=Math.min(1.4,energy*(1+.27*burn));
-    jet.aperture.value=aperture;
+    plume.material.opacity=Math.min(1,.44+energy*.49);
     orb.material.color.copy(tint);orb.material.opacity=Math.min(1,energy*.58);
-    orb.scale.setScalar((2.48+burn*1.14)*(1+pulse)*Math.sqrt(energy)*ship.nozzle);
+    orb.scale.setScalar((2.48+burn*.22)*(1+pulse)*Math.sqrt(energy)*ship.nozzle);
   }
 }
 // Bake tyre contact into the existing 10 x 13 shadow quad. The light pool
@@ -8625,12 +8596,12 @@ function showroom(model,paint){
   }
   if(!ship.wheels.length)ship.shadow.scale.set(.83,.85,1);
   ship.shadow.position.y=.014;ship.shadow.material.opacity=.96;
-  const focus=new hi(centre.x,centre.y+height,centre.z);
+  const focus=new hi(centre.x,centre.y+height,centre.z+1.25);
   return {scene,model,paint,key:paintKey(),hit:(x,y,w,h)=>hitsVehicle(ship,cam,x,y,w,h),draw(renderer,w,h,time,drag){
     const portrait=w<=h,panel=pl("garageBox").getBoundingClientRect?.();
     const left=portrait?0:panel?.right??Math.min(390,w*.42);
     const bottom=portrait?h-(panel?.top??h*.48):0;
-    const units=Math.max(14.1/Math.max(1,w-left),9.9/Math.max(1,h-bottom));
+    const units=Math.max(15.6/Math.max(1,w-left),9.9/Math.max(1,h-bottom));
     cam.left=-(w+left)*units/2;cam.right=(w-left)*units/2;
     cam.top=(h-bottom)*units/2;cam.bottom=-(h+bottom)*units/2;
     if(jetPointer!==null)previewBoostEnd=time+.15;
@@ -9876,7 +9847,7 @@ function raceLighting(scene,ships,accent) {
   const rim=new l6(accent,1.35);
   rim.position.set(50,22,-45);
   scene.add(rim);
-  const steps=20,streams=ships.length*2,geo=new $i;
+  const steps=24,streams=ships.length*2,geo=new $i;
   const vertices=new Ei(new Float32Array(streams*steps*6),3);
   const colors=new Ei(new Float32Array(streams*steps*8),4);
   geo.setAttribute("position",vertices);geo.setAttribute("color",colors);
@@ -9897,20 +9868,31 @@ function raceLighting(scene,ships,accent) {
     bolts(time,racers,view,menu);
     rim.visible=wm>=3;
     wake.visible=false;
-    if(wm<2||menu)return;
+    if(menu){
+      for(const trail of tracks)trail.last=-1;
+      return;
+    }
     for(let i=0;i<streams;i++){
       const racer=racers[i>>1],ship=ships[i>>1],trail=tracks[i];
       const draft=racers[0].draftTarget===racer&&racers[0].draftTime>.12;
       const hot=racer.i?racer.jet>0:boost>0;
-      const thrust=racer.driving&&racer.power>.6&&racer.v>16;
-      const active=!calmFX&&ship.group.visible&&ship.body.visible&&(draft||
-        wm>=3&&effectsBudget<2&&(hot||thrust&&!effectsBudget&&ship.group.position.distanceToSquared(ships[0].group.position)<85**2));
+      const thrust=racer.driving&&racer.power>.12&&racer.v>4;
+      // Keep the player's two streams on mobile. Limit nearby AI ribbons
+      // separately so a crowded grid doesn't cost the player their trails.
+      const nearby=ship.group.position.distanceToSquared(ships[0].group.position)<85**2;
+      const detail=!racer.i||wm>=3&&effectsBudget<2&&(hot||nearby&&!effectsBudget);
+      const active=!calmFX&&ship.group.visible&&ship.body.visible&&(draft||detail&&(hot||thrust));
       const points=trail.points;
-      if(!active||time<trail.last||time-trail.last>.12){
-        if(trail.last>=0)for(const sample of points)sample.time=-1;
+      if(!active){
+        // Other racers share the mesh, so hide this strip independently.
+        colors.array.fill(0,i*steps*8,(i+1)*steps*8);
+        trail.last=-1;
+        continue;
+      }
+      if(trail.last<0||time<trail.last||time-trail.last>.12){
+        for(const sample of points)sample.time=-1;
         trail.last=-1;
       }
-      if(!active)continue;
       wake.visible=true;
       if(time-trail.last>=.012){
         trail.head=(trail.head+1)%steps;
@@ -9920,21 +9902,25 @@ function raceLighting(scene,ships,accent) {
       ship.jets[i%2].orb.getWorldPosition(head.p);
       head.axis.set(1,.34,0).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);
       head.time=time;
-      const duration=draft?.31:(racer.i?.24:view===1?.048:.105)*(hot?1:.47);
-      const strength=hot?.78:.14+.19*Math.min(1,racer.v/32);
+      const duration=draft?.31:hot?.27:.145;
+      const reach=(hot?52:25)*(!racer.i&&view===1?.55:1);
+      const strength=hot?.85:.21+.23*Math.min(1,racer.v/32);
+      const radius=draft?.38:(hot?.17:.20)*ship.nozzle;
       let last=head;
       for(let j=0;j<steps;j++){
         const sample=points[(trail.head-j+steps)%steps];
         if(sample.time>=0)last=sample;
-        const weight=sample.time<0?0:Math.max(0,1-(time-sample.time)/duration);
+        const age=(time-sample.time)/duration;
+        const fade=draft?age:Math.max(age,head.p.distanceTo(last.p)/reach);
+        const weight=sample.time<0?0:Math.max(0,1-fade);
         for(let side=0;side<2;side++){
           const index=2*(i*steps+j)+side;
-          direction.copy(last.p).addScaledVector(last.axis,(side?1:-1)*.38*weight);
+          direction.copy(last.p).addScaledVector(last.axis,(side?1:-1)*radius*(draft?weight:.35+.65*weight));
           vertices.setXYZ(index,direction.x,direction.y,direction.z);
           if(draft)colors.setXYZW(index,.14,1,.84,weight*(racers[0].draftTime>=.6?.78:.44));
           else {
             const hue=ship.exhaust;
-            colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*weight*strength);
+            colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*strength);
           }
         }
       }
@@ -11264,7 +11250,7 @@ if(b.wheels.length){
 }else if(!y&&!Dl){
   b.body.rotation.x+=(O.foreLoad||0)*(calmFX?.012:.026);
 }
-let Ml=y||u==="end"?0:O.power,bl=O.driving&&(O.i?O.jet>0:J>0);const far=b.far&&u!=="end"&&T.position.distanceToSquared(h.group.position)>(wm>=3?155:92)**2;
+let Ml=y?.38:u==="end"?0:O.power,bl=O.driving&&(O.i?O.jet>0:J>0);const far=b.far&&u!=="end"&&T.position.distanceToSquared(h.group.position)>(wm>=3?155:92)**2;
 b.body.visible=!far;
 if(b.far){
   b.far.visible=!!far;
@@ -11275,7 +11261,7 @@ else{
   const fault=!calmFX&&O.damage>.5?O.damage*.52*Math.max(0,Math.sin(N*14+O.i))**4:0;
   if(y&&jetPointer!==null)menuJetEnd=N+.22;
   if(y&&N<menuJetEnd){
-    const power=Math.min(1,(menuJetEnd-N)/.16);
+    const power=.38+.62*Math.min(1,(menuJetEnd-N)/.16);
     driveGlow(b,power,0,0,true,N,false,Dl<1.7);
   }else driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7);
 }}let P=h.group,q=(O,b,T)=>new bc(O,b,T).applyQuaternion(P.quaternion).add(P.position),C=s/d<1.03;i.clearViewOffset();

@@ -1340,9 +1340,9 @@ console.log("Contact and exit tests passed")
    driveGlow(racer,0,0,0,false,0,false,true);
    assert(racer.jets.every(j=>!j.plume.visible&&!j.orb.visible));
    driveGlow(racer,1,20,0,false,1,false,true);
-   const normal=racer.jets[0].plume.scale.z,footprint=racer.pool.scale.clone(),brightness=racer.pool.material.opacity;
+   const normal=racer.jets[0].plume.scale.clone(),footprint=racer.pool.scale.clone(),brightness=racer.pool.material.opacity;
    driveGlow(racer,1,20,0,true,1,false,true);
-   assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal&&j.orb.material.color.equals(racer.exhaust)));
+   assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal.z&&j.plume.scale.x<normal.x&&j.orb.material.color.equals(racer.exhaust)));
    assert(racer.pool.scale.y>footprint.y&&racer.pool.material.opacity>brightness);
    const nozzle=racer.flaps,opening=nozzle.morphTargetInfluences;
    assert.equal(opening[0],0);
@@ -1353,7 +1353,10 @@ console.log("Contact and exit tests passed")
    const part=opening[0];
    for(let i=1;i<=6;i++)driveGlow(racer,1,20,0,true,1.05+i/20,false,true);
    assert(opening[0]>.99);
-   assert(racer.jets.every(j=>j.plume.material.uniforms.aperture.value===opening[0]));
+   for(const {plume} of racer.jets){
+     assert(plume.scale.x<normal.x*.85&&plume.scale.y===plume.scale.x);
+     assert(plume.scale.z>normal.z*1.9);
+   }
    driveGlow(racer,1,20,0,false,1.4,false,true);assert(opening[0]<.7);
    for(let i=1;i<=8;i++)driveGlow(racer,0,0,0,false,1.4+i/10,false,true);
    assert.equal(opening[0],0);assert(!racer.pool.visible);
@@ -1711,16 +1714,16 @@ function exerciseMenu(){
   f2(.016);
   const ship=window.testShip,jet=ship.jets[0],start=El.s,energy=El.energy;
   const press=(x,y)=>pl("screen").onpointerdown({clientX:x,clientY:y,button:0,isPrimary:true,pointerId:77});
-  press(2,2);f2(.016);assert(!jet.plume.visible);
+  press(2,2);f2(.016);assert(jet.plume.visible);const idleLength=jet.plume.scale.z;
   const camera=window.lastCamera;
   camera.updateMatrixWorld();
   const point=ship.body.localToWorld(new bc(0,.4,0)).project(camera);
   const tap=()=>press((1+point.x)*innerWidth/2,(1-point.y)*innerHeight/2);
   tap();f2(.016);assert(ship.jets.every(j=>j.plume.visible&&j.orb.visible));
-  Vm+=3;f2(.016);assert(jet.plume.visible);
+  Vm+=3;f2(.016);assert(jet.plume.scale.z>idleLength*2);
   releaseJets({pointerId:78});assert.equal(jetPointer,77);
   releaseJets({pointerId:77});assert.equal(jetPointer,null);
-  Vm+=.7;f2(.016);assert(!jet.plume.visible);
+  Vm+=.7;f2(.016);assert(jet.plume.visible&&jet.plume.scale.z<idleLength*1.5);
   assert.equal(El.s,start);assert.equal(El.energy,energy);assert.equal(_l,"menu");
   console.log("Menu vehicle hit, miss, hold, release and exhaust decay passed");
   const oldRatio=devicePixelRatio;
@@ -1803,6 +1806,29 @@ function exerciseMenu(){
 }
 
 function exerciseEvents(){
+ {
+   const quality=wm,scene=new it(),ship=Qr(4,garagePaint[0],1);
+   const render=raceLighting(scene,[ship],0xffffff);
+   const wake=scene.getObjectByName("Turbo wakes"),car={i:0,driving:true,power:.5,v:20};
+   const {position,color}=wake.geometry.attributes;
+   wm=1;
+   for(let j=0;j<=18;j++){
+     ship.group.position.set(j*j*.015,0,-2*j);
+     render(j/60,[car],0,3,false);
+   }
+   assert(wake.visible&&color.getW(8)>0&&color.getW(24)===0);
+   const width=position.getX(1)-position.getX(0);
+   assert(position.getX(0)>position.getX(8));
+   render(19/60,[car],1,3,false);
+   assert(color.getW(24)>0&&color.getW(24)<color.getW(8));
+   assert(position.getX(1)-position.getX(0)<width);
+   car.driving=false;render(20/60,[car],0,3,false);
+   assert(!wake.visible);
+   car.driving=true;render(21/60,[car],1,3,false);
+   assert.equal(color.getW(2),0);
+   Mm(ship.group);Mm(scene);wm=quality;
+   console.log("Normal and Boost trails, cornering and restart passed");
+ }
  for(const road of [true,false]){
    const texture=solaraSand(road),data=texture.image.getContext("2d").lastImage.data;
    assert.equal(texture.image.width,512);
