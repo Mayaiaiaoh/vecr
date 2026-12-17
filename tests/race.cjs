@@ -1756,7 +1756,7 @@ console.log("Championship points, podium, team continuity, standings and restart
 function exerciseMenu(){
   assert.equal(pl("tracks").children.length,16);
   assert(!schedule.includes(4));
-  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,1,8,6,10,11,12,13,14,15,2,9");
+  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,1,8,6,10,11,12,13,15,14,2,9");
   const selected=Qi;
   assert(pageButton.innerHTML.includes("MORE"));pageButton.onclick();
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),schedule.slice(15).join());
