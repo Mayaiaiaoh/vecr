@@ -5071,7 +5071,7 @@ let y=new zt({vertexColors:!0});for(let o of n.values()){let h=ur(o);$.add(new S
 ["Singapore","Marina Bay · Night race",0xdebfff,0xff70ca,0x75fff5,0x253055],
 ["Suzuka","Japan · Suzuka, Mie",0xfff5df,0xff9dac,0xfe414b,0xd1e3ef],
 ["Laguna Seca","USA · Salinas, California",0xffdfa6,0xff9632,0x439bef,0xe3ceaf],
-["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Venom","RX-9",24.6,2.12,8.4],["Rivet","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
+["Fuji Speedway","Japan · Oyama, Shizuoka",0xfff6fa,0x9fafff,0xf64466,0xc2d4ef]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Venom","RX-9",24.6,2.12,8.4],["Tatsumaki","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9]];// Extend three open sections along their tangents. The three weighted
 // displacements cancel, keeping the original start grid and a closed loop.
 function extendDunes(points, metres){
   const joins=[200,520,820], tau=2*Math.PI;
@@ -8997,7 +8997,7 @@ for(const side of [-1,1]){
 }
 }let K=$===4||$===6;if($>=3&&$<8)if($===3)s(u,[[-3.6,0,.1,.06,.04],[-.5,0,.3,1,.69],[2.95,0,.07,1.18,.68],[3.7,0,.2,.75,.4]]),s(n,[[-2.1,0,.57,.15,.07],[.7,0,1,.74,.54],[1.56,0,.91,.6,.11]]),d(N,0,.44,3.75,1.55,.13,.14);else if(K){
   if($===4){
-    // Rivet: enclosed teardrop, optical sensor and four independent outriggers.
+    // Tatsumaki: enclosed teardrop, optical sensor and four independent outriggers.
     s(l,[[-4.42,0,.08,.28,.11],[-3.18,0,.28,1.11,.41],[-.56,0,.42,1.45,.77],[1.71,0,.51,1.23,.71],[3.49,0,.22,.59,.38]]);
     const canopy=zl(t,new Me(1,32,18),r(n),0,.91,-.38);
     canopy.scale.set(1.13,.86,2.43);
@@ -11565,6 +11565,7 @@ function orientWithVehicle(camera,group,body,rotation=body.quaternion){
 let cinematics=!matchMedia("(prefers-reduced-motion: reduce)").matches,commentary=false;
 let podiumIds=[],seriesOrder=[],lastCall=-100,spoken=null;
 const canSpeak=!!(window.speechSynthesis&&window.SpeechSynthesisUtterance);
+let countdownVoice=canSpeak;
 let assistant=false,assistantSpeaking=false,voiceChoice="",radioVoice="";
 try{radioVoice=localStorage.getItem("vecr.radioVoice")||""}catch{}
 try{voiceChoice=localStorage.getItem("vecr.voice")||""}catch{}
@@ -11573,12 +11574,12 @@ function pilotVoices(){
 }
 // Lyra is a direction profile for the device synthesiser. Voice names are
 // hints only. The driver can audition and override the automatic selection.
-function lyraVoice(list){
-  const names=/\b(Serena|Samantha|Kate|Ava|Moira|Karen|Tessa|Fiona|Victoria|Zira|Hazel|Susan|Sonia|Jenny|Aria|Libby|Flo|Shelley|Tara|Veena|Aditi|Emma|Siri Female|Female)\b/i;
+function lyraVoice(list,choice=radioVoice){
+  const names=/\b(Serena|Samantha|Kate|Ava|Moira|Karen|Tessa|Fiona|Victoria|Zira|Hazel|Susan|Sonia|Jenny|Aria|Libby|Flo|Shelley|Tara|Veena|Aditi|Emma|Siri Female|Female|Google US English)\b/i;
   const rank=v=>(names.test(v.name)?32:0)+(/premium|enhanced|natural|neural/i.test(v.name)?8:0)+
     (/^en[-_]GB/i.test(v.lang)?4:0)+(v.localService?2:0)+(/Serena|Sonia|Libby/i.test(v.name)?1:0);
   const available=list.filter(v=>v.localService||globalThis.navigator?.onLine!==false);
-  return available.find(v=>v.name===radioVoice)||available.sort((a,b)=>rank(b)-rank(a))[0];
+  return available.find(v=>v.name===choice)||available.sort((a,b)=>rank(b)-rank(a))[0];
 }
 function radioOptions(){
   const list=pilotVoices();
@@ -11598,6 +11599,7 @@ function voiceOptions(){
     }];
 }
 try{
+  countdownVoice=canSpeak&&localStorage.getItem("vecr.countdownVoice")!=="0";
   assistant=canSpeak&&localStorage.getItem("vecr.assistant")==="1";
   const cameraPref=localStorage.getItem("vecr.intro");
   if(cameraPref!==null)cinematics=cameraPref==="1";
@@ -11606,6 +11608,10 @@ try{
 function setPresentation(name,enabled){
   if(name==="vehicleCamera"){vehicleCamera=enabled;if(!enabled&&El)El.followPose=null}
   else if(name==="intro")cinematics=enabled;
+  else if(name==="countdownVoice"){
+    countdownVoice=canSpeak&&enabled;
+    if(!countdownVoice&&spoken?.gridCue)stopCall();
+  }
   else if(name==="assistant"){
     assistant=canSpeak&&enabled;
     if(!assistant&&assistantSpeaking)stopCall();
@@ -11703,8 +11709,13 @@ function stopCall(){
   spoken=null;balanceMusic();
   window.speechSynthesis.cancel();
 }
-function announce(line,priority=false,onboard=false,preview=false){
-  if(ft||!canSpeak||(!preview&&!(onboard?assistant:commentary))||(!priority&&Vm-lastCall<6))return;
+// Trigger each word on the same simulation tick as its light and tone.
+function gridCue(value){
+  gi(value?490:980,.25,.13);
+  if(countdownVoice&&!ft)announce(["Go!","One","Two","Three"][value],true,false,false,true);
+}
+function announce(line,priority=false,onboard=false,preview=false,grid=false){
+  if(ft||!canSpeak||(!grid&&!preview&&!(onboard?assistant:commentary))||(!priority&&Vm-lastCall<6))return;
   if(!onboard&&spoken&&assistantSpeaking&&_l==="race")return;
   try{
     stopCall();
@@ -11714,7 +11725,12 @@ function announce(line,priority=false,onboard=false,preview=false){
     call.lang="en-GB";
     if(english.length)call.voice=english.find(v=>v.lang==="en-GB")||english[0];
     call.rate=1.08;call.volume=.8;
-    if(!onboard&&radioVoice!=="classic"){
+    if(grid){
+      const voice=lyraVoice(pilotVoices(),null);
+      if(voice){call.voice=voice;call.lang=voice.lang}
+      call.gridCue=true;
+      call.rate=1.04;call.pitch=1.08;call.volume=1;
+    }else if(!onboard&&radioVoice!=="classic"){
       const voice=lyraVoice(pilotVoices());
       if(voice){call.voice=voice;call.lang=voice.lang}
       call.rate=line.length>34?1.07:1.01;
@@ -12559,7 +12575,7 @@ function ym($,l=!1){
   launchControl();
   const before=Math.ceil(_e);
   _e=_e-$<1e-9?0:_e-$;if(Math.abs(_e-Math.round(_e))<1e-9)_e=Math.round(_e);
-  if(Math.ceil(_e)!==before)gi(_e>0?490:980,.25,.13);
+  if(Math.ceil(_e)!==before)gridCue(Math.ceil(_e));
   if(!_e){_l="race";K$("GO!");launchControl()}
   return;
 }if(_l!=="race"&&_l!=="finishing")return;Fe+=$,surfaceWet=circuitWeather(Qi,Fe).wet,xe=ue(0,xe-$),E6-=$,me-=$;if(!l&&Fe<=.13)launchControl();let i=c=>N6[c]||aa.has(c)||!!padState.keys[c],e=(c,n)=>!!(i(c)||i(n)),t=(+e("ArrowRight","KeyD")-e("ArrowLeft","KeyA"))||padState.x||tiltSteer(),a=e("ArrowDown","KeyS");
@@ -12936,7 +12952,7 @@ pl("camera").addEventListener("touchstart",event=>{
 },{passive:false});
 applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{
   const paused=_l==="pause";
-  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;chooseSong(l?l-1:drawSong());syncRaceMusic();try{localStorage.setItem("vecr.song",l?raceTracks[l-1][1]:"")}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
+  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,l=>{musicChoice=l;chooseSong(l?l-1:drawSong());syncRaceMusic();try{localStorage.setItem("vecr.song",l?raceTracks[l-1][1]:"")}catch{}}],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Countdown voice",canSpeak?["Off","On"]:["Unavailable"],+countdownVoice,l=>setPresentation("countdownVoice",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
   // Pause already has its own live music picker. Keep race rules fixed.
   if(paused)$=$.filter(([label])=>!["Pickups","Class","Soundtrack"].includes(label));
   $n("Race setup",
@@ -14090,7 +14106,7 @@ function I2(){
     ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca,true);
 }
 // Display order is independent of chassis IDs stored in saves and ghosts.
-const garageOrder=de.map((_,id)=>({8:10,10:11,11:8})[id]??id);
+const garageOrder=de.map((_,id)=>({4:5,5:4,8:10,10:11,11:8})[id]??id);
 const garageDescriptions=[
   "Balanced twin drives",
   "Light fins for quick turns",
@@ -14175,7 +14191,7 @@ function beginCountdown(){
   if(_l!=="count"||!gridWaiting)return;
   gridWaiting=false;
   _m();stopCall();syncRaceMusic();
-  gi(490,.25,.13);
+  gridCue(3);
   d2();
 }
 pl("gridStart").onclick=beginCountdown;

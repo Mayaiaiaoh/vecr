@@ -1011,6 +1011,21 @@ console.log("Contact and exit tests passed")
   assert.equal(available.size,16);
   It();console.log("All 16 pickups, defence, expiry, conversion and pure race passed");
 }
+{
+ const saved={ft,lastCall,radioVoice,getVoices:speechSynthesis.getVoices};
+ const voices=[{name:"Daniel",lang:"en-GB",localService:true},{name:"Serena",lang:"en-GB",localService:true}];
+ speechSynthesis.getVoices=()=>voices;radioVoice="Daniel";ft=false;
+ assert(countdownVoice);an(false);beginCountdown();assert.equal(spoken.voice,voices[1]);
+ for(let j=0;j<300;j++)ym(.01);
+ assert.deepEqual([...speechSynthesis.lines.slice(-4)],["Three","Two","One","Go!"]);
+ pl("sound").onclick();assert(ft&&!spoken);gridCue(2);
+ pl("sound").onclick();setPresentation("countdownVoice",false);gridCue(1);
+ assert.equal(speechSynthesis.lines.at(-1),"Go!");
+ setPresentation("countdownVoice",true);It();
+ speechSynthesis.lines.length=0;speechSynthesis.getVoices=saved.getVoices;
+ ft=saved.ft;lastCall=saved.lastCall;radioVoice=saved.radioVoice;
+ console.log("Grid voice timing, selection, mute and independent switch passed");
+}
 // Record AudioParam targets without requiring an audio device or playing music.
 {
   const levels=[];
@@ -1253,6 +1268,7 @@ console.log("Contact and exit tests passed")
  const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
+ assert.deepEqual(garageOrder.slice(4,6).map(id=>de[id][0]),["Manta","Tatsumaki"]);
  assert.equal(new Set(garageOrder).size,de.length);
  assert.deepEqual(garageOrder.slice(8,12).map(id=>de[id][0]),["Raleigh","Osprey","Vesper","Sundog"]);
  for(const [slot,model] of garageOrder.entries()){
@@ -1261,7 +1277,7 @@ console.log("Contact and exit tests passed")
    assert.equal(description,garageDescriptions[model]);
    assert(description.length<=30);
  }
- for(const [slot,model] of [[8,10],[10,11],[11,8]]){
+ for(const [slot,model] of [[4,5],[5,4],[8,10],[10,11],[11,8]]){
    buttons[slot].onclick();f2(.016);
    assert.equal(le,model);assert.equal(paintKey(),originalPaint);
    assert(box.innerHTML.includes('class="active">'+de[model][0]+"</button>"));
@@ -1622,9 +1638,10 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,16);
+      assert.equal(markup.split("<select ").length-1,17);
       assert(markup.includes('aria-label="Camera follows"><option selected>Track</option><option >Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
+      assert(markup.includes('aria-label="Countdown voice"><option >Off</option><option selected>On</option>'));
       assert(markup.includes('aria-label="AI voice"'));
       assert(markup.includes('aria-label="Onboard AI"><option selected>Off</option><option >On</option>'));
       assert(markup.includes('aria-label="Announcer"><option selected>Off</option>'));
@@ -2229,7 +2246,7 @@ function exerciseVehicles(){
     }
     Mm(ship.group);
   }
-  console.log("Rivet and Raleigh body roll, recovery and planted wheels on banked roads passed");
+  console.log("Tatsumaki and Raleigh body roll, recovery and planted wheels on banked roads passed");
   for(const i of [18,19]){
     const colour=garagePaint[i];
     assert(polishedMetal(colour));
