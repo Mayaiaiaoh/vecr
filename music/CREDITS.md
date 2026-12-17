@@ -34,7 +34,7 @@ By TeknoAXE under [Creative Commons Attribution 4.0 International](https://creat
 
 ## MAYA
 
-Six full-length recordings by MAYA, encoded for VECR as 128 kbps stereo MP3 at 48 kHz. The two alternate recordings are labelled Version 2.
+Thirteen full-length recordings by MAYA, encoded for VECR as 128 kbps stereo MP3 at 48 kHz.
 
 - Acid Velocity — reduced by 2.1 dB.
 - Anti-Gravity Sprint — reduced by 1.7 dB.
@@ -42,3 +42,10 @@ Six full-length recordings by MAYA, encoded for VECR as 128 kbps stereo MP3 at 4
 - Warehouse Velocity — reduced by 1.8 dB.
 - Acid Velocity (Version 2) — reduced by 1.6 dB.
 - Warehouse Velocity (Version 2) — reduced by 1.1 dB.
+- Acid Velocity (Version 3) — reduced by 1.5 dB.
+- Acid Velocity (Version 4) — reduced by 1.7 dB.
+- Acid Velocity (Version 5) — reduced by 2.3 dB.
+- Acid Velocity (Version 6) — reduced by 2.6 dB.
+- Cavernous Acid Drive — reduced by 1.2 dB.
+- Cavernous Velocity — reduced by 1.2 dB.
+- Cavernous Velocity (Version 2) — reduced by 0.9 dB.

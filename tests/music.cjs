@@ -26,7 +26,7 @@ const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{h
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
   for(const [,file] of raceTracks)check(file);
-  assert.equal(raceTracks.length,23);
+  assert.equal(raceTracks.length,30);
   assert.equal(savedSong("5"),0);
   assert.equal(savedSong("music/philosophies.mp3"),0);
   assert.equal(savedSong("6"),savedSong("music/redline.mp3"));
@@ -75,7 +75,7 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   ft=false;musicChoice=0;_l="menu";currentSong=-1;
   unlockMenuMusic();assert(!player.paused);player.onplaying();assert(!pl("nowPlaying").hidden);
   const menuSong=currentSong;player.currentTime=21;
-  for(const mode of ["garage","garage","menu"]){
+  for(const mode of ["garage","garage","menu","finishing","end"]){
     _l=mode;syncRaceMusic();
     assert(!player.paused);assert.equal(player.currentTime,21);assert.equal(currentSong,menuSong);
   }
@@ -104,8 +104,8 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
   ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
   ft=false;syncRaceMusic();assert.equal(player.src,raceTracks[1][1]);
-  assert.equal(new Set(raceTracks.map(track=>track[1])).size,23);
-  for(let i=17;i<23;i++){
+  assert.equal(new Set(raceTracks.map(track=>track[1])).size,30);
+  for(let i=17;i<30;i++){
     const [title,file,artist]=raceTracks[i];
     assert.equal(artist,"MAYA");
     openTrackList();assert(list.innerHTML.includes(title));

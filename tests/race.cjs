@@ -194,7 +194,7 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,23);
+ assert.equal(raceTracks.length,30);
  for(let cycle=0;cycle<4;cycle++){
    const songs=new Set();
    for(let i=0;i<raceTracks.length;i++){
@@ -412,9 +412,19 @@ function exercise(){
      if(id===20||id===21||id===22){
        const paris=id===20;
        const bridges=id===22?["Brooklyn Bridge","Manhattan Bridge"]:paris?["Pont d’Iéna","Pont Alexandre III"]:["Tower Bridge","London Bridge"];
-       const sights=id===22?["East River","East River embankments"]:paris?["River Seine","Seine embankments","Eiffel Tower","Arc de Triomphe","Louvre Pyramid","Luxor Obelisk"]:
+       const sights=id===22?["East River","East River embankments","Empire State Building","Statue of Liberty","Times Square","Times Square ticker"]:paris?["River Seine","Seine embankments","Eiffel Tower","Arc de Triomphe","Louvre Pyramid","Luxor Obelisk"]:
          ["River Thames","Thames embankments","Big Ben and Westminster","The Shard","London Eye"];
        for(const name of [...sights,...bridges])assert(previewScene.getObjectByName(name),name);
+       if(id===22){
+         const strip=previewScene.getObjectByName("Times Square ticker").material.map;
+         previewScene.userData.timesSquare(2,false);assert(strip.offset.x>0);
+         previewScene.userData.timesSquare(2,true);assert.equal(strip.offset.x,0);
+         const points=previewScene.getObjectByName("Times Square").geometry.attributes.position;
+         for(let i=0;i<points.count;i++){
+           const v=new hi().fromBufferAttribute(points,i);
+           assert(qi.every(({pos})=>Math.hypot(v.x-pos.x,v.z-pos.z)>35),"Billboard clearance");
+         }
+       }
        if(paris){
          const arch=previewScene.getObjectByName("Arc de Triomphe").geometry.attributes.position;
          const centre=qi[380],v=new hi();
@@ -1802,6 +1812,9 @@ function exerciseMenu(){
    if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture(ev);map.onclick(ev)}
    assert(!d$&&!pl("menu").classList.contains("previewing"));
   }}
+  pl("garage").onclick();
+  assert.equal(_l,"garage");assert(pl("setupLogo").classList.contains("homeLogo"));
+  pl("setupLogo").onclick();assert.equal(_l,"menu");
   pl("setupLogo").onclick();
   assert.match(pl("panel").innerHTML,/Race setup<\/h2><button[^>]*id="setupDone">Done<\/button>/);
   let closed=false;window.close=()=>{closed=true};
@@ -2080,6 +2093,13 @@ function exerciseEvents(){
  Mm(lampScene);mat.dispose();
  console.log("Road light uniforms, shadow integration and four cockpit families passed");
  It();an(false);_l="race";cinematics=true;
+ const songBefore=currentSong;
+ onkeydown({code:"KeyN",target:{tagName:"DIV"}});
+ assert.notEqual(currentSong,songBefore);
+ const skipped=currentSong;
+ for(const extra of [{repeat:true},{ctrlKey:true},{target:{tagName:"INPUT"}}]){
+   onkeydown({code:"KeyN",target:{tagName:"DIV"},...extra});assert.equal(currentSong,skipped);
+ }
  const toggleBoard=(repeat=false,tagName="DIV")=>onkeydown({code:"KeyM",repeat,target:{tagName}});
  const visibleBoard=()=>pl("timingTower").classList.contains("show");
  toggleBoard();assert(visibleBoard());toggleBoard(true);assert(visibleBoard());
@@ -2116,7 +2136,8 @@ function exerciseEvents(){
  pl("podiumRecords").onclick();toggleBoard();assert(!visibleBoard());
  assert(pl("ceremony").hidden&&pl("panel").innerHTML.includes("Fastest laps"));
  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
- assert(!pl("ceremony").hidden&&pl("panel").hidden);It();
+ assert(!pl("ceremony").hidden&&pl("panel").hidden);
+ assert(pl("setupLogo").classList.contains("homeLogo"));pl("setupLogo").onclick();assert.equal(_l,"menu");
  console.log("Direct podium, charge bolts, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }

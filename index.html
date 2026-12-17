@@ -104,7 +104,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 /* The readout catches its own touches without forwarding them to the steering canvas. */
 #kit{font-size:clamp(13px,2vw,19px);letter-spacing:0;pointer-events:none;width:max-content}
 #kit>*{pointer-events:none}
-#menu:is([hidden],[inert])~#toolDock #setupLogo{display:none}
+#menu:is([hidden],[inert])~#toolDock #setupLogo:not(.homeLogo){display:none}
 #tools #setupLogo,#tools #pause{width:44px;padding:3px}
 #setupLogo img,#pause img{display:block;width:100%;height:100%;pointer-events:none}
 
@@ -6064,6 +6064,119 @@ function eastRiverBridges(scene,track,beam,taper){
     x>1160&&x<2350&&(Math.abs(z-1050)<230||Math.abs(z-100)<185);
 }
 
+function newYorkCity(scene,track,block){
+  const {beam,taper}=cityGeometry(),tower=ce(),liberty=ce();
+  const V=(x,y,z)=>new hi(x,y,z),gold=0xffcf69;
+  // Art Deco setbacks and continuous stone piers along the starting straight.
+  const x=545,z=845;
+  for(const [y,w,h] of [[0,118,60],[60,94,36],[96,76,35],[131,60,140],[271,46,27],[298,32,17]]){
+    taper(tower,x,y,z,w,w,h,w,0x44506f);
+    taper(tower,x,y+h-2,z,w+1,w+1,2,w+1,y>260?0xff4567:gold);
+    for(let side=0;side<4;side++){
+      const a=side*Math.PI/2;
+      const face=(u,v)=>V(x+Math.cos(a)*(w/2+.3)-Math.sin(a)*u,y+v,z+Math.sin(a)*(w/2+.3)+Math.cos(a)*u);
+      for(let i=4;i<w;i+=6){
+        const u=i-w/2;
+        beam(tower,face(u,0),face(u,h),2,0xa5a2a4);
+        for(let j=3;j<h-4;j+=6)if((i+j*3)%11>1)
+          tower.quad(face(u+1,j),face(u+4,j),face(u+4,j+3),face(u+1,j+3),y>=271?0x76ebff:0xffdc99);
+      }
+    }
+  }
+  for(const [y,w,h,top,c] of [[315,26,15,15,0x65daff],[330,14,26,11,0xfff6d6],[356,16,6,6,gold],[362,5,51,1,0xccefff],[413,3,4,2,0xff3858]])
+    taper(tower,x,y,z,w,w,h,top,c);
+  tower.mesh(scene).name="Empire State Building";
+
+  // A harbour island beside the Brooklyn approach. Local depth faces incoming racers.
+  const L=(u,y,d=0)=>V(1740-d,y,846+u),green=0x65c7aa;
+  const limb=(a,b,w,c=green)=>beam(liberty,L(...a),L(...b),w,c);
+  function sculpt(rings,n,colour,fluting=0){
+    const point=([y,r,u=0,d=0],i)=>{
+      const a=i*2*Math.PI/n,s=r*(i%2?1-fluting:1);
+      return L(u+s*Math.cos(a),y,d+s*Math.sin(a));
+    };
+    for(let j=1;j<rings.length;j++)for(let i=0;i<n;i++){
+      const a=rings[j-1],b=rings[j];
+      liberty.quad(point(a,i),point(a,i+1),point(b,i+1),point(b,i),
+        new ol(colour).multiplyScalar(.73+.21*Math.sin(i*2*Math.PI/n)+(i%2?.16:0)));
+    }
+  }
+  sculpt([[-4,105],[7,104],[11,75],[11,0]],22,0x898375,.26);
+  for(const [y,w,h,top,c] of [[11,70,11,55,0xb89877],[22,53,33,40,0xc9b69d],[55,46,5,46,0xffda98],[60,37,8,37,0x8c7768]])
+    taper(liberty,1740,y,846,w,w,h,top,c);
+  sculpt([[68,19],[78,16],[98,12,2],[110,11],[122,15],[126,6],[132,5]],24,green,.19);
+  for(let j=0;j<4;j++)limb([-13,121-j*4,5],[9,105-j*5,9],3,0x88dfbd);
+  sculpt([[129,4],[134,7,0,1],[143,7],[146,5],[147,0]],16,0x80dbb8);
+  sculpt([[140,9],[144,8],[145,0]],16,0x389b91);
+  for(let i=-3;i<=3;i++){
+    const a=i*.48;
+    limb([7*Math.sin(a),141+4*Math.cos(a)],[19*Math.sin(a),141+18*Math.cos(a)],1.8);
+  }
+  limb([0,138,7],[0,135,9],2);
+  limb([12,121],[20,99,5],11);
+  limb([20,99,5],[14,108,12],8);
+  limb([12,100,11],[20,124,11],13,0x3d928a);
+  limb([-10,120],[-21,140],12);
+  limb([-21,138],[-24,161],7,0x87ddbd);
+  sculpt([[155,3,-24],[168,4,-24],[171,8,-24],[174,8,-24],[175,0,-24]],12,0x49998c);
+  sculpt([[174,4,-24],[179,6,-24],[186,3,-26],[193,0,-23]],12,gold);
+  liberty.mesh(scene).name="Statue of Liberty";
+
+  // All the LED walls share an atlas. Only the narrow ticker strips scroll.
+  const signs=ce(),ticker=ce(),frames=ce();
+  const names=["TIMES","MAYA","VECR","NYC","RUSH","APEX","NEON","GO!"];
+  const colours=["#ea1748","#7724ee","#0061f1","#ff5612","#ce0374","#008890","#361095","#df1638"];
+  const atlas=Xe(1024,1024,ctx=>{
+    ctx.textAlign="center";
+    for(let i=0;i<8;i++){
+      const x=i%2*512,y=Math.floor(i/2)*256;
+      ctx.fillStyle=colours[i];ctx.fillRect(x,y,512,256);
+      ctx.fillStyle="#ffffff55";
+      for(let k=0;k<64;k++){
+        const h=8+34*Math.pow(Math.sin(k*.31+i),2);
+        ctx.fillRect(x+k*8,y,5,h);ctx.fillRect(x+k*8,y+256-h,5,h);
+      }
+      ctx.fillStyle="#fff";ctx.font="900 128px sans-serif";
+      ctx.fillText(names[i],x+256,y+158,470);
+      ctx.font="bold 32px sans-serif";
+      ctx.fillText(["S Q U A R E","LIVE  •  NYC","WORLD SERIES","BROADWAY","VECTOR","RACING","MIDNIGHT","FULL SPEED"][i],x+256,y+203);
+    }
+  });
+  const strip=Xe(1024,64,ctx=>{
+    ctx.fillStyle="#130e27";ctx.fillRect(0,0,1024,64);
+    ctx.fillStyle="#ffdb50";ctx.font="900 54px sans-serif";
+    ctx.fillText("  ★  TIMES SQUARE   /   NEW YORK   ★   VECR  ",0,51,1024);
+  });
+  strip.wrapS=qt;
+  let count=0;
+  for(const t of track){
+    if(t.sector!=="Times Square"||count++%5)continue;
+    const sideAxis=V(t.right.x,0,t.right.z).normalize(),forward=V(t.f.x,0,t.f.z).normalize();
+    for(const side of [-1,1]){
+      const k=Math.floor(count/5)+(side===1?3:0),h=66+14*(k%4);
+      const centre=t.pos.clone().addScaledVector(sideAxis,side*65);
+      const p=(u,v)=>centre.clone().addScaledVector(forward,u).addScaledVector(sideAxis,-side*u*.36).addScaledVector(pm,v);
+      const back=t.pos.clone().addScaledVector(sideAxis,side*117);
+      block(back.x,0,back.z,60,t.pos.y+h+24,60,0x212442);
+      for(const u of [-26,26]){
+        beam(frames,p(u,-t.pos.y),p(u,h),2,0x8d9bbf);
+        beam(frames,p(u,h),back.clone().addScaledVector(pm,h),2,0x67708c);
+      }
+      for(const v of [2,10,40,h])beam(frames,p(-26,v),p(26,v),1.2,0xffe6ad);
+      const left=26*side,right=-left;
+      ticker.quad(p(left,2),p(right,2),p(right,10),p(left,10),0xffffff);
+      for(const [low,high,i] of [[10,40,k%8],[40,h,(k+5)%8]]){
+        const row=Math.floor(i/2),col=i%2;
+        signs.quad(p(left,low),p(right,low),p(right,high),p(left,high),0xffffff,(3-row)/4,(4-row)/4,col/2,(col+1)/2);
+      }
+    }
+  }
+  frames.mesh(scene).name="Broadway marquees";
+  signs.mesh(scene,atlas).name="Times Square";
+  ticker.mesh(scene,strip).name="Times Square ticker";
+  scene.userData.timesSquare=(time,reduced=calmFX)=>{strip.offset.x=reduced?0:time*.18%1};
+  return (x,z,d)=>x> -320&&x<730&&z>665&&z<1030||x<150&&x> -2140&&z< -270&&d<175;
+}
 function vegasStrip(scene,track,block){
   const {beam,taper}=cityGeometry(),V=(x,y,z)=>new hi(x,y,z);
   const gold=0xffcb60,pink=0xff42a2,blue=0x5fe7ff,trim=ce(),hotels=ce();
@@ -6266,6 +6379,7 @@ function grandScenery(scene,track,id){
     }
     objects.quad(...roof,color);
   }
+  const ny=id===22?newYorkCity(scene,track,block):null;
   if(id===23)vegasStrip(scene,track,block);
   const riverside=track.river?cityRiver(scene,track,ground,block,rand):null;
   const riviera=id===10?rivieraArchitecture(scene):null;
@@ -6295,22 +6409,16 @@ function grandScenery(scene,track,id){
     if(hotel)marina.skypark(hotel.x,hotel.z);
   }
   // Reserve a clear skyline around each landmark before scattering city blocks.
-  const start=track[11];
   let landmark;
   if(id===21)landmark=new hi(285,0,442);
   else if(id===23)landmark=new hi(-1230,0,-300);
-  else if(id===22){
-    const sides=[-1,1].map(sign=>start.pos.clone().addScaledVector(start.right,sign*155));
-    const clearance=p=>Math.min(...track.map(t=>Math.hypot(t.pos.x-p.x,t.pos.z-p.z)));
-    landmark=clearance(sides[0])>clearance(sides[1])?sides[0]:sides[1];
-  }
   const grid=[];
   for(let j=0;j<n*n;j++){
     const x=(j%n-n/2)*step,z=(Math.floor(j/n)-n/2)*step;
     const d=Math.sqrt(gaps[j]),wave=Math.sin(x*.011)*Math.cos(z*.009);
     const blend=Math.max(0,Math.min(1,(d-96)/240));
     const harbour=port&&z>-.46*x-145&&x>-1100;
-    if(riverside?.(x,z))continue;
+    if(riverside?.(x,z)||ny?.(x,z,d))continue;
     const y=riverside||id===23?0:port?(harbour?0:Math.max(2,bed[j]-28+(riviera?blend*(74+wave*26):0))):bed[j]-21+blend*(ring?57+wave*45:32+wave*22);
     const p=new hi(x,y,z);if(!riverside)grid.push(p);
     if(!riverside&&j>=n&&j%n)ground.quad(grid[j-n-1],grid[j-n],p,grid[j-1],port?
@@ -6367,14 +6475,6 @@ function grandScenery(scene,track,id){
         }
       }
     }
-  }
-  if(id===22){
-    const {x,y,z}=landmark;
-    for(const [base,size,h] of [[-32,88,112],[80,64,132],[212,49,38],[250,28,25],[275,10,22]]){
-      block(x,y+base,z,size,h,size,0x61758e);
-      for(let k=6;k<h;k+=9)block(x,y+base+k,z,size+1,2,size+1,base>=212?0x52faff:0xffdb91);
-    }
-    block(x,y+297,z,2,37,2,0xfdfcff);
   }
   if([12,13,21,23].includes(id)){
     // Keep the wheel beside the pit straight, clear of both levels of the road.
@@ -7207,7 +7307,7 @@ const apexOptions={
 };
 const apex={sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
 const actions={KeyA:"Left",KeyD:"Right",KeyW:"Thrust",KeyS:"Brake",KeyZ:"Left air brake",KeyX:"Right air brake",
-  KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Shield",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyM:"Race board",KeyP:"Pause"};
+  KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Shield",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyM:"Race board",KeyN:"Next music track",KeyP:"Pause"};
 const bindings=Object.fromEntries(Object.keys(actions).map(k=>[k,k]));
 const allowedKey=k=>/^(Key[A-Z]|Digit[0-9]|ShiftLeft|Comma|Period|Slash|Semicolon)$/.test(k);
 let bindingAction=null,seasonConditions=null;
@@ -7216,8 +7316,9 @@ try{
   if(saved){
     for(const [k,choices] of Object.entries(apexOptions))if(Number.isInteger(saved[k])&&choices[saved[k]])apex[k]=saved[k];
     const restored={...saved.bindings};
-    // Older profiles may already use M for another action.
-    if(!restored.KeyM)restored.KeyM=["KeyM",...Object.keys(actions)].find(key=>!Object.values(restored).includes(key));
+    // Keep existing assignments when adding new shortcuts.
+    for(const key of ["KeyM","KeyN"])if(!restored[key])
+      restored[key]=[key,...Object.keys(actions)].find(k=>!Object.values(restored).includes(k));
     const keys=Object.keys(actions).map(k=>restored[k]);
     if(keys.every(allowedKey)&&new Set(keys).size===keys.length)Object.keys(actions).forEach(k=>bindings[k]=restored[k]);
   }
@@ -11901,7 +12002,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.timesSquare;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
@@ -11934,7 +12035,7 @@ if(A&&u==="menu"){
     }
   }
 }
-e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.timesSquare?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){
@@ -12996,7 +13097,14 @@ const raceTracks=[
   ["Voodoo Express","music/voodoo-express.mp3","MAYA"],
   ["Warehouse Velocity","music/warehouse-velocity.mp3","MAYA"],
   ["Acid Velocity (Version 2)","music/acid-velocity-2.mp3","MAYA"],
-  ["Warehouse Velocity (Version 2)","music/warehouse-velocity-2.mp3","MAYA"]
+  ["Warehouse Velocity (Version 2)","music/warehouse-velocity-2.mp3","MAYA"],
+  ["Acid Velocity (Version 3)","music/acid-velocity-3.mp3","MAYA"],
+  ["Acid Velocity (Version 4)","music/acid-velocity-4.mp3","MAYA"],
+  ["Acid Velocity (Version 5)","music/acid-velocity-5.mp3","MAYA"],
+  ["Acid Velocity (Version 6)","music/acid-velocity-6.mp3","MAYA"],
+  ["Cavernous Acid Drive","music/cavernous-acid-drive.mp3","MAYA"],
+  ["Cavernous Velocity","music/cavernous-velocity.mp3","MAYA"],
+  ["Cavernous Velocity (Version 2)","music/cavernous-velocity-2.mp3","MAYA"]
 ];
 let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
 // Store the file name so playlist changes cannot move a saved selection.
@@ -13079,7 +13187,7 @@ pl("songList").onclick=event=>{
 window.addEventListener("pointerdown",event=>{
   if(!pl("musicPicker").hidden&&!pl("musicPicker").contains(event.target))closeTrackList();
 },true);
-function menuMusicMode(){return _l==="menu"||_l==="demo"||_l==="garage"}
+function menuMusicMode(){return _l==="menu"||_l==="demo"||_l==="garage"||_l==="finishing"||_l==="end"}
 function musicAllowed(){
   return !ft&&musicLevel&&!gridWaiting&&!document.hidden&&(menuMusicMode()||_l==="race"||_l==="count");
 }
@@ -13109,6 +13217,11 @@ function chooseSong(index){
   if(queued!==-1)songQueue.splice(queued,1);
   currentSong=index;updateTrackList();
   if(racePlayer){racePlayer.pause();racePlayer.removeAttribute("src");racePlayer.load()}
+}
+function nextSong(){
+  chooseSong(drawSong());
+  if(_l==="pause")pl("pauseSong").selectedIndex=currentSong;
+  syncRaceMusic();
 }
 function syncRaceMusic(restart=false){
   if(restart)chooseSong(musicChoice?musicChoice-1:drawSong());
@@ -13731,6 +13844,10 @@ knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone")
 drawCountdown(),
 pl("qualify").hidden=!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
 hudText("gridHint",knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?de[le][0]+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
+const logo=pl("setupLogo"),home=["garage","finishing","end"].includes(_l);
+logo.classList.toggle("homeLogo",home);
+logo.title=home?"Return to main menu":"Race setup";
+logo.setAttribute("aria-label",home?logo.title:"Open race setup");
 for(const id of ["touch","hud","camera","pause"])pl(id).inert=_l==="pause";
 if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){driveSound?.quiet();syncRaceMusic()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
@@ -13900,6 +14017,7 @@ function controlsMenu() {
     <div id="tiltTrack"><i id="tiltDot"></i></div>
     <small id="tiltStatus" role="status"></small>
     <p>Z / X brake left / right. Hold both to slow straight ahead. On touch, steer while braking. In flight use R / T or slide down / up to raise / lower the nose. Aim slightly down for a soft landing.</p>
+    <p>Press ${keyLabel(bindings.KeyN)} for the next music track.</p>
     <p>Press ${keyLabel(bindings.KeyM)} to show or hide the race board. It stays open while racers finish and closes five seconds later.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
@@ -13994,10 +14112,7 @@ function pauseMenu() {
     if(picker.selectedIndex!==currentSong)chooseSong(picker.selectedIndex);
     picker.blur();
   };
-  pl("skipSong").onclick=()=>{
-    chooseSong(drawSong());
-    picker.selectedIndex=currentSong;
-  };
+  pl("skipSong").onclick=nextSong;
   pl("panel").scrollTop = 0;
 }
 pl("help").onclick = controlsMenu;
@@ -14035,7 +14150,13 @@ pl("camera").addEventListener("touchstart",event=>{
   event.preventDefault();
   wr();
 },{passive:false});
-applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick=()=>{
+applyHud();xm(preferredView(),false);pl("setupLogo").onclick=()=>{
+  if(_l==="garage")return It();
+  if(_l==="finishing")return pl("returnMenu").onclick();
+  if(_l==="end")return podiumHome();
+  return pl("setup").onclick();
+};
+pl("setup").onclick=()=>{
   const paused=_l==="pause";
   let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,selectSoundtrack],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Countdown voice",canSpeak?["Off","On"]:["Unavailable"],+countdownVoice,l=>setPresentation("countdownVoice",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
   // Pause already has its own live music picker. Keep race rules fixed.
@@ -14138,6 +14259,14 @@ onkeydown=event=>{
   const $={code:mappedKey(event.code),target:event.target,repeat:event.repeat,ctrlKey:event.ctrlKey,metaKey:event.metaKey,altKey:event.altKey,preventDefault:()=>event.preventDefault?.()};
   if(!$.code)return;
   if($.target?.tagName==="INPUT"&&$.code!=="Escape")return;
+  if($.code==="KeyN"){
+    if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&!event.shiftKey&&!event.isComposing&&
+       !$.target?.isContentEditable&&!["SELECT","TEXTAREA"].includes($.target?.tagName)){
+      _m();
+      nextSong();
+    }
+    return;
+  }
   if($.code==="KeyM"){
     if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&$.target?.tagName!=="SELECT")toggleRaceBoard();
     return;
@@ -15250,7 +15379,7 @@ const garageDescriptions=[
   "Brushed-metal hover coupé"
 ];
 function Tr(){
-if(_l!=="garage"){bm=0;paintPart=0}
+if(_l!=="garage"){_m();bm=0;paintPart=0}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
