@@ -54,6 +54,24 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state._l="race";state.drawCountdown();assert(digit.hidden);
  state._l="count";state.calmFX=true;digit.style={};state.drawCountdown();assert.deepEqual(digit.style,{});
 }
+// A fresh call must take precedence over any outgoing fragments.
+{
+ const node=el(),state={pl:()=>node,calmFX:false,_l:"race",document:{createElement:el}};
+ node.cloneNode=()=>({...el(),removeAttribute:noop,remove(){this.removed=true}});
+ node.before=dust=>state.dust=dust;
+ vm.runInNewContext(src.slice(src.indexOf("let callDust="),src.indexOf("function d2(){")),state);
+ const message=value=>state.hudText("call",value);
+ message("BOOST");message("");
+ const first=state.dust;assert.equal(first.children.length,24);
+ assert(first.children.every(p=>p.textContent==="BOOST"&&p.style.clipPath.startsWith("inset(")));
+ message("CHARGING");assert(first.removed);
+ message("");const second=state.dust;
+ for(const piece of second.children)second.onanimationend({target:piece});
+ assert(second.removed);
+ state.dust=null;message("GO!");message("");assert(!state.dust);
+ state.calmFX=true;message("BOOST");message("");assert(!state.dust);
+ console.log("Notification fragments, interruption, cleanup and reduced motion passed");
+}
 const tests='('+(process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
@@ -190,6 +208,11 @@ function exercise(){
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);assert.equal(El.slot,16);
+   for(const [w,h,controls] of [[844,390,60],[390,844,80],[568,320,54],[1440,900,0]]){
+     const {x,y,scale,bounds}=hudMapFrame(qi,w,h,controls);
+     assert(x>=6&&x+scale*bounds.width<w*.23);
+     assert(y<h-controls&&y-scale*bounds.height>h*.5);
+   }
    for(const zone of qi.zones){
      const probe={model:El.model,x:zone.x,v:20,energy:10};
      for(let j=zone.start;j<zone.end;j++){
@@ -1467,11 +1490,12 @@ console.log("Championship points, podium, team continuity, standings and restart
   assert(bar.innerHTML.includes("YOU"));
 
   innerWidth=844;innerHeight=390;Cm();Fe+=.2;timingTower();
-  for(let i=0;i<25;i++)m2();
-  assert(tower.offset>140);
+  const markers=[],arc=Bi.arc;
+  Bi.arc=(x,y)=>markers.push([x,y]);
+  m2();const shown=markers.splice(0);
+  assert(shown.length&&shown.every(([x,y])=>x>6&&x<Ve*.23&&y>l$*.34+51&&y<l$-100));
   Vm+=5;timingTower();assert(!bar.classList.contains("show"));
-  for(let i=0;i<25;i++)m2();
-  assert(tower.offset<1);
+  m2();assert.deepEqual(markers,shown);Bi.arc=arc;
   for(const r of re){r.done=100+r.i;r.laps=[36,37,r.i===12?31:35]}
   Fe=El.done;I2();
   assert.equal(u6.reduce((x,y)=>x+y),101);assert.equal(u6[12],0);
@@ -1849,9 +1873,6 @@ function exerciseEvents(){
  projected([{...driver,charging:false,jet:1,reactor:1}],true,false);
  assert(shader.uniforms.passColour.value[0].equals(roadLight));
  projected([driver],true,true);assert.equal(shader.uniforms.passColour.value[0].g,0);
- assert.equal(landscapeLift(844,390,true),14);
- assert.equal(landscapeLift(390,844,true),0);
- assert.equal(landscapeLift(844,390,false),0);
  hudText("call","BOOST");assert.equal(pl("call").textContent,"BOOST");
  hudText("call","GO!");
  assert(pl("call").classList.contains("goCall"));

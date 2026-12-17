@@ -1,7 +1,7 @@
 // Exercise the actual streaming and pause handlers with a controllable audio element.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-const elements={},pl=id=>elements[id]??={blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
+const elements={},pl=id=>elements[id]??={dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
   getAttribute(key){return this[key]}
@@ -29,11 +29,15 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   syncRaceMusic(true);assert(!racePlayer);
   gridWaiting=false;syncRaceMusic();const player=racePlayer;
   assert(!player.loop);assert.equal(player.src,raceTracks[currentSong][1]);
-  assert(pl("nowPlaying").hidden);
+  const panel=pl("nowPlaying"),drawer=pl("songDrawer");
+  assert(!panel.hidden);assert.equal(panel.dataset.state,"loading");
+  assert.equal(pl("songTitle").textContent,"");
   player.onplaying();
+  assert.equal(panel.dataset.state,"playing");
   assert(!pl("nowPlaying").hidden);
   assert.equal(pl("songTitle").textContent,raceTracks[currentSong][0]);
-  pl("nowPlaying").onanimationend();player.onplaying();assert(pl("nowPlaying").hidden);
+  panel.onanimationend({target:drawer,animationName:"discArrive"});assert(!panel.hidden);
+  panel.onanimationend({target:drawer,animationName:"songDrawer"});player.onplaying();assert(panel.hidden);
   _l="pause";syncRaceMusic();pauseMenu();assert(player.paused);
   assert(pl("panel").innerHTML.includes('id="pauseSong"'));
   const first=currentSong;
@@ -47,10 +51,13 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   player.currentTime=37;_l="pause";syncRaceMusic();_l="race";syncRaceMusic();
   assert.equal(player.currentTime,37);player.onplaying();assert(pl("nowPlaying").hidden);
   player.ended=true;player.onended();assert.notEqual(currentSong,17);assert(!player.paused);
+  assert.equal(panel.dataset.state,"loading");assert.equal(pl("songArtist").textContent,"");
   const missing=currentSong;player.error={};player.onerror();assert.notEqual(currentSong,missing);
   player.onplaying();musicChoice=3;syncRaceMusic(true);assert(player.loop);assert.equal(currentSong,2);
   chooseSong(5);syncRaceMusic();player.onplaying();
   assert.equal(pl("songArtist").textContent,"VECR");assert.equal(pl("songTitle").textContent,"Redline");
+  panel.onanimationend({target:drawer,animationName:"songStill"});assert(panel.hidden);
+  chooseSong(5);syncRaceMusic();assert.equal(panel.dataset.state,"loading");
   ft=true;syncRaceMusic();assert(pl("nowPlaying").hidden);assert(player.paused);
   assert.equal(player,racePlayer);
   ft=false;musicChoice=0;_l="menu";currentSong=-1;
