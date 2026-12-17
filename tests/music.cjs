@@ -22,7 +22,7 @@ const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{h
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
 vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
   for(const [,file] of raceTracks)check(file);
-  assert.equal(raceTracks.length,18);
+  assert.equal(raceTracks.length,24);
   assert.equal(savedSong("12"),0);
   assert.equal(savedSong("music/grime.mp3"),0);
   assert.equal(savedSong("11"),11);
@@ -96,6 +96,16 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
   ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
   ft=false;syncRaceMusic();assert.equal(player.src,raceTracks[1][1]);
+  assert.equal(new Set(raceTracks.map(track=>track[1])).size,24);
+  for(let i=18;i<24;i++){
+    const [title,file,artist]=raceTracks[i];
+    assert.equal(artist,"MAYA");
+    openTrackList();assert(list.innerHTML.includes(title));
+    list.onclick({target:{closest:()=>({dataset:{song:String(i)}})}});
+    assert.equal(player.src,file);assert.equal(savedSong(file),i+1);
+    player.onplaying();assert.equal(pl("songTitle").textContent,title);
+    assert.equal(pl("songArtist").textContent,"MAYA");
+  }
   musicLevel=0;syncRaceMusic();assert(player.paused);
   console.log("Drawer controls, all tracks, persistence, race start, shuffle and global mute passed");
 `,state);

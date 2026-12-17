@@ -177,7 +177,7 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,18);
+ assert.equal(raceTracks.length,24);
  for(let cycle=0;cycle<4;cycle++){
    const songs=new Set();
    for(let i=0;i<raceTracks.length;i++){

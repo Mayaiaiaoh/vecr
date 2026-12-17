@@ -1,5 +1,6 @@
 // The game and all scenery are bundled in index.html. Refresh on navigation,
 // keeping the last good response if a connection drops partway through.
+// Refresh the game and credits for the six MAYA tracks. Keep saved audio.
 const SHELL="vecr-shell-v1",MUSIC="vecr-soundtrack-v1";
 const local=path=>new URL(path,self.registration.scope).href;
 const main=local("index.html");

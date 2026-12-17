@@ -32,3 +32,14 @@ By TeknoAXE under [Creative Commons Attribution 4.0 International](https://creat
 - [Synthwave E](https://teknoaxe.com/Link_Code_3.php?q=1534) — reduced by 5.4 dB.
 - [Electronic Evolution](https://teknoaxe.com/Link_Code_3.php?genre=Breakbeats&q=1706) — reduced by 5.3 dB.
 - [Driving to the Future](https://teknoaxe.com/Link_Code_3.php?genre=Background&q=1555) — reduced by 7.7 dB.
+
+## MAYA
+
+Six full-length recordings by MAYA, encoded for VECR as 128 kbps stereo MP3 at 48 kHz. The two alternate recordings are labelled Version 2.
+
+- Acid Velocity — reduced by 2.1 dB.
+- Anti-Gravity Sprint — reduced by 1.7 dB.
+- Voodoo Express — reduced by 1.2 dB.
+- Warehouse Velocity — reduced by 1.8 dB.
+- Acid Velocity (Version 2) — reduced by 1.6 dB.
+- Warehouse Velocity (Version 2) — reduced by 1.1 dB.

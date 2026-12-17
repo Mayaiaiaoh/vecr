@@ -12093,7 +12093,13 @@ const raceTracks=[
   ["Future in Slow Motion Remastered","music/slow-motion.mp3","TeknoAXE"],
   ["Synthwave E","music/synthwave-e.mp3","TeknoAXE"],
   ["Electronic Evolution","music/evolution.mp3","TeknoAXE"],
-  ["Driving to the Future","music/driving.mp3","TeknoAXE"]
+  ["Driving to the Future","music/driving.mp3","TeknoAXE"],
+  ["Acid Velocity","music/acid-velocity.mp3","MAYA"],
+  ["Anti-Gravity Sprint","music/anti-gravity-sprint.mp3","MAYA"],
+  ["Voodoo Express","music/voodoo-express.mp3","MAYA"],
+  ["Warehouse Velocity","music/warehouse-velocity.mp3","MAYA"],
+  ["Acid Velocity (Version 2)","music/acid-velocity-2.mp3","MAYA"],
+  ["Warehouse Velocity (Version 2)","music/warehouse-velocity-2.mp3","MAYA"]
 ];
 let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
 // Store the file name so playlist changes cannot move a saved selection.
@@ -13141,7 +13147,7 @@ applyHud();xm(preferredView(),false);pl("setupLogo").onclick=pl("setup").onclick
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   (paused?"":apexRows({sky:"Time of day",weather:"Weather"}))+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
-  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by TeknoAXE and VECR originals · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
+  "<details><summary>Race guide &amp; credits</summary><p>Choose a track on the title screen. The World Championship runs from Plymouth City to Spa-Francorchamps. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
   pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>{$[i][3](l.selectedIndex);if(paused)pauseDrawn=false}});
   bindApex();
   if(canSpeak)pl("testRadio").onclick=()=>{
@@ -13191,7 +13197,7 @@ async function offlineMusic(){
 function offlineMenu(){
   $n("Offline play",'<p id="offlineStatus"></p><button id="installApp" hidden>Install VECR</button>'+
     '<p>Use Install app in your browser menu or Share → Add to Home Screen on iPhone and iPad. Open the game online once in the installed app. Progress belongs to this browser or app and can be lost if site data is cleared.</p>'+
-    '<p>Engine sounds and all circuits are included. Saving music downloads about 89 MB. Speech needs a locally installed voice when offline.</p>',
+    '<p>Engine sounds and all circuits are included. Saving music downloads about 107 MB. Speech needs a locally installed voice when offline.</p>',
     globalThis.navigator?.serviceWorker&&globalThis.caches?{Done:It,"Save music":offlineMusic}:{Done:It});
   showOffline(offlineStatus);
   const button=pl("installApp");
