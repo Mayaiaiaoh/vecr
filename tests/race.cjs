@@ -190,6 +190,18 @@ function exercise(){
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
  for(const id of schedule){
    Qi=id;an(false);assert.equal(El.slot,16);
+   for(const zone of qi.zones){
+     const probe={model:El.model,x:zone.x,v:20,energy:10};
+     for(let j=zone.start;j<zone.end;j++){
+       const tile=qi[j],before=probe.energy;
+       sB(probe,tile,.05,false);
+       assert(probe.charging&&probe.coverage===1&&probe.energy>before);
+       probe.x=zone.x+nn;
+       assert(Math.abs(chargeCoverage(probe,tile)-.5)<1e-6);
+       probe.x=zone.x;
+     }
+     assert.equal(chargeCoverage(probe,qi[zone.end]),0);
+   }
    if(id===0){
      assert(qi.every(a=>!a.air&&!a.launch));
      const deck=qi.filter(a=>a.bridge);
@@ -757,7 +769,14 @@ function exercise(){
  ym(.01);assert(!El.burst);
  El.energy=12;energyBoost(El,.01,true);assert.equal(El.energy,12);
  El.energy=55;me=.5;energyBoost(El,.01,true);assert(!El.burst&&El.energy===55);
- me=0;El.v=25;El.s=qi.findIndex(t=>t.lane);El.x=qi[El.s].lane.x;
+ me=0;xe=0;El.v=17;El.energy=75;
+ for(const zone of qi.zones){
+   for(let j=zone.start;j<zone.end;j++){
+     El.s=j;El.x=zone.x;
+     assert(!readyForTurbo());
+   }
+ }
+ El.energy=55;El.v=25;El.s=qi.findIndex(t=>t.lane);El.x=qi[El.s].lane.x;
  ym(.01);assert(El.charging&&El.energy>55);
  N6.KeyS=true;ym(.01);assert(!El.burst);N6.KeyS=false;
  tn();assert(!N6.KeyB);tn();
@@ -898,6 +917,27 @@ console.log("Contact and exit tests passed")
     for(let n=0;n<1100;n++)H2(.01);
     assert.equal(G$.length,0);
     assert(pickupTimers.every(k=>El[k]===0));
+  }
+  for(const life of [5,2.5,.1]){
+    const next=reset(1);next.v=20;next.jet=1;
+    zm(El);const wave=G$[0];wave.life=life;
+    next.s=wave.s+.5;
+    H2(.01);
+    const power=surgeStrength(wave);
+    assert(power>0);
+    assert.equal(next.taken,power?1:0);
+    assert.equal(next.energy,75-4*power);
+    assert.equal(next.v,20*(1-.23*power));
+    assert.equal(next.jet,1-power);
+    H2(.01);assert.equal(next.taken,power?1:0);
+  }
+  {
+    const late=reset(1);late.s=309.8;
+    zm(El);const wave=G$[0];
+    assert.equal(wave.life,5);
+    for(let i=0;i<499;i++)H2(.01);
+    assert(G$.includes(wave)&&late.taken===1);
+    H2(.01);assert(!G$.includes(wave));
   }
   for(const guard of ["shield","echo","none"]){
     const front=reset(12),rear=re[2];
@@ -1756,6 +1796,8 @@ function exerciseEvents(){
  assert.equal(landscapeLift(844,390,false),0);
  hudText("call","BOOST");assert(pl("call").classList.contains("boostCall"));
  hudText("call","GO!");assert(!pl("call").classList.contains("boostCall"));
+ assert(pl("call").classList.contains("goCall"));
+ hudText("call","");assert(!pl("call").classList.contains("goCall"));
  const lane=qi.zones[0];
  driver.s=lane.start;driver.x=lane.x+nn;
  const particles=chargeBolts(lampScene,[emitter]),field=lampScene.getObjectByName("Charge bolts");
