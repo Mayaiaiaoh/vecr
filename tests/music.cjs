@@ -1,6 +1,11 @@
 // Exercise the actual streaming and pause handlers with a controllable audio element.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
+// Both drawer states sit below the same button row in every orientation.
+assert.match(html,/<div id="toolDock"><div id="tools">.*?<\/button><\/div><div id="nowPlaying".*?<\/div><\/div><\/div><aside/);
+const drawerRules=[...html.matchAll(/#nowPlaying\{([^}]*)\}/g)].map(m=>m[1]).join(";");
+assert.deepEqual(drawerRules.match(/top:[^;]+/g),["top:calc(100% + 8px)"]);
+assert(drawerRules.includes("position:absolute")&&drawerRules.includes("right:0;"));
 const elements={},pl=id=>elements[id]??={dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
