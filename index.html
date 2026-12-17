@@ -11,7 +11,7 @@
 #toolDock{position:fixed;top:max(4%,env(safe-area-inset-top));right:max(3%,env(safe-area-inset-right));z-index:12;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;--disc:46px}
 #toolDock #tools,#musicButton,#musicPicker{pointer-events:auto}
 #hud[inert]~#toolDock #musicShelf,#tools[hidden]~#musicShelf,#tools[hidden]~#musicPicker,#musicShelf[hidden],#musicPicker[hidden]{display:none}
-#musicShelf{display:flex;align-items:stretch;overflow:hidden;isolation:isolate}
+#musicShelf{display:flex;height:44px;align-items:stretch;overflow:hidden;isolation:isolate}
 #musicButton{display:grid;place-items:center;width:var(--disc);min-height:44px;padding:0;border:1px solid #96dfff55;border-radius:5px;background:#07142ad9}
 #musicButton::before{content:"";width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#071428 10%,#e1ff39 11% 19%,#112638 20% 24%,transparent 25% 62%,#e4ffff 64%,#7591b8 68%),conic-gradient(#a4b4d3,#efffff,#72e8ff,#ce8ffa,#819cbd,#fffed4,#9fffe7,#a4b4d3);box-shadow:0 0 9px #67eaff33}
 #musicButton:hover,#musicButton:focus-visible{border-color:var(--acid);background:#173458}
@@ -20,8 +20,8 @@
 #nowPlaying[hidden] + #musicButton::before{animation:none}
 #nowPlaying{width:min(214px,31vw);overflow:hidden;color:white;text-align:left;font:700 11px/1.25 Arial,sans-serif}
 #nowPlaying[data-state="loading"]{display:none}
-#songDrawer{height:100%;min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:7px 11px;border-left:3px solid var(--acid);background:linear-gradient(112deg,#061227ed,#102744dc);animation:songDrawer 5.4s cubic-bezier(.22,.78,.27,1) both;pointer-events:auto;cursor:pointer}
-#nowPlaying strong{display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden;font:italic 900 15px/1.1 Arial,sans-serif;margin-bottom:3px;overflow-wrap:anywhere}
+#songDrawer{height:100%;min-height:44px;display:flex;flex-direction:column;justify-content:center;padding:4px 11px;border-left:3px solid var(--acid);background:linear-gradient(112deg,#061227ed,#102744dc);animation:songDrawer 5.4s cubic-bezier(.22,.78,.27,1) both;pointer-events:auto;cursor:pointer}
+#nowPlaying strong{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;font:italic 900 15px/1.1 Arial,sans-serif;margin-bottom:3px}
 #songArtist{color:#aeefff;display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 @keyframes discSpin{to{transform:rotate(360deg)}}
 @keyframes songDrawer{0%,4%,100%{transform:translateX(100%)}13%,90%{transform:none}}
@@ -36,9 +36,10 @@
 #musicPicker button[aria-pressed=true],#musicPicker button[aria-current=true]{color:var(--acid)}
 #songList{position:relative;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:thin;scrollbar-color:#92eeff77 transparent}
 #songList,#songList *{touch-action:pan-y}
-#songList button{display:grid;grid-template-columns:24px 1fr;align-items:center;width:100%;text-align:left;letter-spacing:0;text-transform:none;border-top:1px solid #ceefff24;padding:7px 10px;font:700 13px/1.15 Arial}
+#songList button{display:grid;grid-template-columns:24px minmax(0,1fr);align-items:center;width:100%;text-align:left;letter-spacing:0;text-transform:none;border-top:1px solid #ceefff24;padding:7px 10px;font:700 13px/1.15 Arial}
 #songList button[aria-current=true]{background:#cfff311c;box-shadow:inset 3px 0 var(--acid)}
 #songList span{grid-row:span 2;font:700 11px monospace}
+#songList .trackName{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
 #songList small{font:700 10px Arial;color:#abedff;letter-spacing:.07em;margin-top:2px}
 @media(prefers-reduced-motion:reduce){
   #nowPlaying[data-state] + #musicButton::before,#musicPicker{animation:none}
@@ -12092,7 +12093,6 @@ const raceTracks=[
   ["Vampire Underground","music/underground.mp3","TeknoAXE"],
   ["You Still Can’t Dodge a Laser","music/laser.mp3","TeknoAXE"],
   ["Inside the Reaktor","music/reaktor.mp3","TeknoAXE"],
-  ["Drum and Bass Philosophies","music/philosophies.mp3","TeknoAXE"],
   ["Redline","music/redline.mp3","VECR"],
   ["Slipstream","music/slipstream.mp3","VECR"],
   ["Nightfall","music/nightfall.mp3","VECR"],
@@ -12118,9 +12118,9 @@ let musicLevel=2, musicChoice=0, currentSong=-1, racePlayer, musicGain;
 function savedSong(value){
   if(!value)return 0;
   if(value.startsWith("music/"))return raceTracks.findIndex(song=>song[1]===value)+1;
-  // Legacy choices were one-based. Slots 12 and 14 have been retired.
+  // Legacy choices were one-based. Slots 5, 12 and 14 have been retired.
   const slot=Number(value);
-  return slot===12||slot===14?0:slot-Number(slot>12)-Number(slot>14);
+  return slot===5||slot===12||slot===14?0:slot-Number(slot>5)-Number(slot>12)-Number(slot>14);
 }
 try{musicChoice=savedSong(localStorage.getItem("vecr.song"))}catch{}
 if(!Number.isInteger(musicChoice)||musicChoice<0||musicChoice>raceTracks.length)musicChoice=0;
@@ -12167,7 +12167,7 @@ function updateTrackList(){
   pl("shuffleMusic").setAttribute("aria-pressed",String(!musicChoice));
   pl("songList").innerHTML=raceTracks.map(([name,,artist],i)=>
     '<button type="button" data-song="'+i+'" aria-current="'+(i===currentSong)+'"><span>'+
-    (i===currentSong?'▶':String(i+1).padStart(2,'0'))+'</span>'+name+'<small>'+artist+'</small></button>').join("");
+    (i===currentSong?'▶':String(i+1).padStart(2,'0'))+'</span><b class="trackName" title="'+name+'">'+name+'</b><small>'+artist+'</small></button>').join("");
 }
 function openTrackList(){
   if(songAnnounced)hideSong();
@@ -12209,7 +12209,7 @@ function showSong(){
   if(racePlayer.getAttribute("src")!==file)return;
   songAnnounced=true;
   const panel=pl("nowPlaying");
-  pl("songTitle").textContent=title;
+  pl("songTitle").title=pl("songTitle").textContent=title;
   pl("songArtist").textContent=artist;
   panel.dataset.state="playing";
   panel.hidden=false;

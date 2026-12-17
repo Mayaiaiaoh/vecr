@@ -30,10 +30,12 @@ async function fire(name,request){
  const audio=await caches.open("vecr-soundtrack-v1");
  await audio.put(scope+"music/grime.mp3",new Response("old"));
  await audio.put(scope+"music/cognition.mp3",new Response("old"));
+ await audio.put(scope+"music/philosophies.mp3",new Response("old"));
  await audio.put(scope+"music/liquid.mp3",new Response("keep"));
  await fire("activate");
  assert(!await audio.match(scope+"music/grime.mp3"));
  assert(!await audio.match(scope+"music/cognition.mp3"));
+ assert(!await audio.match(scope+"music/philosophies.mp3"));
  assert(await audio.match(scope+"music/liquid.mp3"));
  const home=new Request(scope);
  assert.equal(await (await fire("fetch",home)).text(),"cached");

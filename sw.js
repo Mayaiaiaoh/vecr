@@ -1,6 +1,6 @@
 // The game and all scenery are bundled in index.html. Refresh on navigation,
 // keeping the last good response if a connection drops partway through.
-// Refresh the game and credits for the six MAYA tracks. Keep saved audio.
+// Refresh the game and credits and clear retired tracks from offline storage.
 const SHELL="vecr-shell-v1",MUSIC="vecr-soundtrack-v1";
 const local=path=>new URL(path,self.registration.scope).href;
 const main=local("index.html");
@@ -12,7 +12,7 @@ self.addEventListener("install",event=>{
 self.addEventListener("activate",event=>{
   event.waitUntil(Promise.all([
     self.clients.claim(),
-    caches.open(MUSIC).then(cache=>Promise.all(["grime","cognition"].map(name=>cache.delete(local("music/"+name+".mp3")))))
+    caches.open(MUSIC).then(cache=>Promise.all(["grime","cognition","philosophies"].map(name=>cache.delete(local("music/"+name+".mp3")))))
   ]));
 });
 async function song(request){
