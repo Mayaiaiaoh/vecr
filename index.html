@@ -420,10 +420,14 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
  #menu #tracks button span{min-height:1.05em}
  #menu h1 svg{max-height:10vh}
 }
+/* Reserve the inset selection stripe on every tile so selection never shifts the map. */
+@media(orientation:landscape){
+ #menu #tracks button{padding-inline:5px}
+}
 @media(orientation:landscape) and (max-height:550px){
  #menu{width:min(55vw,398px);top:50%;transform:translateY(-50%)}
  #menu #tracks{margin:3px 0}
- #menu #tracks button{flex-direction:row;padding:1px;min-height:6.6vh;line-height:1}
+ #menu #tracks button{flex-direction:row;padding:1px 2px 1px 6px;min-height:6.6vh;line-height:1}
  #menu #tracks button svg{width:27%;height:5vh}
  #menu #tracks button span{min-width:0;overflow-wrap:anywhere}
  #menu .row button{padding:4px 0;font-size:11px}
@@ -532,7 +536,7 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
   #menu:not([hidden]){height:94vh;height:94dvh}
   #menu #tracks button{min-height:23px}
   #menu #tracks{grid-template-rows:repeat(4,minmax(23px,1fr))}
-  #menu #tracks button svg{flex:none;width:30%;height:90%}
+  #menu #tracks button svg{flex:none;width:27%;height:90%}
   #menu #tracks button span{flex:1 1 0;min-width:0}
   #menu #raceModes #single{min-height:clamp(36px,11vh,46px);font-size:13px}
 }
