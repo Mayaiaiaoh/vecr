@@ -1343,7 +1343,23 @@ console.log("Contact and exit tests passed")
    const normal=racer.jets[0].plume.scale.z,footprint=racer.pool.scale.clone(),brightness=racer.pool.material.opacity;
    driveGlow(racer,1,20,0,true,1,false,true);
    assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal&&j.orb.material.color.equals(racer.exhaust)));
-   assert(racer.pool.scale.equals(footprint)&&racer.pool.material.opacity===brightness);
+   assert(racer.pool.scale.y>footprint.y&&racer.pool.material.opacity>brightness);
+   const nozzle=racer.flaps,opening=nozzle.morphTargetInfluences;
+   assert.equal(opening[0],0);
+   const rest=nozzle.geometry.attributes.position.array,open=nozzle.geometry.morphAttributes.position[0].array;
+   assert(open.every(Number.isFinite)&&open.some((v,i)=>i%3===2&&v>rest[i]+.1));
+   driveGlow(racer,1,20,0,true,1.05,false,true);
+   assert(opening[0]>.5&&opening[0]<.75);
+   const part=opening[0];
+   for(let i=1;i<=6;i++)driveGlow(racer,1,20,0,true,1.05+i/20,false,true);
+   assert(opening[0]>.99);
+   assert(racer.jets.every(j=>j.plume.material.uniforms.aperture.value===opening[0]));
+   driveGlow(racer,1,20,0,false,1.4,false,true);assert(opening[0]<.7);
+   for(let i=1;i<=8;i++)driveGlow(racer,0,0,0,false,1.4+i/10,false,true);
+   assert.equal(opening[0],0);assert(!racer.pool.visible);
+   driveGlow(racer,1,20,0,true,2.225,false,true);
+   driveGlow(racer,1,20,0,true,2.25,false,true);
+   assert(Math.abs(opening[0]-part)<1e-6);
    assert(racer.pool.material.color.equals(racer.exhaust));Mm(racer.group);
  }
  assert.equal(colours.size,de.length);

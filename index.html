@@ -8382,55 +8382,140 @@ function coatPanels(body,materials,model,paint,number,primary,stripe){
 let previewBoostEnd=-1;
 const driveColours=[0x20dbff,0xff497d,0xffb32c,0xa672ff,0x5bfc87,0x478aff,0xff642c,0xf453ff,
   0xff3951,0x24ffdd,0xff9328,0x815cff,0x15f398,0xff523d,0x4ebbff];
+// Both outlets share a draw call. The forward edge of each flap stays on
+// the casing as the lip slides aft and opens around the expanding jet.
+function nozzleFlaps(body,jets,model){
+  const closed=[],open=[],colours=[];
+  const rectangular=model===14,scale=model>=8?.55:1;
+  function quad(a,b,c,d,tone){
+    const shade=new ol(tone);
+    for(const [rest,boost] of [a,b,c,a,c,d]){
+      closed.push(...rest);open.push(...boost);
+      colours.push(shade.r,shade.g,shade.b);
+    }
+  }
+  for(const {plume} of jets){
+    const {x,y,z}=plume.position;
+    const count=rectangular?8:12;
+    for(let i=0;i<count;i++){
+      // Corsa has a pair of split, flat louvres above and below each grille.
+      function edge(side,t,inner=0){
+        return [0,1].map(boost=>{
+          if(rectangular){
+            const sign=i<4?-1:1;
+            return [x+((i%4)-1.5+side*.46)*.17,
+              y+sign*(.29-t*.085+t*boost*.16-inner*.55),z-.08+t*(.24+boost*.21)];
+          }
+          const angle=(i+side*.465)*2*Math.PI/count;
+          const r=scale*(.64-t*.205+boost*t*.235-inner);
+          return [x+r*Math.cos(angle),y+r*Math.sin(angle),z+scale*(-.32+t*(.58+boost*.32))];
+        });
+      }
+      const a=edge(-1,0),b=edge(1,0),c=edge(1,.86),d=edge(-1,.86);
+      const e=edge(-1,1),f=edge(1,1),g=edge(1,1,.06),h=edge(-1,1,.06);
+      quad(a,b,c,d,i%2?0x697684:0x485664);
+      quad(d,c,f,e,0xc3cfdb);
+      quad(e,f,g,h,0x8596a9);
+      quad(h,g,b,a,0x242932);
+    }
+  }
+  const geo=new $i();
+  geo.setAttribute("position",new Ei(new Float32Array(closed),3));
+  geo.setAttribute("color",new Ei(new Float32Array(colours),3));
+  geo.morphAttributes.position=[new Ei(new Float32Array(open),3)];
+  geo.computeVertexNormals();
+  const mesh=zl(body,geo,new za({vertexColors:true,side:pi,flatShading:true,metalness:.71,roughness:.32}));
+  mesh.name="Variable exhaust nozzles";
+  return mesh;
+}
 function driveCone(body,x,model,number){
-  // One mesh with a tapered outer plume and a brighter inner jet.
-  const points=[],colours=[],faces=[],sides=12;
-  const hue=new ol(exhaustColour(model,number));
-  for(const core of [false,true]){
+  const points=[],uv=[],faces=[],sides=12,rows=24;
+  const radius=model>=8?.255:.455;
+  // Two optical layers. UV stores distance along the jet and core membership.
+  for(const core of [0,1]){
     const first=points.length/3;
-    for(let row=0;row<=16;row++){
-      const t=row/16;
-      const radius=(model>=8?.26:.47)*(core?.53:1)*(1-t**1.4)*(1+.075*Math.sin(t*24));
-      const shade=hue.clone().lerp(new ol(0xffffff),core?.78:.14*(1-t));
+    for(let row=0;row<=rows;row++){
+      const t=row/rows,r=radius*(core?.54:1)*(1-t**1.45);
       for(let i=0;i<sides;i++){
         const a=i*2*Math.PI/sides,n=first+row*sides+i,k=first+row*sides+(i+1)%sides;
-        points.push(radius*Math.cos(a),radius*Math.sin(a),t*(core?.67:1));
-        colours.push(shade.r,shade.g,shade.b,(1-t)**1.35*(core?1:.74));
-        if(row<16)faces.push(n,k,n+sides,k,k+sides,n+sides);
+        points.push(r*Math.cos(a)*(model===14?1.28:1),r*Math.sin(a)*(model===14?.76:1),t*(core?.73:1));
+        uv.push(t,core);
+        if(row<rows)faces.push(n,k,n+sides,k,k+sides,n+sides);
       }
     }
   }
   const geo=new $i();
   geo.setAttribute("position",new Ei(new Float32Array(points),3));
-  geo.setAttribute("color",new Ei(new Float32Array(colours),4));geo.setIndex(faces);
-  const mesh=zl(body,geo,new ji({vertexColors:true,transparent:true,blending:ge,side:pi,
-    depthWrite:false,forceSinglePass:true,toneMapped:false}),x,.03,3.89);
+  geo.setAttribute("uv",new Ei(new Float32Array(uv),2));geo.setIndex(faces);
+  const mat=new ke({
+    uniforms:{tint:{value:new ol(exhaustColour(model,number))},phase:{value:0},thrust:{value:0},aperture:{value:0}},
+    transparent:true,blending:ge,side:pi,depthWrite:false,forceSinglePass:true,toneMapped:false,
+    vertexShader:`
+      uniform float phase, thrust, aperture;
+      uniform vec3 tint;
+      varying vec4 emission;
+      void main(){
+        float t=uv.x, core=uv.y;
+        float wave=sin(27.*position.z-phase);
+        float eddy=sin(42.*position.z-phase*1.73+position.x*9.+position.y*7.);
+        // Alternating expansions and compressions form shock diamonds.
+        float cell=cos(32.*position.z+.4*wave);
+        float pinch=.5+.5*cell;
+        vec3 p=position;
+        p.xy*=1.+aperture*(.11-.32*pinch*core)+t*(.09*wave+.08*eddy);
+        p.xy+=t*t*.045*vec2(wave,eddy);
+        float hot=clamp(.24*(1.-t)+core*(.47+.39*aperture*pinch),0.,1.);
+        vec3 light=mix(tint,vec3(1.),hot);
+        float alpha=(.29+.35*core+aperture*.34*pinch*pinch)*(1.-t)*(1.-t*.66);
+        emission=vec4(light,alpha*thrust*(1.+.14*eddy));
+        gl_Position=projectionMatrix*modelViewMatrix*vec4(p,1.);
+      }`,
+    fragmentShader:`
+      varying vec4 emission;
+      void main(){
+        gl_FragColor=emission;
+        #include <colorspace_fragment>
+      }`
+  });
+  const mesh=zl(body,geo,mat,x,.03,3.89);
   mesh.name="Drive plume";
   return mesh;
 }
 function driveGlow(ship,power,speed,flare,boost,time,close,ground){
   const tint=ship.exhaust,lit=power>.005;
   const energy=Math.min(1.4,power*(1+.37*flare)),flow=Math.min(1,speed/30);
-  const size=energy*(1+flow*.12+.17*flare)*(boost?(close?3.6:6.7):1.28+flow*(close?1.15:2.42));
+  const dt=Math.max(0,Math.min(.15,time-(ship.driveTime??time)));
+  ship.driveTime=time;
+  const target=boost&&lit?1:0;
+  // Fast actuator attack and slower bleed-down, independent of frame rate.
+  const opening=ship.flaps.morphTargetInfluences;
+  opening[0]+=(target-opening[0])*(1-Math.exp(-dt*(target?19:10)));
+  if(Math.abs(opening[0]-target)<.001)opening[0]=target;
+  const aperture=opening[0],burn=target*.42+aperture*.58;
+  const cruise=1.28+flow*(close?1.15:2.42);
+  const size=energy*(1+flow*.12+.17*flare)*(cruise+burn*((close?3.6:6.7)-cruise));
   for(const {fan,rotor,side} of ship.hoverFans){
     fan.rotation.y=side*time*5;
     rotor.color.copy(tint).lerp(ship.white,boost?.68:.08+.1*flow).multiplyScalar(.78+energy*.44+.1*Math.sin(time*6));
   }
   ship.pool.visible=lit&&ground;
-  ship.pool.scale.setScalar(1);
-  ship.pool.material.opacity=energy*.42;
+  ship.pool.scale.set(.94+.14*burn,.86+.55*burn,1);
+  ship.pool.material.opacity=Math.min(.78,energy*(.36+.22*burn));
   ship.pool.material.color.copy(tint);
   for(const {plume,orb,rim,core} of ship.jets){
-    const pulse=.06*Math.sin(time*53+plume.position.x*3)+.04*Math.sin(time*89);
+    const pulse=calmFX?0:.035*Math.sin(time*37+plume.position.x*3)+.025*Math.sin(time*53);
     plume.visible=orb.visible=lit;
     rim.color.copy(tint).multiplyScalar(.095+.83*energy);
     core.color.copy(tint).lerp(ship.white,boost?.93:.57).multiplyScalar(.16+energy);
     if(!lit)continue;
-    const width=(boost?1.18:.74+.25*energy)*(1+pulse*.38);
+    const width=(.7+.18*energy+.27*aperture)*(1+pulse*.38);
     plume.scale.set(width,width,Math.max(.001,size*(1+pulse)));
-    plume.material.opacity=Math.min(1,.44+energy*.49);
-    orb.material.color.copy(tint);orb.material.opacity=Math.min(1,energy*.81);
-    orb.scale.setScalar((boost?4.3:2.85)*(1+pulse)*Math.sqrt(energy)*ship.nozzle);
+    const jet=plume.material.uniforms;
+    jet.phase.value=calmFX?0:time*22+plume.position.x*2;
+    jet.thrust.value=Math.min(1.4,energy*(1+.27*burn));
+    jet.aperture.value=aperture;
+    orb.material.color.copy(tint);orb.material.opacity=Math.min(1,energy*.58);
+    orb.scale.setScalar((2.48+burn*1.14)*(1+pulse)*Math.sqrt(energy)*ship.nozzle);
   }
 }
 // Bake tyre contact into the existing 10 x 13 shadow quad. The light pool
@@ -9191,7 +9276,7 @@ for(const jet of k){
   const strip=zl(t,new ti($===14?.93:$>=12?.31:.51,.092,.085),stopLamp,$===14?Math.sign(jet.plume.position.x)*1.04:jet.plume.position.x,$===14?.555:$>=8?.49:.79,3.55);
   strip.name="Brake lamp";
 }
-let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,axles,hoverFans,jets:k,shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){if($===3)return solaraSand(true);return[0,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
+let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$>=8?.68:1,wheels,axles,hoverFans,jets:k,flaps:nozzleFlaps(t,k,$),shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){if($===3)return solaraSand(true);return[0,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
 const shoreMap=Xe(azure?1024:1,azure?1024:1,(ctx,w,h)=>{
   ctx.fillStyle="black";ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation="lighten";
