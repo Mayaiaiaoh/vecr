@@ -58,10 +58,19 @@ class Board(unittest.TestCase):
         self.assertEqual([r["ms"] for r in rows], list(range(38987, 38997)))
         self.assertEqual(set(rows[0]), {"nickname", "ms", "model"})
 
+    def test_extended_calendar(self):
+        self.call("POST", track=16)
+        self.assertEqual(self.call(PATH_INFO="/v1/races/0"), [])
+        self.call("POST", track=30, ms=73000)
+        self.call("POST", PATH_INFO="/v1/races/30", ms=201000)
+        self.assertEqual(self.call(track=30)[0]["ms"], 73000)
+        self.assertEqual(self.call(PATH_INFO="/v1/races/30")[0]["ms"], 201000)
+        self.assertEqual(self.call(PATH_INFO="/v1/races/14"), [])
+
     def test_limits(self):
         for track in range(12, 16):
             self.call("POST", track=track)
-        self.call("GET", track=16, code=404)
+        self.call("GET", track=31, code=404)
         self.call("GET", HTTP_ORIGIN="https://example.org", code=403)
         self.call("POST", HTTP_AUTHORIZATION="", code=401)
         self.call("POST", ms=50, code=400)

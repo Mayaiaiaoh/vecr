@@ -1,6 +1,32 @@
 # VECR circuit data
 
-The 16-round championship starts in Plymouth and finishes at Spa. The loading screen and menu use the same 3D preview function (`Ar`) and playable route (`yc`) in `index.html`. The game builds the routes offline before loading the embedded sky images. Widths, scenery, corner markers and turn profiles are VECR adaptations. Sector distances are approximate.
+The 30-round championship starts in Plymouth, visits Spa in round 15 and finishes at Le Mans. The loading screen and menu use the same 3D preview function (`Ar`) and playable route (`yc`) in `index.html`. The game builds the routes offline before loading the embedded sky images. Widths, scenery, corner markers and turn profiles are VECR adaptations. Sector distances are approximate.
+
+## Second page
+
+The last slot of the 4 × 4 picker switches pages without changing the active circuit. The first page retains its own display order. The second page follows the championship order.
+
+Null Circuit is archived under storage ID 4. Its route, times and ghosts remain intact. On resuming an older championship, the game keeps earned points and skips the retired grid. A qualifying result for that grid is discarded. Existing circuit IDs are unchanged.
+
+| Round and ID | Circuit | VECR lap | Layout |
+| --- | --- | --- | --- |
+| 16 | Monza | 14.30 km | [it-1922](https://github.com/bacinger/f1-circuits/blob/master/circuits/it-1922.geojson) |
+| 17 | Silverstone | 14.60 km | [gb-1948](https://github.com/bacinger/f1-circuits/blob/master/circuits/gb-1948.geojson) |
+| 18 | Imola | 12.70 km | [it-1953](https://github.com/bacinger/f1-circuits/blob/master/circuits/it-1953.geojson) |
+| 19 | Villeneuve | 11.50 km | [ca-1978](https://github.com/bacinger/f1-circuits/blob/master/circuits/ca-1978.geojson) |
+| 20 | Paris | 11.40 km | Original Seine street loop |
+| 21 | London | 12.10 km | Original Thames street loop |
+| 22 | New York | 12.80 km | Original Manhattan street loop |
+| 23 | Las Vegas | 15.20 km | [us-2023](https://github.com/bacinger/f1-circuits/blob/master/circuits/us-2023.geojson) |
+| 24 | Austin | 14.30 km | [us-2012](https://github.com/bacinger/f1-circuits/blob/master/circuits/us-2012.geojson) |
+| 25 | Long Beach | 9.80 km | Waterfront adaptation |
+| 26 | Daytona | 10.10 km | Banked tri-oval adaptation |
+| 27 | Azerbaijan | 15.00 km | [az-2016](https://github.com/bacinger/f1-circuits/blob/master/circuits/az-2016.geojson) |
+| 28 | Zandvoort | 11.30 km | [nl-1948](https://github.com/bacinger/f1-circuits/blob/master/circuits/nl-1948.geojson) |
+| 29 | Barcelona | 12.20 km | [es-1991](https://github.com/bacinger/f1-circuits/blob/master/circuits/es-1991.geojson) |
+| 30 | Le Mans | 19.50 km | Circuit de la Sarthe adaptation |
+
+The nine linked plans use Tomislav Bacinger’s f1-circuits data under the MIT notice included in the game. The game embeds projected coordinates in metres, with east along X and south along Z. The remaining six plans are hand-authored. Road widths, gradients, banking, sector markers and scenery are designed for VECR. The Vegas grid starts 64 source metres earlier for a smoother approach. The Baku route separates parallel streets across the lap.
 
 ## Sky Carnival
 
@@ -10,15 +36,15 @@ Start on Thunder Rail and cross Star Plaza on the lowest deck. Each return bring
 
 The four centre decks are spaced 62 metres apart. The new route uses the `.star-plaza` timing key to keep previous best times and ghosts separate.
 
-## New rounds
+## Original calendar additions
 
 | Round | Circuit | VECR distance | Feature |
 | --- | --- | --- | --- |
-| 9 | Bathurst | 14.50 km | Mount Panorama climb and Conrod Straight |
-| 11 | Singapore | 12.20 km | Marina Bay at night |
-| 12 | Suzuka | 13.90 km | Two-level figure eight |
-| 13 | Laguna Seca | 10.10 km | Corkscrew descent |
-| 14 | Fuji Speedway | 11.90 km | Long pit straight facing Mount Fuji |
+| 8 | Bathurst | 14.50 km | Mount Panorama climb and Conrod Straight |
+| 10 | Singapore | 12.20 km | Marina Bay at night |
+| 11 | Suzuka | 13.90 km | Two-level figure eight |
+| 12 | Laguna Seca | 10.10 km | Corkscrew descent |
+| 13 | Fuji Speedway | 11.90 km | Long pit straight facing Mount Fuji |
 
 Singapore and Suzuka use Tomislav Bacinger’s [Marina Bay](https://github.com/bacinger/f1-circuits/blob/master/circuits/sg-2008.geojson) and [Suzuka](https://github.com/bacinger/f1-circuits/blob/master/circuits/jp-1962.geojson) plans under the MIT notice included in the game. The local projection uses the first vertex as its origin. Singapore reverses the source order to run towards Sheares. Bathurst, Laguna Seca and Fuji are hand-drawn interpretations. All five routes have authored elevation, expanded dimensions and smoothed corners for VECR.
 

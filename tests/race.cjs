@@ -228,9 +228,9 @@ function exercise(){
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],6);
  toggleTurbo();s2();setThrottle(true);xm(Oc.indexOf("Far"));_l="menu";
  console.log("Mobile camera, throttle, steering and turbo passed");
- assert.equal(schedule.length,16);
- assert.equal(new Set(schedule).size,16);
- assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
+ assert.equal(schedule.length,30);
+ assert.equal(new Set(schedule).size,30);
+ assert.equal(schedule[0],8);assert.equal(schedule.at(-1),30);
  for(const id of schedule){
    Qi=id;an(false);assert.equal(El.slot,16);
    for(const [w,h,controls] of [[844,390,60],[390,844,80],[568,320,54],[1440,900,0]]){
@@ -406,8 +406,15 @@ function exercise(){
        }
      }
    }
-   if([2,6,10,11,12,13,14,15].includes(id)){
+   if(id>=16||[2,6,10,11,12,13,14,15].includes(id)){
      assert(qi.gp);
+     if(id===20)assert(previewScene.getObjectByName("Eiffel Tower"));
+     if(id===21)assert(previewScene.getObjectByName("London Eye"));
+     if(id===23)assert(previewScene.getObjectByName("High Roller"));
+     if(id===27){
+       for(let j=0;j<qi.length;j+=4)for(let k=j+14;k<qi.length&&k-j<qi.length-14;k+=4)
+         assert(qi[j].pos.distanceTo(qi[k].pos)>80,"Baku streets overlap");
+     }
      const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
      assert(previewScene.getObjectByName(landmark[id]??Je[id][1]));
      assert.equal(qi.some(t=>t.tunnel),id===10);
@@ -674,9 +681,9 @@ function exercise(){
 }
 
  assert(fa(100)>fa(75)&&fa(75)>fa(0)&&powerFactor(100)>powerFactor(0));
- assert.equal(schedule.length,16);
- assert.equal(new Set(schedule).size,16);
- assert.equal(schedule[0],8);assert.equal(schedule.at(-1),9);
+ assert.equal(schedule.length,30);
+ assert.equal(new Set(schedule).size,30);
+ assert.equal(schedule[0],8);assert.equal(schedule.at(-1),30);
  for(const id of schedule){
    Qi=id;an(false);_l="race";
    for(let k=0;k<3000&&!El.wallSide;k++)ym(.012);
@@ -1458,7 +1465,7 @@ for(const id of schedule){
  assert.equal(teamTable(finishOrder()).reduce((a,b)=>a+b.total,0),expectedPoints);
  assert.equal(new Set(podiumIds).size,3);
  assert(!pl("ceremony").hidden);
- assert(pl("podiumDetail").textContent.includes(id===9?"Constructors":"Race podium"));
+ assert(pl("podiumDetail").textContent.includes(id===30?"Constructors":"Race podium"));
  for(const width of [390,920]){
    innerWidth=width;innerHeight=width===390?844:400;Cm();f2(.016)
  }
@@ -1544,7 +1551,14 @@ console.log("Championship points, podium, team continuity, standings and restart
  assert.equal(paintKey(),appearance);assert.equal(El.slot,16);assert.equal(u6.join(),scores);
  It();an(false);It();assert.equal(readSeason().round,1);
  const backup=prefs.get(seasonKey);
- for(const [round,next] of [[8,8],[10,14],[11,15]]){
+ for(const [round,next] of [[4,4],[5,5],[6,5],[15,14]]){
+   prefs.set(seasonKey,JSON.stringify({...save,calendar:16,round,qualifying:save.grid}));
+   memorySeason=undefined;
+   const updated=readSeason();
+   assert.equal(updated.round,next);assert.equal(updated.calendar,30);
+   assert.equal(updated.points.join(),scores);assert.equal(!!updated.qualifying,round!==5);
+ }
+ for(const [round,next] of [[8,7],[10,13],[11,14]]){
    const old={...save,round};delete old.calendar;
    prefs.set(seasonKey,JSON.stringify(old));memorySeason=undefined;
    assert.equal(readSeason().round,next);assert.equal(readSeason().points.join(),scores);
@@ -1579,7 +1593,7 @@ console.log("Championship points, podium, team continuity, standings and restart
    const ghost=ghostPose(trial.best.frames,2000);assert(ghost.s>9&&Number.isFinite(ghost.x));
    beginCountdown();_l="race";Fe=2;f2(.016);It();assert.equal(re.length,16);assert.equal(Ne,items);
  }
- console.log("Random launches, solo trials and ghost reload on all 16 circuits passed");
+ console.log("Random launches, solo trials and ghost reload on all 30 circuits passed");
  localStorage=storage;
 }
 {
@@ -1669,7 +1683,13 @@ console.log("Championship points, podium, team continuity, standings and restart
 
 // Run independently so track changes do not alter seeded championship outcomes.
 function exerciseMenu(){
-  assert.equal(Array.from(pl("tracks").children,b=>+b.dataset.n).join(),"7,3,0,5,4,1,8,6,10,11,12,13,14,15,2,9");
+  assert.equal(pl("tracks").children.length,16);
+  assert(!schedule.includes(4));
+  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,1,8,6,10,11,12,13,14,15,2,9");
+  const selected=Qi;
+  assert(pageButton.innerHTML.includes("MORE"));pageButton.onclick();
+  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),schedule.slice(15).join());
+  assert(pageButton.innerHTML.includes("BACK"));pageButton.onclick();assert.equal(Qi,selected);
   const map=pl("mapPanel"),plot=pl("menuPlot");
   finishLoad();pl("panel").hidden=true;
   f2(.016);
@@ -1694,7 +1714,9 @@ function exerciseMenu(){
   devicePixelRatio=oldRatio;
   plot.clientWidth=315;plot.clientHeight=100;
   let n=0;
-  for(const button of pl("tracks").children){
+  for(const page of [0,1]){
+  if(page)pageButton.onclick();
+  for(const button of trackButtons){
    button.onclick();assert(d$);assert.equal(Qi,+button.dataset.n);
    assert(pl("menu").classList.contains("previewing"));
    assert(pl("raceCaption").textContent.endsWith(Je[Qi][0]));
@@ -1718,7 +1740,7 @@ function exerciseMenu(){
    }
    if(n++%2)button.onclick();else{map.onpointerdown(ev);map.onlostpointercapture(ev);map.onclick(ev)}
    assert(!d$&&!pl("menu").classList.contains("previewing"));
-  }
+  }}
   pl("setupLogo").onclick();
   assert.match(pl("panel").innerHTML,/Race setup<\/h2><button[^>]*id="setupDone">Done<\/button>/);
   let closed=false;window.close=()=>{closed=true};
@@ -1745,7 +1767,7 @@ function exerciseMenu(){
   }
   console.log("Time trial, setup and controls isolate the menu and close on Escape");
   console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
-  assert.equal(n,16);
+  assert.equal(n,30);
   an(false);_l="race";tn();
   const panel=pl("panel"),original=panel.querySelectorAll,racer=El,distance=El.s;
   const selectors={};

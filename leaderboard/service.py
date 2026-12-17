@@ -8,7 +8,8 @@ import time
 from contextlib import closing
 from pathlib import Path
 
-TRACK_LENGTHS = (960, 1920, 2400, 1920, 960, 1200, 1440, 960, 960, 960, 960, 960, 960, 1440, 960, 960)
+TRACK_LENGTHS = (960, 1920, 2400, 1920, 960, 1200, 1440, 960, 960, 960, 960, 960, 960, 1440, 960, 960,
+                 1440, 1440, 960, 960, 960, 960, 960, 1440, 1440, 960, 960, 1440, 960, 960, 1920)
 DEFAULT_DB = Path.home() / ".vecr" / "times.sqlite3"
 NICK = re.compile(r"[A-Za-z0-9_-]{2,16}")
 KEY = re.compile(r"Bearer ([0-9a-f]{64})")
@@ -63,13 +64,14 @@ def application(env, start):
         if origin not in origins:
             return reply("403 Forbidden", {"error": "Origin not allowed"})
         headers.append(("Access-Control-Allow-Origin", origin))
-    match = re.fullmatch(r"/v1/(trials|races)/([0-9]|1[0-5])", env["PATH_INFO"])
+    match = re.fullmatch(r"/v1/(trials|races)/([0-9]|[12][0-9]|30)", env["PATH_INFO"])
     if not match:
         return reply("404 Not Found", {"error": "Unknown circuit"})
     race = match[1] == "races"
     circuit = int(match[2])
-    # Preserve existing trial keys 0–15. Reserve 16–31 for three-lap races.
-    track = circuit + (16 if race else 0)
+    # Preserve both original boards, including archived Null Circuit results.
+    # New trials use 32–46 and new races use 48–62.
+    track = circuit + (16 if race else 0) + (16 if circuit >= 16 else 0)
     method = env["REQUEST_METHOD"]
     if method == "OPTIONS":
         return reply("200 OK", {})
