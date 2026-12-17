@@ -41,7 +41,7 @@ sandbox.window=sandbox
 sandbox.speechSynthesis={lines:[],getVoices:()=>[],speak(call){this.lines.push(call.text)},cancel(){}}
 sandbox.SpeechSynthesisUtterance=class{constructor(text){this.text=text}}
 assert(!html.includes('id="startDial"'));
-assert.match(html,/<div id="time"><span id="elapsedTime"><\/span><small id="raceCircuit"><\/small><div id="bulbs">(?:<i><\/i>){3}<\/div><div id="countDigit"[^>]*><\/div><\/div>/);
+assert.match(html,/<div id="time"><span id="elapsedTime"><\/span><small id="raceCircuit"><\/small><div id="raceCues"><div id="call"><\/div><div id="lane"><\/div><\/div><div id="bulbs">(?:<i><\/i>){3}<\/div><div id="countDigit"[^>]*><\/div><\/div>/);
 assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"));
 {
  const digit=el(),state={pl:()=>digit,calmFX:false,_l:"count",gridWaiting:false,_e:3};
@@ -1289,7 +1289,15 @@ console.log("Contact and exit tests passed")
  buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
  assert(window.lastCamera.position.equals(angle));
- buttons.at(-2).onclick();f2(.016);assert(window.lastCamera.position.equals(angle));
+ assert(box.innerHTML.includes("Race Now")&&!box.innerHTML.includes("Test boost"));
+ const screen=pl("screen"),cam=window.lastCamera;
+ cam.updateMatrixWorld();
+ const centre=new bc(0,1,0).project(cam);
+ const press=(x,y)=>screen.onpointerdown({button:0,isPrimary:true,pointerId:88,clientX:x,clientY:y,currentTarget:screen});
+ press(1,1);assert.equal(jetPointer,null);
+ press((centre.x+1)*Ve/2,(1-centre.y)*l$/2);assert.equal(jetPointer,88);
+ Vm+=3;f2(.016);assert(previewBoostEnd>Vm);assert(window.lastCamera.position.equals(angle));
+ releaseJets({pointerId:88});
  Vm+=2.1;f2(.016);assert(window.lastCamera.position.equals(angle));
  for(let k=1;k<=3;k++){
    buttons[de.length+k].onclick();buttons[swatches+12+k].onclick();f2(.016);
@@ -1300,6 +1308,10 @@ console.log("Contact and exit tests passed")
  assert.equal(exhaustColour(le,2),exhaustColour(le));assert.equal(exhaustColour(le,3),driveColours[le]);
  for(let k=1;k<=3;k++){buttons[de.length+k].onclick();buttons[swatches-1].onclick();assert.equal(details[k],null)}
  buttons[de.length].onclick();buttons[swatches+paint].onclick();localStorage=savedStorage;buttons.at(-1).onclick();assert.equal(_l,"menu");
+ Tr();buttons[5].onclick();
+ const track=Qi;buttons.at(-2).onclick();
+ assert.equal(_l,"count");assert(gridWaiting);assert.equal(Qi,track);assert.equal(Ha[0],4);assert(!Oe);
+ It();le=previousModel;
  box.querySelectorAll=query;
  console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
 }
@@ -1811,8 +1823,8 @@ function exerciseEvents(){
  assert.equal(landscapeLift(844,390,true),14);
  assert.equal(landscapeLift(390,844,true),0);
  assert.equal(landscapeLift(844,390,false),0);
- hudText("call","BOOST");assert(pl("call").classList.contains("boostCall"));
- hudText("call","GO!");assert(!pl("call").classList.contains("boostCall"));
+ hudText("call","BOOST");assert.equal(pl("call").textContent,"BOOST");
+ hudText("call","GO!");
  assert(pl("call").classList.contains("goCall"));
  hudText("call","");assert(!pl("call").classList.contains("goCall"));
  const lane=qi.zones[0];
@@ -2216,6 +2228,8 @@ function exerciseVehicles(){
   console.log("RA-6 windscreen, hatch, quarter glass and distance model passed");
   for(const model of [4,10]){
     const ship=Qr(model,garagePaint[0],1);
+    assert.equal(ship.wheels.length,4);
+    assert(ship.wheels.every(w=>w.radius===(model===4?.83*.6:.83)));
     const roadUp=new hi(0,1,0);
     ship.group.rotation.set(.18,.7,-.41);
     roadUp.applyQuaternion(ship.group.quaternion);
