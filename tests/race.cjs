@@ -1825,27 +1825,39 @@ function exerciseMenu(){
 
 function exerciseEvents(){
  {
-   const quality=wm,scene=new it(),ship=Qr(4,garagePaint[0],1);
-   const render=raceLighting(scene,[ship],0xffffff);
-   const wake=scene.getObjectByName("Turbo wakes"),car={i:0,driving:true,power:.5,v:20};
-   const {position,color}=wake.geometry.attributes;
-   wm=1;
-   for(let j=0;j<=18;j++){
-     ship.group.position.set(j*j*.015,0,-2*j);
-     render(j/60,[car],0,3,false);
+   const quality=wm,budget=effectsBudget,scene=new it();
+   const ships=[Qr(4,garagePaint[0],1),Qr(5,garagePaint[1],2)];
+   const render=raceLighting(scene,ships,0xffffff);
+   const wake=scene.getObjectByName("Turbo wakes"),{position,color}=wake.geometry.attributes;
+   const cars=ships.map((_,i)=>({i,driving:true,power:.5,v:20,jet:0}));
+   const stride=color.count/4;
+   const frame=(j,boost,view=3)=>{
+     ships.forEach((ship,i)=>ship.group.position.set(j*j*.015,0,-3*j-100*i));
+     render(j/60,cars,boost,view,false);
+   };
+   for(wm=1;wm<=4;wm++){
+     effectsBudget=wm===1?2:0;
+     cars[0].draftTarget=cars[1];cars[0].draftTime=.8;
+     cars[1].jet=0;frame(0,0);assert(!wake.visible);
+     cars[1].jet=1;ships[1].body.visible=false;
+     for(let j=1;j<=8;j++)frame(j,0);
+     assert(wake.visible&&color.getW(0)===0&&color.getW(2*stride+4)>0);
+     ships[1].body.visible=true;
+     for(let j=9;j<=18;j++)frame(j,1);
+     for(let i=0;i<color.count;i+=stride){
+       assert(color.getW(i)>color.getW(i+4)&&color.getW(i+4)>0);
+       assert(position.getX(i)>position.getX(i+4));
+       assert(Math.abs(position.getZ(i)-position.getZ(i+stride-2))<=17.01);
+     }
+     cars[1].jet=0;frame(19,1,1);
+     assert(color.getW(0)>0&&color.getW(2*stride)===0);
+     assert(Math.abs(position.getZ(0)-position.getZ(stride-2))<=10.01);
+     frame(20,0);assert(!wake.visible);
+     frame(21,1);assert.equal(color.getW(2),0);
    }
-   assert(wake.visible&&color.getW(8)>0&&color.getW(24)===0);
-   const width=position.getX(1)-position.getX(0);
-   assert(position.getX(0)>position.getX(8));
-   render(19/60,[car],1,3,false);
-   assert(color.getW(24)>0&&color.getW(24)<color.getW(8));
-   assert(position.getX(1)-position.getX(0)<width);
-   car.driving=false;render(20/60,[car],0,3,false);
-   assert(!wake.visible);
-   car.driving=true;render(21/60,[car],1,3,false);
-   assert.equal(color.getW(2),0);
-   Mm(ship.group);Mm(scene);wm=quality;
-   console.log("Normal and Boost trails, cornering and restart passed");
+   for(const ship of ships)Mm(ship.group);
+   Mm(scene);wm=quality;effectsBudget=budget;
+   console.log("Boost-only player and rival trails, length caps and restart passed");
  }
  for(const road of [true,false]){
    const texture=solaraSand(road),data=texture.image.getContext("2d").lastImage.data;

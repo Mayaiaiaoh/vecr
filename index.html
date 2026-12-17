@@ -8685,9 +8685,9 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground){
   opening[0]+=(target-opening[0])*(1-Math.exp(-dt*(target?19:10)));
   if(Math.abs(opening[0]-target)<.001)opening[0]=target;
   // The stream focuses immediately. The mechanical lip follows behind it.
-  const burn=target||opening[0]*.58;
-  const cruise=3.55+flow*(close?.45:1.65);
-  const size=Math.sqrt(energy)*(cruise+burn*((close?5.8:10.6)-cruise));
+  const burn=target;
+  const cruise=1.25+flow*(close?.35:.65);
+  const size=Math.sqrt(energy)*(cruise+burn*((close?3.8:6.2)-cruise));
   for(const {fan,rotor,side} of ship.hoverFans){
     fan.rotation.y=side*time*5;
     rotor.color.copy(tint).lerp(ship.white,boost?.68:.08+.1*flow).multiplyScalar(.78+energy*.44+.1*Math.sin(time*6));
@@ -10073,7 +10073,7 @@ function raceLighting(scene,ships,accent) {
   const rim=new l6(accent,1.35);
   rim.position.set(50,22,-45);
   scene.add(rim);
-  const steps=24,streams=ships.length*2,geo=new $i;
+  const steps=12,streams=ships.length*2,geo=new $i;
   const vertices=new Ei(new Float32Array(streams*steps*6),3);
   const colors=new Ei(new Float32Array(streams*steps*8),4);
   geo.setAttribute("position",vertices);geo.setAttribute("color",colors);
@@ -10100,14 +10100,8 @@ function raceLighting(scene,ships,accent) {
     }
     for(let i=0;i<streams;i++){
       const racer=racers[i>>1],ship=ships[i>>1],trail=tracks[i];
-      const draft=racers[0].draftTarget===racer&&racers[0].draftTime>.12;
-      const hot=racer.i?racer.jet>0:boost>0;
-      const thrust=racer.driving&&racer.power>.12&&racer.v>4;
-      // Keep the player's two streams on mobile. Limit nearby AI ribbons
-      // separately so a crowded grid doesn't cost the player their trails.
-      const nearby=ship.group.position.distanceToSquared(ships[0].group.position)<85**2;
-      const detail=!racer.i||wm>=3&&effectsBudget<2&&(hot||nearby&&!effectsBudget);
-      const active=!calmFX&&ship.group.visible&&ship.body.visible&&(draft||detail&&(hot||thrust));
+      // Both detail levels share the nozzle transforms. Slipstream has its own mesh.
+      const active=!calmFX&&ship.group.visible&&racer.driving&&(racer.i?racer.jet>0:boost>0);
       const points=trail.points;
       if(!active){
         // Other racers share the mesh, so hide this strip independently.
@@ -10128,26 +10122,25 @@ function raceLighting(scene,ships,accent) {
       ship.jets[i%2].orb.getWorldPosition(head.p);
       head.axis.set(1,.34,0).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);
       head.time=time;
-      const duration=draft?.31:hot?.27:.145;
-      const reach=(hot?52:25)*(!racer.i&&view===1?.55:1);
-      const strength=hot?.85:.21+.23*Math.min(1,racer.v/32);
-      const radius=draft?.38:(hot?.17:.20)*ship.nozzle;
-      let last=head;
+      const reach=!racer.i&&view===1?10:17;
+      const radius=.19*ship.nozzle,hue=ship.exhaust;
+      let last=head,ended=false;
       for(let j=0;j<steps;j++){
         const sample=points[(trail.head-j+steps)%steps];
-        if(sample.time>=0)last=sample;
-        const age=(time-sample.time)/duration;
-        const fade=draft?age:Math.max(age,head.p.distanceTo(last.p)/reach);
-        const weight=sample.time<0?0:Math.max(0,1-fade);
+        if(sample.time<0)ended=true;
+        if(!ended)last=sample;
+        // Clamp the end vertex too, so a slow frame cannot stretch the final triangle.
+        const distance=head.p.distanceTo(last.p);
+        const fade=Math.max((time-last.time)/.13,distance/reach);
+        if(fade>=1)ended=true;
+        const weight=ended?0:1-fade;
         for(let side=0;side<2;side++){
           const index=2*(i*steps+j)+side;
-          direction.copy(last.p).addScaledVector(last.axis,(side?1:-1)*radius*(draft?weight:.35+.65*weight));
+          direction.copy(last.p);
+          if(distance>reach)direction.lerp(head.p,1-reach/distance);
+          direction.addScaledVector(last.axis,(side?1:-1)*radius*(.35+.65*weight));
           vertices.setXYZ(index,direction.x,direction.y,direction.z);
-          if(draft)colors.setXYZW(index,.14,1,.84,weight*(racers[0].draftTime>=.6?.78:.44));
-          else {
-            const hue=ship.exhaust;
-            colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*strength);
-          }
+          colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*.85);
         }
       }
     }
