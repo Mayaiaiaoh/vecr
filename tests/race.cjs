@@ -734,6 +734,7 @@ function exercise(){
      pl("camera").onclick();assert.equal(en,saved);
      fire(rear,auto?"touchcancel":"touchend",6);f2(.016);
      assert(!lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))>.9999);
+     for(let j=0;j<12;j++)ym(.01);
      fire(button,"touchend",5);ym(.01);assert(!El.burst&&aa.has("ArrowRight"));
      fire(left,"touchend",2);fire(button,"touchstart",7);
      me=.5;El.v=0;ym(.01);assert(!El.burst);
@@ -744,6 +745,7 @@ function exercise(){
      Object.assign(El,{energy:75,v:0,wallSide:0});xe=.4;me=0;
      fire(button,"touchstart",10);fire(button,"touchend",10);
      ym(.01);assert(El.burst&&El.v>0&&xe>0);
+     for(let j=0;j<9;j++){ym(.01);assert(El.burst)}
      ym(.01);assert(!El.burst);
      fire(button,"touchstart",11);fire(button,"touchcancel",11);
      ym(.01);assert(!El.burst);
@@ -753,6 +755,33 @@ function exercise(){
      fire(button,"touchend",12);ym(.01);
      fire(button,"touchstart",9);tn();assert(!aa.has("KeyB"));tn();
    }
+   // Exercise real frame subdivisions with a second pointer and with a
+   // steering release immediately before a tap that ends between frames.
+   const originalPointer=window.PointerEvent;
+   window.PointerEvent=class{};
+   const pedal=pl("testBoostPointer");pedal.dataset.k="KeyB";br(pedal,false);
+   const down={pointerType:"touch",pointerId:14,isPrimary:false,preventDefault(){}};
+   const release=()=>{pedal.onpointerup({...down,type:"pointerup"});pedal.onlostpointercapture({...down,type:"lostpointercapture"})};
+   turboAuto=false;
+   for(const hz of [10,30,60,120])for(const overlap of [false,true]){
+     Object.assign(El,{energy:75,v:5,x:0,s:11,wallSide:0});me=0;
+     fire(left,"touchstart",14);
+     if(!overlap)fire(left,"touchend",14);
+     pedal.onpointerdown({...down,isPrimary:!overlap});assert(aa.has("KeyB"));
+     release();assert(!aa.has("KeyB"));assert.equal(aa.has("ArrowLeft"),overlap);
+     for(let dt=1/hz;dt>1e-9;dt-=.012)ym(Math.min(dt,.012));
+     boostReadout();assert.equal(pl("boostStatus").textContent,"Active");assert(El.energy<75);
+     if(overlap)fire(left,"touchend",14);
+     for(let j=0;j<12;j++)ym(.01);
+     assert(!El.burst);
+   }
+   pedal.onpointerdown(down);pedal.onpointercancel({...down,type:"pointercancel"});ym(.01);assert(!El.burst);
+   pedal.onpointerdown(down);for(let j=0;j<25;j++)ym(.01);
+   assert(El.burst);release();ym(.01);assert(!El.burst);
+   pedal.onpointerdown(down);release();N6.KeyS=true;ym(.01);N6.KeyS=false;ym(.01);assert(!El.burst);
+   pedal.onpointerdown(down);release();tn();tn();ym(.01);assert(!El.burst);
+   El.energy=20;pedal.onpointerdown(down);release();ym(.01);assert(!El.burst);
+   window.PointerEvent=originalPointer;
    turboAuto=originalAuto;syncTurbo();setThrottle(originalThrottle);It();
    console.log("Touch boost, screen steering, rear view, turbo priority, reserve and cancellation passed");
  }

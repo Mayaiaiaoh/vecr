@@ -141,7 +141,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #touch #boost:is(.held,:active){background:white}
 #touch #boost[data-state="Active"]{background:#81ffed;box-shadow:inset 0 0 8px white}
 #touch #boost:is([data-state="20%"],[data-state="Jam"],[data-state="Wall"],[data-state="Brake"]){background:#374156;--lamp:#ffcd90;color:white}
-#touch #boost #boostStatus{font-size:clamp(8px,2vw,10px);letter-spacing:0}
+#touch #boost #boostStatus{pointer-events:none;font-size:clamp(8px,2vw,10px);letter-spacing:0}
 #touch button:is(.held,:active):before{background:currentColor}
 #touch button:is(.held,:active) span{color:inherit}
 @media(max-height:510px){
@@ -12520,7 +12520,9 @@ function wallRecovery(r,steer,dt){
 // take priority, so holding B never pays for the same boost twice.
 const boostReserve=20,burstCost=30;
 // A press and release can both arrive before the next frame on a busy phone.
-let pendingBoostTouch=null;
+// A frame may contain several physics steps. Keep brief taps alive through
+// at least one rendered frame, including the 100 ms frame-time cap.
+let pendingBoostTouch=null,boostTapTime=0;
 function energyBoost(car,dt,enabled,limit=Infinity){
   const active=enabled&&!car.jammed&&me<=0&&car.energy>boostReserve&&!car.wallSide;
   // Keep the input latched at the apex. Do not spend boost energy while
@@ -12609,7 +12611,11 @@ const pitch=+!!i("KeyR")-+!!i("KeyT")||padState.y||touchPitch();
 const steeringMotion=h$(El.v/5,0,1);
 Wc+=(t*steeringMotion-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
 const boostHeld=!l&&(!!i("KeyB")||pendingBoostTouch!==null)&&!El.done;
-pendingBoostTouch=null;
+if(pendingBoostTouch!==null){
+  boostTapTime-=$;
+  if(boostTapTime<=1e-9||a||fin||El.done||El.jammed||El.wallSide||me>0||El.energy<=boostReserve)
+    pendingBoostTouch=null;
+}
 let H=!a&&(Ym||manualThrust||(boostHeld&&El.energy>boostReserve));if(!l)draftPass(El,$,H&&!fin,t);!l&&H&&!fin&&!El.wallSide&&!El.jammed&&!boostHeld&&(e("ShiftLeft","ShiftRight")||readyForTurbo())&&El.energy>=boostReserve+burstCost&&me<=0&&(me=1.27,El.energy-=burstCost,gi(120,.48,.08,"triangle",Li?.currentTime,840));nearbyTraffic();for(let c of re){if(c.done)continue;c.oldS=c.s;c.oldX=c.x;let{s:n,x:m,v:r,i:s}=c,d=ie(n),f=qi[Pe(d)],B=f.turn,j=c.charging;if(c.jammed>0){c.jet=0;if(!s)me=0}if(sB(c,f,$,!s&&L6),c.charging&&(c.damage=Math.max(0,c.damage-$*.24*c.coverage)),c.charging&&!j&&(c.chargeStart=Fe),!s&&!l&&c.charging&&!j&&(gi(510,.25,.07,"sine",Li?.currentTime,1200),K$("CHARGING",.45)),c.jet-=$,c.cd-=$,s){raceRival(c,f,d,$)}else{c.braking=!!(a||fin);c.driving=H;cornerControl(c,f,$,t,a||!!fin,H);
 const boostLimit=roadLimit(qi,n,true);
 // The impact flash can outlast wall recovery. Only actual contact blocks boost.
@@ -13146,7 +13152,10 @@ function br(el, screen) {
     if(gridWaiting&&_l==="count"&&(screen||action==="Space"||action==="ArrowUp"))beginCountdown();
     if(action==="KeyE"){energyShield();return}
     if(action==="ShiftLeft"){toggleTurbo();return}
-    if(action==="KeyB"&&_l==="race")pendingBoostTouch=id;
+    if(action==="KeyB"&&_l==="race"){
+      pendingBoostTouch=id;
+      boostTapTime=(point.pointerType==="touch"||point.identifier!=null) ? .1 : 0;
+    }
     rt.set(id, action);
     if (action === "KeyF") usePickup();
   }
@@ -13163,7 +13172,10 @@ function br(el, screen) {
     }
     return false;
   }
-  const nativeTouch = "ontouchstart" in window || typeof TouchEvent !== "undefined";
+  // Track Boost by its own pointer, including a second thumb while steering.
+  // Older browsers still use the touch listeners. Never handle both for one press.
+  const pointerBoost = !screen && el.dataset.k==="KeyB" && !!window.PointerEvent;
+  const nativeTouch = !pointerBoost && ("ontouchstart" in window || typeof TouchEvent !== "undefined");
   if (nativeTouch) {
     function update(event) {
       if (!racing()) return;
