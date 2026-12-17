@@ -7940,7 +7940,7 @@ function eventWorld(scene,track,id,point,sun,sky,dome){
   return (...args)=>{for(const effect of effects)effect(...args)};
 }
 // Two thin, pulsing ribbons follow the rival's line through banked corners.
-function towWake(scene,track){
+function towWake(scene,ship){
   const geometry=new $i(),pos=new Ei(new Float32Array(2*16*6*3),3);
   geometry.setAttribute("position",pos);
   const alpha=new Ei(new Float32Array(pos.count*4),4);
@@ -7955,17 +7955,18 @@ function towWake(scene,track){
     const ready=car.draftTime>=.6;
     mesh.material.color.setHex(ready?0x9aff78:0x56dcff);
     mesh.material.opacity=(calmFX?.14:.25)*Math.min(1,car.draftTime*4);
+    // Keep the draft cue alongside the following racer, clear of the road.
+    ship.body.updateWorldMatrix(true,false);
     let n=0;
     for(const side of [-1,1])for(let k=0;k<16;k++){
       for(const v of [0,1,2,2,1,3]){
-        const t=(k+(v>>1))/16,s=lead.s-.45-(lead.s-car.s-.7)*t;
-        const i=Math.floor(s),a=track[i%track.length],b=track[(i+1)%track.length];
-        const pulse=calmFX?0:(.08+.18*t)*Math.cos(16*t-time*10+side)+.055*Math.sin(t*33+time*7);
-        const x=(lead.x+(car.x-lead.x)*t)*De*a.width+side*(1.35+t*1.7+pulse+(v%2)*(.26+.16*pulse)*(1-t));
-        p.copy(a.pos).lerp(b.pos,s-i).addScaledVector(a.right,x).addScaledVector(a.u,.95+.3*t);
+        const t=(k+(v>>1))/16;
+        const pulse=calmFX?0:.1*Math.sin(15*t-time*8+side);
+        const x=side*(3.3+.5*t+pulse+(v%2)*.18*Math.sin(Math.PI*t));
+        p.set(x,1.1+.4*t+pulse,-5+7*t).applyMatrix4(ship.body.matrixWorld);
         const wave=calmFX?.55:.42+.58*Math.pow(.5+.5*Math.cos(19*t-time*12),3);
         alpha.setXYZW(n,1,1,1,wave*(ready?1.65:1));
-        pos.setXYZ(n++,p.x,p.y+(calmFX?0:.14*Math.sin(13*t-time*7+side)),p.z);
+        pos.setXYZ(n++,p.x,p.y,p.z);
       }
     }
     alpha.needsUpdate=pos.needsUpdate=true;
@@ -8814,7 +8815,7 @@ function driveCone(body,x,model,number){
   mesh.name="Drive plume";
   return mesh;
 }
-function driveGlow(ship,power,speed,flare,boost,time,close,ground){
+function driveGlow(ship,power,speed,flare,boost,time,close,ground,streaming=false){
   const tint=ship.exhaust,lit=power>.005;
   const energy=Math.min(1.4,power*(1+.37*flare)),flow=Math.min(1,speed/30);
   const dt=Math.max(0,Math.min(.15,time-(ship.driveTime??time)));
@@ -8827,14 +8828,14 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground){
   // The stream focuses immediately. The mechanical lip follows behind it.
   const burn=target;
   const cruise=1.25+flow*(close?.35:.65);
-  const size=Math.sqrt(energy)*(cruise+burn*((close?3.8:6.2)-cruise));
+  const size=Math.sqrt(energy)*(cruise+burn*((streaming?2.6:close?3.8:6.2)-cruise));
   for(const {fan,rotor,side} of ship.hoverFans){
     fan.rotation.y=side*time*5;
     rotor.color.copy(tint).lerp(ship.white,boost?.68:.08+.1*flow).multiplyScalar(.78+energy*.44+.1*Math.sin(time*6));
   }
   ship.pool.visible=lit&&ground;
-  ship.pool.scale.set(.94-.14*burn,.86+.55*burn,1);
-  ship.pool.material.opacity=Math.min(.78,energy*(.36+.22*burn));
+  ship.pool.scale.set(.72,.34,1);
+  ship.pool.material.opacity=Math.min(.32,energy*(.18+.06*burn));
   ship.pool.material.color.copy(tint);
   for(const {plume,orb,rim,core} of ship.jets){
     const pulse=calmFX?0:.035*Math.sin(time*37+plume.position.x*3)+.025*Math.sin(time*53);
@@ -10214,39 +10215,38 @@ function raceLighting(scene,ships,accent) {
   const rim=new l6(accent,1.35);
   rim.position.set(50,22,-45);
   scene.add(rim);
-  const steps=12,streams=ships.length*2,geo=new $i;
-  const vertices=new Ei(new Float32Array(streams*steps*6),3);
-  const colors=new Ei(new Float32Array(streams*steps*8),4);
+  // Each exhaust records its own path. Resample it in metres so a corner
+  // stays curved even when a low frame rate leaves only two samples.
+  const steps=16,sides=4,streams=ships.length*2,geo=new $i;
+  const stride=steps*sides;
+  const vertices=new Ei(new Float32Array(streams*stride*3),3);
+  const colors=new Ei(new Float32Array(streams*stride*4),4);
   geo.setAttribute("position",vertices);geo.setAttribute("color",colors);
   const indices=[],tracks=[];
   for(let i=0;i<streams;i++){
-    tracks.push({head:0,last:-1,points:Array.from({length:steps},()=>({p:new hi,axis:new hi,time:-1}))});
-    for(let j=0;j<steps-1;j++){
-      const n=2*(i*steps+j);
-      indices.push(n,n+1,n+2,n+2,n+1,n+3);
+    tracks.push({head:0,last:-1,points:Array.from({length:steps},()=>({
+      p:new hi,back:new hi,up:new hi,right:new hi,time:-1,d:0
+    }))});
+    for(let j=0;j<steps-1;j++)for(let k=0;k<sides;k++){
+      const row=i*stride+j*sides,a=row+k,b=row+(k+1)%sides;
+      indices.push(a,b,a+sides,a+sides,b,b+sides);
     }
   }
   geo.setIndex(indices);
   const wake=new Si(geo,new ji({side:pi,transparent:true,vertexColors:true,depthWrite:false,blending:ge,forceSinglePass:true}));
   wake.frustumCulled=false;wake.name="Turbo wakes";
   scene.add(wake);
-  const direction=new hi;
+  const centre=new hi,up=new hi,right=new hi,edge=new hi;
   return (time,racers,boost,view,menu)=>{
     bolts(time,racers,view,menu);
     rim.visible=wm>=3;
     wake.visible=false;
-    if(menu){
-      for(const trail of tracks)trail.last=-1;
-      return;
-    }
     for(let i=0;i<streams;i++){
       const racer=racers[i>>1],ship=ships[i>>1],trail=tracks[i];
-      // Both detail levels share the nozzle transforms. Slipstream has its own mesh.
-      const active=!calmFX&&ship.group.visible&&racer.driving&&(racer.i?racer.jet>0:boost>0);
+      const active=!menu&&!calmFX&&ship.group.visible&&racer.driving&&(racer.i?racer.jet>0:boost>0);
       const points=trail.points;
       if(!active){
-        // Other racers share the mesh, so hide this strip independently.
-        colors.array.fill(0,i*steps*8,(i+1)*steps*8);
+        if(trail.last>=0)colors.array.fill(0,i*stride*4,(i+1)*stride*4);
         trail.last=-1;
         continue;
       }
@@ -10254,34 +10254,53 @@ function raceLighting(scene,ships,accent) {
         for(const sample of points)sample.time=-1;
         trail.last=-1;
       }
-      wake.visible=true;
-      if(time-trail.last>=.012){
+      if(time-trail.last>=.008){
         trail.head=(trail.head+1)%steps;
         trail.last=time;
       }
-      const head=points[trail.head];
-      ship.jets[i%2].orb.getWorldPosition(head.p);
-      head.axis.set(1,.34,0).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);
-      head.time=time;
-      const reach=!racer.i&&view===1?10:17;
-      const radius=.19*ship.nozzle,hue=ship.exhaust;
-      let last=head,ended=false;
+      const head=points[trail.head],plume=ship.jets[i%2].plume;
+      plume.getWorldPosition(head.p);
+      head.back.set(0,0,1).transformDirection(plume.matrixWorld);
+      head.right.set(1,0,0).transformDirection(plume.matrixWorld);
+      head.up.set(0,1,0).applyQuaternion(ship.group.quaternion);
+      head.time=time;head.d=0;
+      const reach=!racer.i&&view===1?10:17,hue=ship.exhaust;
+      let end=head;
+      for(let j=1;j<steps;j++){
+        const next=points[(trail.head-j+steps)%steps];
+        if(next.time<0)break;
+        const gap=next.p.distanceTo(end.p);
+        if(gap>48){next.time=-1;break}
+        next.d=end.d+gap;
+        end=next;
+        if(end.d>=reach||time-end.time>=.13)break;
+      }
+      const length=Math.min(reach,end.d);
+      let a=head,b=head,k=0;
+      wake.visible=true;
       for(let j=0;j<steps;j++){
-        const sample=points[(trail.head-j+steps)%steps];
-        if(sample.time<0)ended=true;
-        if(!ended)last=sample;
-        // Clamp the end vertex too, so a slow frame cannot stretch the final triangle.
-        const distance=head.p.distanceTo(last.p);
-        const fade=Math.max((time-last.time)/.13,distance/reach);
-        if(fade>=1)ended=true;
-        const weight=ended?0:1-fade;
-        for(let side=0;side<2;side++){
-          const index=2*(i*steps+j)+side;
-          direction.copy(last.p);
-          if(distance>reach)direction.lerp(head.p,1-reach/distance);
-          direction.addScaledVector(last.axis,(side?1:-1)*radius*(.35+.65*weight));
-          vertices.setXYZ(index,direction.x,direction.y,direction.z);
-          colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*.85);
+        const d=length*j/(steps-1);
+        while(b.d<d&&b!==end){
+          a=b;b=points[(trail.head-(++k)+steps)%steps];
+        }
+        const span=b.d-a.d,t=span?(d-a.d)/span:0;
+        const age=time-(a.time+(b.time-a.time)*t);
+        const weight=Math.max(0,1-Math.max(d/reach,age/.13));
+        // Hermite tangents leave the nozzle along its axis, then trace the
+        // earlier yaw and pitch. Lift follows the bank even on inverted road.
+        centre.copy(a.p).lerp(b.p,t*t*(3-2*t))
+          .addScaledVector(a.back,span*t*(1-t)**2)
+          .addScaledVector(b.back,-span*t*t*(1-t));
+        up.copy(a.up).lerp(b.up,t).normalize();
+        right.copy(a.right).lerp(b.right,t).normalize();
+        centre.addScaledVector(up,.95*(1-Math.exp(-d*d*.018)));
+        centre.sub(head.p).clampLength(0,reach).add(head.p);
+        const radius=.22*ship.nozzle*weight;
+        for(let side=0;side<sides;side++){
+          const index=i*stride+j*sides+side;
+          edge.copy(centre).addScaledVector(side%2?up:right,side<2?radius:-radius);
+          vertices.setXYZ(index,edge.x,edge.y,edge.z);
+          colors.setXYZW(index,hue.r+.23*weight,hue.g+.23*weight,hue.b+.23*weight,weight*.53);
         }
       }
     }
@@ -11539,7 +11558,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
@@ -11623,7 +11642,7 @@ else{
   if(y&&N<menuJetEnd){
     const power=.38+.62*Math.min(1,(menuJetEnd-N)/.16);
     driveGlow(b,power,0,0,true,N,false,Dl<1.7);
-  }else driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7);
+  }else driveGlow(b,Ml*(1-fault),O.v,O.flare,bl,N,R===1,Dl<1.7,!calmFX&&u!=="end");
 }}let P=h.group,q=(O,b,T)=>new bc(O,b,T).applyQuaternion(P.quaternion).add(P.position),C=s/d<1.03;i.clearViewOffset();
 if(y){
   f=1.06+.21*B$(N*.32);

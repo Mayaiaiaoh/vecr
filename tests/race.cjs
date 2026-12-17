@@ -1375,7 +1375,7 @@ console.log("Contact and exit tests passed")
    const normal=racer.jets[0].plume.scale.clone(),footprint=racer.pool.scale.clone(),brightness=racer.pool.material.opacity;
    driveGlow(racer,1,20,0,true,1,false,true);
    assert(racer.jets.every(j=>j.plume.visible&&j.plume.scale.z>normal.z&&j.plume.scale.x<normal.x&&j.orb.material.color.equals(racer.exhaust)));
-   assert(racer.pool.scale.y>footprint.y&&racer.pool.material.opacity>brightness);
+   assert(racer.pool.scale.y===footprint.y&&footprint.y<.4&&racer.pool.material.opacity>brightness);
    const nozzle=racer.flaps,opening=nozzle.morphTargetInfluences;
    assert.equal(opening[0],0);
    const rest=nozzle.geometry.attributes.position.array,open=nozzle.geometry.morphAttributes.position[0].array;
@@ -1867,7 +1867,32 @@ function exerciseEvents(){
      assert(color.getW(0)>0&&color.getW(2*stride)===0);
      assert(Math.abs(position.getZ(0)-position.getZ(stride-2))<=10.01);
      frame(20,0);assert(!wake.visible);
-     frame(21,1);assert.equal(color.getW(2),0);
+     frame(21,1);assert.equal(position.getZ(0),position.getZ(stride-4));
+   }
+   const centre=i=>new hi().fromBufferAttribute(position,i).lerp(new hi().fromBufferAttribute(position,i+2),.5);
+   // One long frame through a banked turn must still produce a curved jet.
+   for(const roll of [0,.38,-.38]){
+     render(0,cars,0,3,false);
+     for(const ship of ships){
+       ship.group.scale.setScalar(.78);ship.group.rotation.set(0,.65,roll);
+       ship.body.position.y=1.4;ship.body.rotation.set(.04,.08,.05);
+       ship.group.position.set(5,0,15);
+     }
+     cars[1].jet=1;render(.01,cars,1,3,false);
+     for(const ship of ships){
+       ship.group.position.set(0,0,0);ship.group.rotation.set(0,0,roll);
+     }
+     render(.06,cars,1,3,false);
+     for(const [n,ship] of ships.entries())for(const [j,jet] of ship.jets.entries()){
+       const start=(2*n+j)*stride;
+       const origin=jet.plume.getWorldPosition(new hi());
+       assert(centre(start).distanceTo(origin)<.0001);
+       const axis=new hi(0,0,1).transformDirection(jet.plume.matrixWorld);
+       assert(centre(start+4).sub(origin).normalize().dot(axis)>.98);
+       const mid=centre(start+32),last=centre(start+stride-4);
+       assert(mid.distanceTo(origin.clone().lerp(last,8/15))>.5);
+       assert(last.distanceTo(origin)<17.01);
+     }
    }
    for(const ship of ships)Mm(ship.group);
    Mm(scene);wm=quality;effectsBudget=budget;
@@ -1923,12 +1948,12 @@ function exerciseEvents(){
  beginKnockout();_l="race";Fe=20;knockoutTick();
  assert.equal(ca,16);assert.equal(_l,"trialResult");It();
  assert(!knockout);
- const scene=new it(),wake=towWake(scene,qi);
+ const scene=new it(),ship=Qr(le,"#fa7540",1),wake=towWake(scene,ship);
  El.draftTarget=re[1];El.draftTime=.7;El.s=15;re[1].s=19;
  wake(El,0,true);const mesh=scene.getObjectByName("Slipstream");
  assert(mesh.visible&&mesh.geometry.attributes.position.array.every(Number.isFinite));
  wake(El,1,false);assert(!mesh.visible);
- const ship=Qr(le,"#fa7540",1),damage=damageFX(scene,[ship]);
+ const damage=damageFX(scene,[ship]);
  El.damage=.86;El.strikeSide=1;damage([El],.2,true);
  assert(!scene.getObjectByName("Hull discharge"));
  assert(scene.getObjectByName("Engine smoke").visible);
