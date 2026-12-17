@@ -10993,6 +10993,16 @@ function frameBudget(scale,prior){
 }
 function Mr($){let cockpit,mapRenderer,ghost,lighting,spray,rostrum,damage,wake;let l=makeRenderer($),i=new te(65,1,.18,4200),e=new it,t,a,H,c=[],n,m,r,s,d,f=0,B=0,j=0;const optics=radiancePass(l);
 let studio,world,density=1,scale=1,elapsed=0,frames=0;
+// Three floors the buffer size but rounds the viewport. Use the actual
+// pixel bounds even at fractional mobile densities and adaptive scales.
+function restoreViewport(){
+  const ratio=l.getPixelRatio();
+  l.setViewport(0,0,$.width/ratio,$.height/ratio);
+}
+function sizeRaceCanvas(){
+  l.setDrawingBufferSize(s,d,density*scale);
+  restoreViewport();
+}
 function adapt(seconds,mode){
   if(!apex.adaptive||!["demo","race"].includes(mode)||seconds<=0||seconds>.1)return;
   elapsed+=seconds;frames++;
@@ -11003,7 +11013,7 @@ function adapt(seconds,mode){
   frames=0;elapsed=0;
   const next=resolutionStep(scale,fps);
   effectsBudget=frameBudget(next,effectsBudget);
-  if(next!==scale){scale=next;l.setPixelRatio(density*scale)}
+  if(next!==scale){scale=next;sizeRaceCanvas()}
 }
 // Pick the rendered chassis using the current menu camera, including its view offset.
 let menuJetEnd=-1;
@@ -11017,7 +11027,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F,d=u,l.setPixelRatio(N),l.setSize(F,u,!1),i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
@@ -11042,11 +11052,11 @@ if(A&&u==="menu"){
       // Devices with only one WebGL context can still use the main viewport.
       const ratio=l.getPixelRatio(),width=Math.floor(w*ratio),height=Math.floor(h*ratio);
       if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
-      l.setViewport(0,0,w,h);
+      l.setViewport(0,0,width/ratio,height/ratio);
       try{
         t.show(l,w,h,N,p,true,true);
         canvas.getContext("2d").drawImage(l.domElement,0,l.domElement.height-height,width,height,0,0,width,height);
-      }finally{l.setViewport(0,0,s,d)}
+      }finally{restoreViewport()}
     }
   }
 }
@@ -11203,7 +11213,9 @@ if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0
 }}var ln;try{ln=Mr(document.getElementById("screen"))}catch($){throw document.body.innerHTML="<h2>WebGL 2 required</h2><p>Open the downloaded game in a recent version of Chrome or Safari with graphics acceleration enabled.</p>",$}const schedule=[8,7,3,0,5,4,1,10,6,11,12,13,14,15,2,9];
 var knockout=null,trial=null,clips={},highlights=[],reel=null,surfaceWet=0,gridWaiting=false,d$=!1,Qi=schedule[0],le=8,bm=0,Oe=!1,u6=[],dt=0,qi=yc(0),pl=$=>document.getElementById($),qm=pl("overlay"),Bi=qm.getContext("2d"),{sin:Xm,cos:Oj,abs:S$,min:Re,max:ue,floor:ie,PI:xj}=Math,l2=2*xj,Gc=960,Tm="#e1ff39";var kr="#f9fcff";var N6={},Ve,l$,i2,ta,_l="menu",Vm=0,re,El,Fe,_e,me,xe,Pm,E6,e2,Vr,ca,L6,en=0,ft=!1,Li,driveSound,Ym=!1,ma=1,Uc=0,wm=matchMedia("(any-pointer:coarse)").matches?2:3,Wc=0;var pauseDrawn=false;function Cm(){
   pauseDrawn=false;Ve=innerWidth;l$=innerHeight;
-  i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Ve*ta,qm.height=l$*ta,ln.resize(Ve,l$,ta),Bi.setTransform(ta,0,0,ta,0,0)}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade","Platinum","Gold"];
+  i2=ue(Ve,l$*1.32),ta=Re([0,1,1.35,1.6,2][wm],devicePixelRatio,[0,1280,1920,2400,3200][wm]/Ve),qm.width=Math.round(Ve*ta),qm.height=Math.round(l$*ta),ln.resize(Ve,l$,ta);
+  Bi.setTransform(qm.width/Ve,0,0,qm.height/l$,0,0)
+}onresize=Cm;try{const mode=Number(localStorage.getItem("vecr.radiance"));if([1,2,3,4].includes(mode))wm=mode;else if(localStorage.getItem("vecr.graphics")==="1")wm=1;else if(localStorage.getItem("vecr.graphics")==="2")wm=3}catch{}Cm();const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade","Platinum","Gold"];
 var _c=[Tm,"#ff315b","#36dafa","#9e6cff","#ff9026","#30f7b0","#ff58d8","#4585ff"],Pr=["YOU","SABLE","NOVA","BLAZE","VOLT","FLUX","KITE","SPECTRE","ION","EMBER","LYNX","FROST","ECHO","JINX","ATLAS","VIPER"],Pe=$=>($%Gc+Gc)%Gc,h$=($,l,i)=>ue(l,Re($,i)),F6=seconds=>{const cs=Math.round(seconds*100);return String(ie(cs/6000)).padStart(2,"0")+":"+String(ie(cs/100)%60).padStart(2,"0")+"."+String(cs%100).padStart(2,"0")},G$=[],Ne=!0,Gm=["Ion comet","Surge wave","Prism trap","Halo shield","Overdrive","Gravity well","Phase shift","Energy siphon","Magnetic pulse","Echo","Slipstream burst","Reactor surge","Assault cannon","Wake snare","Boost jammer","Pit drone"],
 $2=["Tracks the next pilot","Sweeps every lane for 5s","Drops behind you","Blocks hits for 6s","2s boost + 15 energy","Slows a pack ahead","Pass through traffic for 3s","Take up to 20 energy","Push nearby rivals apart","Divert comets for 5s","Draft for a 2.5s boost","Stronger pads for 10s","Pulse burst at nearest rival · front or rear","Slow the nearest pursuer for 1.4s","Cancel nearby rival boosts","Repair hull + 24 energy"];
 const kitIcons=["✦","≋","△","⬡","»","◎","◈","↯","✳","◌","⇈","⊕","✺","▽","ϟ","✚"];
@@ -11941,7 +11953,7 @@ function raceCalls(){
   }
   battleRadio(El);
 }
-let engineLevel=2;
+let engineLevel=1;
 try{
   const v=localStorage.getItem("vecr.engine");
   if(["0","1","2","3"].includes(v))engineLevel=Number(v);
@@ -12656,7 +12668,7 @@ function wallRecovery(r,steer,dt){
 }
 // B draws energy only while accelerating. Paid turbo bursts and free pads
 // take priority, so holding B never pays for the same boost twice.
-const boostReserve=20,burstCost=30;
+const boostReserve=20,burstCost=30,boostDrainPerSecond=21.6;
 // A press and release can both arrive before the next frame on a busy phone.
 // A frame may contain several physics steps. Keep brief taps alive through
 // at least one rendered frame, including the 100 ms frame-time cap.
@@ -12666,7 +12678,7 @@ function energyBoost(car,dt,enabled,limit=Infinity){
   // Keep the input latched at the apex. Do not spend boost energy while
   // the speed limiter is braking the craft on the way into a tighter turn.
   if(active){
-    if(car.v<=limit)car.energy=Math.max(boostReserve,car.energy-dt*24);
+    if(car.v<=limit)car.energy=Math.max(boostReserve,car.energy-dt*boostDrainPerSecond);
     if(!car.burst){car.boostPulse=true;gi(120,.23,.06,"triangle",Li?.currentTime,760)}
   }
   car.burst=active;

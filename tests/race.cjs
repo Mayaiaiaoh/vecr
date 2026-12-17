@@ -84,7 +84,17 @@ const tests='('+(process.argv.includes('--momentum')?exerciseMomentum:process.ar
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
-  '({setPixelRatio(){},domElement:$,setSize(w,h){$.width=w;$.height=h},getPixelRatio(){return 1},setViewport(...box){window.viewport=box},render:checkScene})')
+  `({ratio:1,domElement:$,render:checkScene,
+    setPixelRatio(r){this.ratio=r},
+    setSize(w,h){$.width=w;$.height=h},
+    setDrawingBufferSize(w,h,r){
+      this.ratio=r;
+      this.setSize(Math.floor(w*r),Math.floor(h*r));
+      this.setViewport(0,0,w,h);
+    },
+    getPixelRatio(){return this.ratio},
+    setViewport(...box){window.viewport=box.map(x=>Math.round(x*this.ratio))}
+  })`)
 assert.notEqual(game.length,src.length,"Renderer entry changed")
 // Exercise the browser startup path with a streaming parser and a stub GPU.
 {
@@ -92,12 +102,13 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
  const page={...sandbox,document:{...sandbox.document,currentScript:{},getElementById:k=>nodes[k]??=el()},
    requestAnimationFrame:fn=>queue.push(fn)};
  page.window=page;
+ page.localStorage={...sandbox.localStorage,getItem:key=>key==="vecr.engine"?"2":null};
  // Use a non-Plymouth draw so falling back to the first circuit always fails.
  const boot=game.replace("const index=Math.floor(Math.random()*schedule.length);","const index=1;");
  assert.notEqual(boot,game);
  const images=html.split('<script type="text/javascript">window.vecrSky(').slice(1);
  assert.equal(images.length,5);
- vm.runInNewContext(boot,page);
+ vm.runInNewContext(boot.replace(entry,"assert.equal(engineLevel,2);"+entry),page);
  assert.equal(nodes.coursePlot.width,1520);assert.equal(nodes.coursePlot.height,1520);
  assert.equal(nodes.tracks.children.length,16);
  assert(nodes.loadName.textContent&&sandbox.lastCamera.isOrthographicCamera);
@@ -121,6 +132,12 @@ assert.notEqual(game.length,src.length,"Renderer entry changed")
 vm.runInNewContext('Math.random=seededRandom;'+game.replace(entry,()=>tests+'})();'),sandbox,{filename:'vecr.js'})
 
 function exercise(){
+ assert.equal(engineLevel,1);
+ for(const ratio of [1.35,1.6,1.35*.86]){
+   ln.resize(844,393,ratio);
+   assert.deepEqual(window.viewport,[0,0,Math.floor(844*ratio),Math.floor(393*ratio)]);
+ }
+ Cm();
  function checkCarnival(track,scene){
    const prev=i=>track[(i+track.length-1)%track.length];
    const crossings=track.filter((t,i)=>t.hub&&!prev(i).hub);
@@ -827,6 +844,8 @@ function exercise(){
  El.energy=20.05;onkeydown(b);ym(.01);
  assert.equal(El.energy,20);
  ym(.01);assert(!El.burst);
+ El.energy=75;energyBoost(El,.1,true);
+ assert(Math.abs(El.energy-72.84)<1e-8);
  El.energy=12;energyBoost(El,.01,true);assert.equal(El.energy,12);
  El.energy=55;me=.5;energyBoost(El,.01,true);assert(!El.burst&&El.energy===55);
  me=0;xe=0;El.v=17;El.energy=75;
