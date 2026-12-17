@@ -5329,6 +5329,14 @@ function grandVerge(id,j,t,strip,front,P,next){
     const x=15*s,kerb=brazil?[0x079655,0xffdf25,0xf3faf2][j%3]:j%2?0xffffff:0xda2936;
     strip(13.4*s,.055,x,.055,corner?kerb:0xdadfe2);
     strip(x,-.02,18*s,-.2,port?0x8f969b:brazil?0x2b9774:id===14?0xd1aa6d:0x699442);
+    if(t.crossing){
+      const colour=t.crossing==="Tower Bridge"?0x2967a3:0xb12835;
+      strip(18*s,-.2,18*s,-5,colour);
+      strip(18*s,-5,0,-5,0x4a5660);
+      strip(x,0,x,1.15,colour);
+      strip(x,1.15,15.45*s,1.15,0xf9edda);
+      continue;
+    }
     if(port){
       const a=P(18*s,-.2),b=next(18*s,-.2);
       front.quad(a,b,b.clone().setY(-4),a.clone().setY(-4),0x637785);
@@ -5580,6 +5588,175 @@ function rivieraArchitecture(scene){
     const details=trim.mesh(scene);details.name="Monaco terraces";details.userData.casino=landmark;
   }};
 }
+// The Thames runs between the two long straights. Track, HUD, embankments
+// and the preview share this centre line, in world metres.
+const thamesHalfWidth=180;
+function thamesZ(x){return 150-.05*x+40*Math.sin(x*.002)}
+function londonRiver(scene,track,ground,block,rand){
+  const water=ce(),quay=ce(),steel=0x2267a6,ice=0x97dbf9,stone=0xc4b7a2,slate=0x384964;
+  const V=(x,y,z)=>new hi(x,y,z);
+  // Tapered square sections, with darker stone on the shaded faces.
+  function taper(batch,x,y,z,w,d,h,top,colour){
+    const base=[],cap=[];
+    for(const [i,j] of [[-1,-1],[1,-1],[1,1],[-1,1]]){
+      base.push(V(x+i*w/2,y,z+j*d/2));cap.push(V(x+i*top/2,y+h,z+j*top/2));
+    }
+    for(let i=0;i<4;i++){
+      const k=(i+1)%4;
+      batch.quad(base[i],base[k],cap[k],cap[i],new ol(colour).multiplyScalar([.84,1,.74,.6][i]));
+    }
+    batch.quad(...cap,colour);
+  }
+  function beam(batch,a,b,width,colour){
+    const v=b.clone().sub(a).normalize();
+    const u=v.clone().cross(Math.abs(v.y)>.98?V(1,0,0):pm).normalize().multiplyScalar(width/2);
+    const side=v.clone().cross(u);
+    const corners=[u,side,u.clone().negate(),side.clone().negate()];
+    for(let i=0;i<4;i++){
+      const p=corners[i],q=corners[(i+1)%4];
+      batch.quad(a.clone().add(p),b.clone().add(p),b.clone().add(q),a.clone().add(q),colour);
+    }
+  }
+  for(let x=-3520;x<3520;x+=32){
+    const point=(dx,z,h)=>V(x+dx,h,thamesZ(x+dx)+z);
+    const w=thamesHalfWidth;
+    water.quad(point(0,-w,-6),point(32,-w,-6),point(32,w,-6),point(0,w,-6),0xffffff,0,1,x/240,(x+32)/240);
+    for(const s of [-1,1]){
+      const bank=(dx,off,h)=>point(dx,s*(w+off),h);
+      ground.quad(bank(0,0,0),bank(32,0,0),bank(32,3500,0),bank(0,3500,0),0x575f68);
+      quay.quad(bank(0,0,-7),bank(32,0,-7),bank(32,0,0),bank(0,0,0),0x806e5e);
+      quay.quad(bank(0,0,.1),bank(32,0,.1),bank(32,26,.1),bank(0,26,.1),0xb7afa2);
+      const p=bank(0,2,0);
+      if(Math.abs(x)<1780||Math.abs(x)>2300){
+        block(x,0,p.z,.55,7,.55,slate);block(x,7,p.z,1.5,1.8,1.5,0xffe2a4);
+      }
+    }
+  }
+  quay.mesh(scene).name="Thames embankments";
+  const ripples=Xe(512,512,ctx=>{
+    const g=ctx.createLinearGradient(0,0,0,512);
+    for(const [stop,c] of [[0,"#153944"],[.16,"#38717a"],[.5,"#285867"],[.84,"#39727b"],[1,"#153944"]])g.addColorStop(stop,c);
+    ctx.fillStyle=g;ctx.fillRect(0,0,512,512);
+    for(let i=0;i<4100;i++){
+      ctx.fillStyle=i%4?"#102b4028":"#c0f7ff40";
+      ctx.fillRect(rand()*512,rand()*512,2+rand()*20,.6+rand()*1.7);
+    }
+  });
+  ripples.wrapS=qt;
+  const river=water.mesh(scene,ripples);river.name="River Thames";
+  scene.userData.thames=time=>{ripples.offset.x=calmFX?0:-time*.032};
+  // Follow the actual banked road through both crossings.
+  for(const east of [true,false]){
+    const name=east?"Tower Bridge":"London Bridge",frame=ce();
+    const tiles=track.filter(t=>t.crossing===name);
+    const at=f=>tiles[Math.round(f*(tiles.length-1))];
+    const loc=(t,x,h)=>t.pos.clone().addScaledVector(t.right,x).addScaledVector(pm,h);
+    const ink=east?steel:0xbd2533;
+    for(const sign of [-1,1]){
+      for(let j=1;j<tiles.length;j++){
+        const a=tiles[j-1],b=tiles[j];
+        const post=(t,h)=>loc(t,sign*29,h);
+        frame.quad(post(a,-5),post(b,-5),post(b,0),post(a,0),east?steel:0xd5cfc1);
+        beam(frame,post(a,1),post(b,1),1.3,ink);
+        if(j%2===0){
+          beam(frame,post(b,0),post(b,7),.65,slate);
+          beam(frame,post(b,7),post(b,8.4),1.6,0xffefc2);
+        }
+      }
+    }
+    for(const f of [1/3,2/3]){
+      const t=at(f);
+      if(!east){
+        for(const sign of [-1,1]){
+          const p=loc(t,sign*17,0);
+          taper(frame,p.x,-8,p.z,10,15,p.y-11,8,0xb9b6ad);
+          taper(frame,p.x,p.y-11,p.z,8,8,7,20,0xe1dbcb);
+        }
+        continue;
+      }
+      for(const sign of [-1,1]){
+        const {x,y,z}=loc(t,sign*42,0);
+        taper(frame,x,-8,z,28,32,y+12,23,0x887d70);
+        taper(frame,x,y,z,22,26,71,22,stone);
+        for(const h of [9,43,62,71])block(x,y+h,z,25,2,27,0xede5d4);
+        for(const i of [-1,1])for(const j of [-1,1]){
+          block(x+i*10,y,z+j*12,4,79,4,0xd5cabb);
+          taper(frame,x+i*10,y+79,z+j*12,5,5,14,.3,slate);
+        }
+        for(const face of [-1,1])for(const h of [16,29,49,56])
+          for(const dx of [-5,0,5])block(x+dx,y+h,z+face*12.5,2.7,5,1.6,0x384553);
+        taper(frame,x,y+73,z,21,22,18,2,slate);
+        block(x,y+91,z,.7,8,.7,0xffda76);
+      }
+      for(const h of [51,58])beam(frame,loc(t,-42,h),loc(t,42,h),3,steel);
+      for(let j=-32;j<32;j+=8){
+        beam(frame,loc(t,j,51),loc(t,j+8,58),1.5,ice);
+        beam(frame,loc(t,j,58),loc(t,j+8,51),1.5,ice);
+      }
+    }
+    if(east)for(const side of [-1,1]){
+      for(const offset of [0,2.6]){
+        let prev;
+        for(let j=0;j<tiles.length;j++){
+          const t=tiles[j],f=j/(tiles.length-1),rise=Math.min(1,3*Math.min(f,1-f));
+          const h=2+rise*rise*42+offset,p=loc(t,side*32,h);
+          if(prev)beam(frame,prev,p,2.1,offset?ice:steel);
+          if(!offset)beam(frame,loc(t,side*32,0),p,.85,ice);
+          prev=p;
+        }
+      }
+    }
+    const entry=at(.08);
+    for(const sign of [-1,1])beam(frame,loc(entry,sign*29,0),loc(entry,sign*29,22),1.5,ink);
+    beam(frame,loc(entry,-29,21),loc(entry,29,21),2,ink);
+    const plate=zl(scene,new He(34,5),new ji({map:j6(name.toUpperCase(),east?"#133f72":"#9c1722","#ffffff",768)}));
+    plate.position.copy(loc(entry,0,21));plate.quaternion.copy(entry.q);
+    frame.mesh(scene).name=name;
+  }
+  // Palace of Westminster and Elizabeth Tower, facing the final straight.
+  const palace=ce(),gold=0xe2bb6c;
+  for(let j=0;j<16;j++){
+    const x=-1010+j*15;
+    block(x,0,-93,15,48,36,0xb89160);
+    block(x-7,0,-93,2,55,39,gold);
+    for(const z of [-112,-74])for(const h of [8,24,39])block(x,h,z,8,8,1,0x564b42);
+    taper(palace,x,48,-93,15,36,10,5,slate);
+  }
+  const x=-755,z=-91;
+  block(x,0,z,27,104,27,0xd3aa72);
+  for(const h of [12,52,76,102])block(x,h,z,30,2,30,gold);
+  for(const s of [-1,1])for(const i of [-1,1])block(x+s*13,0,z+i*13,2,110,2,0xffd993);
+  taper(palace,x,104,z,31,31,22,13,slate);
+  block(x,126,z,14,10,14,gold);
+  taper(palace,x,136,z,16,16,27,.4,slate);
+  const clock=Xe(256,256,ctx=>{
+    ctx.translate(128,128);ctx.fillStyle="#ffe7a8";ctx.beginPath();ctx.arc(0,0,123,0,2*Math.PI);ctx.fill();
+    ctx.fillStyle="#16293a";
+    for(let j=0;j<12;j++){ctx.fillRect(-4,-116,8,22);ctx.rotate(Math.PI/6)}
+    ctx.rotate(-Math.PI/3);ctx.fillRect(-6,-70,12,80);ctx.rotate(2*Math.PI/3);ctx.fillRect(-4,-94,8,104);
+  });
+  const face=new ji({map:clock,alphaTest:.5});
+  for(let j=0;j<4;j++){
+    const a=j*Math.PI/2;
+    zl(scene,new He(23,23),face,x+14*Math.sin(a),90,z+14*Math.cos(a)).rotation.y=a;
+  }
+  palace.mesh(scene).name="Big Ben and Westminster";
+  const shard=ce();
+  for(const [dx,dz,h,c] of [[-16,0,300,0x84bdd5],[12,-11,286,0x477998],[17,18,253,0xadd9dc],[-12,21,233,0x5285a2]]){
+    taper(shard,1730+dx,0,442+dz,52,52,h,2,c);
+    for(let k=12;k<h-8;k+=14){
+      const w=52-50*k/h;
+      block(1730+dx,k,442+dz,w+1,1,w+1,0xd0edf0);
+    }
+  }
+  shard.mesh(scene).name="The Shard";
+  // Keep a clear sight line from the bridge approaches and along both quays.
+  return (x,z)=>Math.abs(z-thamesZ(x))<thamesHalfWidth+70||
+    Math.abs(x)>1720&&Math.abs(z-thamesZ(x))<480||
+    x>-1240&&x<-580&&z>-245&&z<10||
+    x>1300&&x<2040&&z>180&&z<680||x>-50&&x<850&&z>290&&z<810;
+}
+
 function grandScenery(scene,track,id){
   const urban=[20,21,22,23,25,27].includes(id),port=id===10||id===12,ring=id===2,ground=ce(),objects=ce();
   let seed=97*id;
@@ -5596,6 +5773,7 @@ function grandScenery(scene,track,id){
     }
     objects.quad(...roof,color);
   }
+  const riverside=id===21?londonRiver(scene,track,ground,block,rand):null;
   const riviera=id===10?rivieraArchitecture(scene):null;
   const marina=id===12?marinaArchitecture(scene,block):null;
   const trees=id===11?paulistaTrees(scene,rand):null;
@@ -5625,7 +5803,8 @@ function grandScenery(scene,track,id){
   // Reserve a clear skyline beside the grid before scattering city blocks.
   const start=track[11];
   let landmark;
-  if([20,21,22,23].includes(id)){
+  if(id===21)landmark=new hi(285,0,442);
+  else if([20,22,23].includes(id)){
     const sides=[-1,1].map(sign=>start.pos.clone().addScaledVector(start.right,sign*155));
     const clearance=p=>Math.min(...track.map(t=>Math.hypot(t.pos.x-p.x,t.pos.z-p.z)));
     landmark=clearance(sides[0])>clearance(sides[1])?sides[0]:sides[1];
@@ -5636,9 +5815,10 @@ function grandScenery(scene,track,id){
     const d=Math.sqrt(gaps[j]),wave=Math.sin(x*.011)*Math.cos(z*.009);
     const blend=Math.max(0,Math.min(1,(d-96)/240));
     const harbour=port&&z>-.46*x-145&&x>-1100;
-    const y=port?(harbour?0:Math.max(2,bed[j]-28+(riviera?blend*(74+wave*26):0))):bed[j]-21+blend*(ring?57+wave*45:32+wave*22);
-    const p=new hi(x,y,z);grid.push(p);
-    if(j>=n&&j%n)ground.quad(grid[j-n-1],grid[j-n],p,grid[j-1],port?
+    if(riverside?.(x,z))continue;
+    const y=riverside?0:port?(harbour?0:Math.max(2,bed[j]-28+(riviera?blend*(74+wave*26):0))):bed[j]-21+blend*(ring?57+wave*45:32+wave*22);
+    const p=new hi(x,y,z);if(!riverside)grid.push(p);
+    if(!riverside&&j>=n&&j%n)ground.quad(grid[j-n-1],grid[j-n],p,grid[j-1],port?
       (harbour?(rand()<.09?0x208fa9:0x1387a5):0xa59682):new ol(urban?0x5a626e:id===28?0xd7b77b:ring?0x436739:id===14?0xc5a262:id===6?0x958e54:id===15?0x4b7148:0x69963f).multiplyScalar(.95+.12*wave+rand()*.05));
     if(trees&&d>64&&d<=284){
       // The distance grid includes adjacent sections across the infield.
@@ -5722,8 +5902,8 @@ function grandScenery(scene,track,id){
     const t=track[11],side=[-1,1].map(sign=>t.pos.clone().addScaledVector(t.right,sign*155));
     const gap=p=>Math.min(...track.map(k=>Math.hypot(k.pos.x-p.x,k.pos.z-p.z)));
     const p=landmark??(gap(side[0])>gap(side[1])?side[0]:side[1]);
-    const wheel=new oe(),rim=id===12?0x66eeff:0xff4852;
-    wheel.position.set(p.x,t.pos.y+77,p.z);
+    const wheel=new oe(),rim=id===21?0xe6f8ff:id===12?0x66eeff:0xff4852;
+    wheel.position.set(p.x,id===21?76:t.pos.y+77,p.z);
     wheel.rotation.y=Math.atan2(t.right.x,t.right.z);
     const rotor=new oe();wheel.add(rotor);
     zl(rotor,new H$(68,1.7,6,64),si(rim));
@@ -5732,7 +5912,11 @@ function grandScenery(scene,track,id){
       zl(rotor,new ti(6,5,7),si(j%2?rim:0xffffff),68*Math.cos(angle),68*Math.sin(angle),0);
       if(j<10)zl(rotor,new ti(135,.85,.85),si(0xeeeaff)).rotation.z=angle;
     }
-    for(const sign of [-1,1])zl(wheel,new ti(4,119,6),si(0xb4c5dd),sign*21,-53,6).rotation.z=sign*.38;
+    if(id!==21)for(const sign of [-1,1])zl(wheel,new ti(4,119,6),si(0xb4c5dd),sign*21,-53,6).rotation.z=sign*.38;
+    if(id===21){
+      wheel.rotation.y=.18;
+      for(const sign of [-1,1])zl(wheel,new ti(4,85,4),si(0xc9dbe8),sign*16,-38,6).rotation.z=sign*.4;
+    }
     wheel.name=id===21?"London Eye":id===23?"High Roller":id===13?"Suzuka wheel":"Singapore Flyer";scene.add(wheel);
     scene.userData.wheel=rotor;
   }
@@ -5952,7 +6136,7 @@ const extraCourses={
   18:{"distance":4909,"length":12700,"raw":[[0.0,0.0],[-32.6,-0.4],[-236.3,-44.2],[-309.0,-51.9],[-351.3,-52.3],[-563.8,-33.3],[-668.2,-8.6],[-681.2,0.0],[-687.4,7.7],[-689.2,14.8],[-696.8,48.1],[-702.5,58.7],[-715.5,67.7],[-811.5,116.6],[-825.8,132.6],[-980.7,516.6],[-982.6,526.9],[-982.3,539.3],[-965.9,599.0],[-965.9,608.5],[-971.3,620.1],[-977.2,628.0],[-1160.7,784.9],[-1165.9,793.9],[-1167.8,804.6],[-1165.5,816.1],[-1158.7,829.8],[-1150.0,837.2],[-1140.0,840.2],[-1124.7,840.0],[-829.0,801.6],[-795.3,799.3],[-745.6,802.1],[-709.5,807.3],[-660.4,816.6],[-610.0,825.9],[-583.9,831.0],[-567.4,827.7],[-554.9,821.4],[-538.7,805.7],[-522.5,776.3],[-497.6,714.1],[-491.8,686.8],[-489.9,655.9],[-494.8,624.4],[-530.8,453.6],[-530.4,442.9],[-525.3,430.7],[-504.3,397.6],[-476.8,354.9],[-468.8,350.8],[-458.1,349.7],[-450.7,352.9],[-410.0,369.2],[-397.5,370.9],[29.0,368.1],[34.5,370.5],[39.8,383.2],[43.8,394.3],[48.4,397.1],[57.4,397.3],[227.7,327.2],[249.2,315.1],[320.1,266.2],[360.7,229.2],[400.0,189.7],[496.1,95.5],[515.5,81.7],[536.6,71.4],[662.2,15.6],[671.7,6.3],[673.0,-8.2],[670.5,-19.8],[632.6,-100.0],[623.8,-107.5],[614.0,-110.5],[600.4,-111.1],[589.5,-108.3],[420.7,-44.2],[360.7,-21.0],[328.1,-9.2],[299.7,-2.8],[280.5,0.7]],"heights":[[0,6],[701,9],[1403,13],[2104,38],[2805,22],[3506,46],[4208,11],[4909,6]],"labels":[[0,"Santerno"],[589,"Tamburello"],[1031,"Villeneuve"],[1473,"Tosa"],[2013,"Piratella"],[2504,"Acque Minerali"],[3093,"Variante Alta"],[3927,"Rivazza"]]},
   19:{"distance":4361,"length":11500,"raw":[[0.0,0.0],[23.6,109.7],[41.1,190.5],[50.9,250.2],[52.2,299.6],[37.0,431.8],[39.8,447.6],[50.4,457.5],[89.6,474.9],[97.5,480.7],[101.2,492.1],[99.8,503.7],[94.3,515.3],[83.6,524.2],[70.2,529.4],[52.7,529.4],[33.3,525.2],[-12.9,512.2],[-44.3,501.6],[-74.3,485.4],[-102.9,466.4],[-169.0,409.8],[-208.2,373.0],[-215.7,361.6],[-217.4,352.1],[-217.0,342.6],[-210.1,321.6],[-207.8,308.6],[-209.2,298.0],[-213.8,289.1],[-289.1,197.3],[-302.4,185.8],[-327.9,167.9],[-343.1,155.3],[-359.7,133.3],[-369.0,109.7],[-375.4,85.5],[-377.7,66.1],[-377.2,-77.1],[-377.2,-89.2],[-382.3,-98.6],[-391.6,-106.0],[-407.7,-109.7],[-429.4,-104.4],[-441.9,-102.9],[-457.1,-107.1],[-470.1,-115.4],[-479.3,-124.3],[-487.6,-135.4],[-492.7,-145.4],[-499.7,-165.3],[-505.7,-189.9],[-512.5,-220.4],[-513.5,-246.1],[-522.3,-355.8],[-521.3,-415.1],[-519.9,-462.9],[-515.8,-515.3],[-510.3,-556.7],[-504.7,-589.3],[-466.0,-745.6],[-459.5,-759.9],[-450.2,-765.5],[-440.5,-767.7],[-426.2,-768.8],[-415.2,-772.4],[-404.5,-778.7],[-392.9,-790.8],[-384.2,-805.0],[-376.3,-824.3],[-338.0,-980.2],[-322.8,-1064.7],[-317.7,-1124.0],[-315.4,-1184.9],[-315.8,-1204.8],[-318.2,-1225.7],[-346.3,-1364.3],[-347.3,-1372.7],[-346.3,-1380.0],[-339.9,-1387.4],[-327.4,-1389.5],[-319.5,-1386.8],[-314.0,-1380.6],[-312.2,-1375.4],[-308.9,-1344.4],[-304.3,-1297.1],[-302.4,-1281.4],[-296.4,-1264.0],[-276.1,-1222.6],[-258.1,-1185.9],[-167.1,-950.8],[-156.5,-920.4],[-21.7,-275.0],[-16.2,-248.2],[-17.5,-239.3],[-23.5,-232.4],[-34.2,-228.3],[-41.0,-221.4],[-43.8,-213.6],[-43.4,-203.6],[-18.9,-91.8]],"heights":[[0,4],[727,6],[1454,3],[2180,8],[2907,5],[3634,4],[4361,4]],"labels":[[0,"Île Notre-Dame"],[305,"Senna"],[1090,"Lakeside"],[2660,"The Hairpin"],[3053,"Casino Straight"],[4012,"Wall of Champions"]]},
   20:{"distance":4800,"length":11400,"raw":[[0,0],[530,0],[650,-80],[655,-325],[850,-540],[840,-640],[735,-710],[390,-708],[240,-860],[50,-866],[-360,-600],[-640,-610],[-738,-507],[-650,-390],[-340,-370],[-260,-252],[-298,-80],[-206,0]],"heights":[[0,8],[800,15],[1600,10],[2400,5],[3200,8],[4000,18],[4800,8]],"labels":[[0,"Champ de Mars"],[800,"Trocadéro"],[1600,"Étoile"],[2400,"Champs-Élysées"],[3200,"Concorde"],[4000,"Seine"]]},
-  21:{"distance":5100,"length":12100,"raw":[[0,0],[340,-8],[600,-100],[810,-90],[890,0],[890,300],[825,362],[510,342],[280,447],[36,449],[-64,349],[-300,344],[-475,510],[-640,495],[-702,410],[-700,200],[-800,105],[-780,-240],[-680,-320],[-510,-257],[-448,-63],[-357,0]],"heights":[[0,9],[850,4],[1700,7],[2550,5],[3400,16],[4250,11],[5100,9]],"labels":[[0,"Westminster"],[850,"Embankment"],[1700,"Blackfriars"],[2550,"South Bank"],[3400,"Waterloo"],[4250,"Whitehall"]]},
+  21:{"distance":5100,"length":12100,"raw":[[0,0],[340,-8],[600,-100],[810,-90],[890,0],[890,300],[825,362],[510,342],[280,447],[36,449],[-64,349],[-300,344],[-475,510],[-640,495],[-702,410],[-700,200],[-800,105],[-780,-240],[-680,-320],[-510,-257],[-448,-63],[-357,0]],"heights":[[0,9],[850,4],[1700,7],[2550,5],[3400,16],[4250,11],[5100,9]],"labels":[[0,"Embankment"],[650,"Tower Hill"],[1200,"Southwark"],[1890,"South Bank"],[2670,"Bankside"],[3580,"City of London"],[4340,"Whitehall"],[4750,"Westminster"]]},
   22:{"distance":5400,"length":12800,"raw":[[0,0],[680,0],[760,-65],[760,-230],[685,-287],[385,-287],[312,-360],[312,-548],[239,-626],[-207,-626],[-342,-506],[-720,-506],[-825,-426],[-830,-247],[-766,-190],[-493,-190],[-420,-116],[-364,-10],[-245,0]],"heights":[[0,8],[900,14],[1800,9],[2700,12],[3600,4],[4500,8],[5400,8]],"labels":[[0,"Hudson"],[900,"Midtown"],[1800,"Broadway"],[2700,"Times Square"],[3600,"West Side"],[4500,"Pier 76"]]},
   23:{"distance":6201,"length":15200,"raw":[[0.0,0.0],[55.1,-62.0],[66.8,-75.0],[75.2,-89.2],[78.0,-106.0],[70.9,-121.1],[59.3,-130.8],[38.4,-138.7],[18.5,-141.9],[-0.6,-140.8],[-18.5,-135.5],[-57.7,-111.9],[-94.0,-75.9],[-107.9,-66.7],[-138.4,-59.9],[-154.9,-60.2],[-184.6,-70.2],[-201.1,-79.4],[-216.4,-92.4],[-241.7,-126.7],[-252.0,-155.7],[-259.0,-1016.5],[-253.7,-1029.5],[-243.4,-1036.1],[-65.8,-1032.7],[-12.6,-1033.0],[15.2,-1039.5],[26.4,-1049.2],[57.8,-1079.8],[71.9,-1099.7],[82.7,-1121.2],[90.6,-1140.0],[95.2,-1164.5],[98.5,-1193.7],[97.6,-1210.8],[87.9,-1217.0],[62.1,-1219.8],[53.2,-1225.5],[45.4,-1237.4],[42.4,-1256.0],[43.8,-1269.6],[68.7,-1312.7],[73.0,-1324.2],[83.5,-1344.0],[79.7,-1364.8],[59.4,-1378.1],[21.9,-1382.4],[-259.6,-1389.5],[-363.6,-1404.6],[-398.0,-1421.2],[-435.9,-1460.3],[-468.5,-1525.4],[-518.3,-1642.5],[-550.3,-1676.3],[-583.5,-1699.1],[-617.2,-1711.5],[-670.0,-1728.6],[-729.9,-1740.6],[-738.1,-1738.6],[-745.9,-1732.6],[-752.0,-1712.1],[-758.2,-1698.1],[-820.4,-1576.6],[-859.1,-1504.4],[-879.2,-1467.8],[-899.9,-1432.5],[-935.6,-1370.5],[-972.3,-1287.1],[-991.7,-1224.1],[-1013.0,-1151.6],[-1027.3,-1099.7],[-1038.0,-1048.1],[-1046.6,-995.8],[-1055.6,-919.1],[-1057.9,-874.3],[-1060.2,-821.0],[-1059.2,-676.6],[-1058.7,-594.1],[-1058.4,-531.6],[-1070.4,-204.6],[-1074.0,-36.8],[-1074.1,46.9],[-1077.3,147.7],[-1071.7,155.8],[-1063.9,158.5],[-1045.4,158.2],[-1031.7,163.4],[-1001.0,194.3],[-974.1,209.6],[-938.3,216.6],[-782.4,220.0],[-578.5,217.5],[-410.8,218.5],[-328.9,217.4],[-261.8,208.1],[-191.6,194.7],[-173.4,186.3],[-158.6,177.1],[-146.9,166.0]],"heights":[[0,9],[1034,5],[2067,13],[3100,16],[4134,10],[5168,8],[6201,9]],"labels":[[0,"Grand Prix Plaza"],[806,"Koval"],[1860,"Sphere"],[2852,"Sands Avenue"],[3535,"The Strip"],[5395,"Harmon"]]},
   24:{"distance":5514,"length":14300,"raw":[[0.0,0.0],[165.2,131.7],[210.8,163.6],[246.2,184.7],[259.3,190.9],[264.4,192.5],[270.1,191.5],[275.2,188.4],[278.6,183.1],[280.4,178.3],[279.8,172.5],[243.9,69.2],[227.9,21.5],[225.1,6.8],[224.5,-5.8],[225.1,-20.5],[227.9,-34.2],[233.0,-51.4],[241.0,-66.1],[249.6,-79.3],[261.5,-93.0],[274.6,-102.4],[292.3,-113.4],[388.6,-173.2],[428.0,-197.9],[436.4,-206.3],[443.8,-216.3],[450.1,-224.6],[455.3,-236.2],[459.2,-246.1],[469.5,-275.0],[476.4,-284.4],[485.0,-295.4],[496.3,-302.8],[505.5,-307.6],[528.2,-316.5],[545.9,-325.4],[556.1,-333.3],[562.5,-341.1],[568.1,-351.7],[570.3,-364.2],[573.8,-385.7],[575.5,-399.4],[578.9,-414.6],[583.5,-425.6],[589.2,-436.2],[596.6,-446.6],[604.6,-456.1],[616.6,-466.5],[630.2,-476.6],[645.1,-484.9],[660.9,-491.7],[674.7,-494.9],[686.1,-495.4],[695.2,-494.9],[710.0,-490.7],[804.6,-447.2],[813.7,-443.5],[823.4,-443.5],[830.8,-446.6],[849.7,-458.2],[871.8,-476.0],[887.8,-492.3],[903.8,-513.7],[915.7,-527.9],[926.6,-536.3],[938.5,-541.6],[947.7,-543.7],[960.8,-543.7],[975.6,-539.5],[986.9,-533.2],[996.1,-524.2],[1001.2,-518.0],[1006.3,-510.1],[1010.9,-501.2],[1017.8,-493.8],[1025.7,-490.7],[1033.6,-490.7],[1204.0,-528.4],[1214.9,-532.1],[1221.8,-535.8],[1226.9,-540.6],[1326.6,-661.7],[1414.3,-767.8],[1447.9,-810.7],[1461.7,-835.9],[1462.7,-842.2],[1461.1,-848.0],[1457.1,-851.2],[1452.0,-854.8],[1446.3,-856.4],[1440.0,-855.9],[1431.5,-853.8],[1249.1,-795.5],[1122.0,-759.9],[981.8,-725.8],[814.3,-692.2],[709.5,-674.8],[612.5,-660.7],[327.1,-629.2],[295.2,-623.4],[291.1,-620.8],[289.4,-615.6],[290.0,-611.4],[294.0,-605.6],[312.8,-584.7],[377.8,-495.4],[406.3,-449.2],[408.0,-442.4],[406.3,-432.5],[402.2,-425.6],[394.8,-420.3],[388.6,-418.8],[376.6,-417.2],[323.7,-421.5],[318.5,-424.0],[314.0,-428.2],[309.4,-433.5],[305.4,-440.8],[294.6,-470.2],[290.0,-481.8],[282.6,-492.3],[247.8,-527.9],[242.7,-532.1],[236.5,-534.8],[230.2,-535.8],[196.0,-538.9],[189.2,-538.5],[185.1,-535.8],[181.2,-531.1],[179.5,-524.8],[181.8,-517.4],[247.8,-403.5],[274.6,-353.2],[276.9,-339.5],[276.3,-325.9],[274.1,-314.9],[271.2,-303.9],[263.8,-283.4],[253.5,-260.8],[246.7,-251.9],[235.3,-243.6],[222.2,-237.2],[168.1,-212.6],[157.2,-209.9],[146.4,-209.4],[126.5,-211.0],[107.6,-213.6],[89.4,-219.4],[69.5,-227.3],[51.8,-237.8],[39.9,-246.7],[31.9,-260.3],[-30.2,-347.4],[-78.7,-408.3],[-84.9,-414.6],[-92.3,-417.8],[-102.1,-419.8],[-110.6,-419.3],[-122.6,-416.1],[-136.8,-411.4],[-148.7,-406.8],[-348.8,-319.0],[-360.2,-311.3],[-364.7,-303.9],[-367.0,-296.0],[-364.7,-290.2],[-360.2,-285.0],[-354.5,-279.7],[-249.6,-195.3]],"heights":[[0,7],[788,39],[1575,17],[2363,22],[3151,8],[3939,14],[4726,12],[5514,7]],"labels":[[0,"Grand Plaza"],[331,"Big Red"],[882,"The Esses"],[2261,"Hairpin"],[2536,"Back Straight"],[3639,"Stadium"],[4301,"Tower"],[5183,"Sunset"]]},
@@ -6041,15 +6225,41 @@ function grandCircuit(id){
     const turn=Math.tanh(at(5).clone().add(at(-5)).addScaledVector(pos,-2).dot(right)*.13);
     const courseMetres=ring?(dist+distance-ringOffset)%distance:dist;
     const carousel=ring&&courseMetres>11715&&courseMetres<12145;
-    right.applyAxisAngle(f,turn*(carousel?.36:id===26?.55:id===28?.26:.12));
+    right.applyAxisAngle(f,turn*(carousel?.36:id===26?.55:.12));
     const u=right.clone().cross(f).normalize(),q=new _i().setFromRotationMatrix(new ii().makeBasis(right,u,f.clone().negate()));
     let sector=labels[0][1];for(const [m,label] of labels)if(courseMetres>=m)sector=label;
     return {pos,f,right,u,q,dist,sector,turn,air:0,width:1.19+.15*turn*turn,
       tunnel:port&&dist>=1510&&dist<1990,
       pad:j%60>=39&&j%60<=42?[0,-.53,.53,0,.53,-.53][Math.floor(j/60)%6]:null};
   });
+  if(id===28){
+    // Ease the banking and verge width through rapid reversals at Kumho.
+    // Keep the centre line and steering curvature unchanged.
+    track.forEach((t,j)=>{
+      let roll=0,width=0;
+      for(let k=-6;k<=6;k++){
+        const a=track[wrap(j+k)],weight=(7-Math.abs(k))/49;
+        roll+=a.turn*weight;
+        width+=a.turn*a.turn*weight;
+      }
+      t.width=1.19+.15*width;
+      t.right.copy(t.f).cross(pm).normalize().applyAxisAngle(t.f,roll*.26);
+      t.u.copy(t.right).cross(t.f).normalize();
+      t.q.setFromRotationMatrix(new ii().makeBasis(t.right,t.u,t.f.clone().negate()));
+    });
+  }
   track.gp=true;
   Qm(track);
+  if(id===21){
+    track.thames=true;
+    for(const t of track){
+      const {x,z}=t.pos;
+      if(Math.abs(z-thamesZ(x))<=thamesHalfWidth+20){
+        t.crossing=x>0?"Tower Bridge":"London Bridge";
+        t.sector=t.crossing;
+      }
+    }
+  }
   track.step=track.reduce((s,t,j)=>s+t.pos.distanceTo(track[wrap(j+1)].pos),0)/count;
   if(ring){
     const ratio=distance/(track.step*count);
@@ -8010,7 +8220,13 @@ const energized=ce(),combo=Xe(256,512,(ctx,w,h)=>{
     ctx.fillStyle="#efffa2";ctx.fillRect(0,y,10,88);ctx.fillRect(246,y,10,88);
   }
 });
-let J=Pj(l===8?0:l);(l===5||l===8)&&Yj(d,m,coasts,l===5,i),l===8&&(d.position.y=-3);for(let K=0;K<Di;K+=48){let v=ce(),p=ce(),k=ce(),Y=ce(),A=ce(),y=ce(),o=ce();for(let h=K;h<K+48;h++){let b=function(W,G,rl,gl,Dl){A.quad(q(W,G),q(rl,gl),C(rl,gl),C(W,G),Dl)},M=i[h],P=(h+(l===3?300:l*60))%Di,q=(...W)=>L(h,...W),C=(...W)=>L(h+1,...W),O=M.air>.08&&M.air<.88,T=M.tunnel?8950717:h%8===0?14869742:16777215,al=l===8||M.forest||M.street||M.sand||M.seaLane||l===4;if(wj(l,i,h,q,C,v,p,b,A),!O){if(!M.seaLane){if(l===8){let W=function(rl,gl){let{x:Dl,z:Ml}=rl.pos,Ql=(rl.hoe?0:rl.park?rl.sector==="Home Park"?.12:.32:.44)*(.24+.76*Math.max(0,Math.sin(Dl*.045+Ml*.064+gl*.85)+.27*Math.cos(Ml*.138)));return new ol(1-.87*Ql,1-.73*Ql,1-.46*Ql)},G=i[(h+1)%Di];k.quad(q(-15),q(15),C(15),C(-15),[W(M,-1),W(M,1),W(G,1),W(G,-1)],h/4,(h+1)/4)}else al?k.quad(q(-15),q(15),C(15),C(-15),M.atrium||M.cave?9668251:16777215,h/4,(h+1)/4):Y.quad(q(-15),q(15),C(15),C(-15),T,h/4,(h+1)/4);b(-15,-1.6,15,-1.6,1383731)}if(e&&M.pickup){
+let J=Pj(l===8?0:l);(l===5||l===8)&&Yj(d,m,coasts,l===5,i),l===8&&(d.position.y=-3);for(let K=0;K<Di;K+=48){let v=ce(),p=ce(),k=ce(),Y=ce(),A=ce(),y=ce(),o=ce();for(let h=K;h<K+48;h++){let b=function(W,G,rl,gl,Dl){A.quad(q(W,G),q(rl,gl),C(rl,gl),C(W,G),Dl)},M=i[h],P=(h+(l===3?300:l*60))%Di,q=(...W)=>L(h,...W),C=(...W)=>L(h+1,...W),O=M.air>.08&&M.air<.88,T=M.tunnel?8950717:h%8===0?14869742:16777215,al=l===8||M.forest||M.street||M.sand||M.seaLane||l===4;if(wj(l,i,h,q,C,v,p,b,A),!O){if(!M.seaLane){if(l===8){let W=function(rl,gl){let{x:Dl,z:Ml}=rl.pos,Ql=(rl.hoe?0:rl.park?rl.sector==="Home Park"?.12:.32:.44)*(.24+.76*Math.max(0,Math.sin(Dl*.045+Ml*.064+gl*.85)+.27*Math.cos(Ml*.138)));return new ol(1-.87*Ql,1-.73*Ql,1-.46*Ql)},G=i[(h+1)%Di];k.quad(q(-15),q(15),C(15),C(-15),[W(M,-1),W(M,1),W(G,1),W(G,-1)],h/4,(h+1)/4)}else if(l===28){
+  // Follow the bank across the lane without a full-width diagonal ridge.
+  for(let col=0;col<10;col++){
+    const x=col*3-15;
+    Y.quad(q(x),q(x+3),C(x+3),C(x),T,h/4,(h+1)/4,col/10,(col+1)/10);
+  }
+}else al?k.quad(q(-15),q(15),C(15),C(-15),M.atrium||M.cave?9668251:16777215,h/4,(h+1)/4):Y.quad(q(-15),q(15),C(15),C(-15),T,h/4,(h+1)/4);b(-15,-1.6,15,-1.6,1383731)}if(e&&M.pickup){
   const W=M.pickup.lane*J6,v0=M.pickup.part*.5;
   o.quad(q(W-3.15,.12),q(W+3.15,.12),C(W+3.15,.12),C(W-3.15,.12),16777215,v0,v0+.5);
 }if(M.pad!==null){let W=M.pad*J6;(M.chargedPad?energized:y).quad(q(W-3,.09),q(W+3,.09),C(W+3,.09),C(W-3,.09),16777215,0,.5)}if(h===11)for(let W=0;W<30;W++)for(let G=-2;G<2;G++)A.quad(q(W-15,.1,G*1.1),q(W-14,.1,G*1.1),q(W-14,.1,(G+1)*1.1),q(W-15,.1,(G+1)*1.1),(W+G)%2?16777215:1054251)}for(let W of[-1,1]){let G=15*W;if(!M.dive&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(b(G,-1.6,G,1.65,h%2?2700624:1516085),b(G,1.65,G+W,1.65,11846877),b(G+W,1.65,G+W,-1.6,2306377),b(G-.05*W,.27,G-.05*W,.53,a),b(G-.05*W,1.23,G-.05*W,1.63,h%5===0?H:15068927),b(G-.55*W,.03,G-1.18*W,.03,h%2?H:16777215),h%10===0&&!M.bridge&&l!==7&&A.quad(q(G,-1),q(G+W*2,-1),q(G+W*2,-410),q(G,-410),2372687)),M.tunnel?(b(G,1.6,G,9,1581115),b(G,9,W*9,14,2896210),b(9*W,14,0,14,1512490),b(G-W*.1,6,G-W*.1,6.4,a),b(W*7,13.94,W*8,13.94,h%4?H:16777215),h%3===0&&A.quad(q(G-.1*W,1),q(G-.1*W,9),q(G-.1*W,9,1),q(G-.1*W,1,1),10283775)):!M.dive&&h%5===0&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(A.quad(q(G,1.6),q(G+W*.5,1.6),q(G+W*1.1,7),q(G+W*.6,7),2107199),A.quad(q(G+W*.56,4),q(G+W*.98,4),q(G+W*1.25,7),q(G+W*.83,7),a)),!M.dive&&Yc(M.turn)>.45&&W*M.turn<0&&h%3===0&&!O){let rl=M.tunnel||M.cave||M.atrium,gl=Ql=>q(W*14.25,Ql),Dl=Ql=>rl?C(W*14.41,Ql):q(W*(M.sand||M.forest?18.6:20.4),Ql,3),Ml=W<0?Dl:gl,bl=W<0?gl:Dl;F[M.turn>0?3:4].quad(Ml(2.55),bl(2.55),bl(5.55),Ml(5.55),16777215)}}let Hl=M.launch;if((h===11||Hl||h>0&&!M.dive&&h%120===0&&!al&&!i.gp&&l!==9&&l!==1)&&!O){for(let W of[-1,1]){let G=W*15;A.quad(q(G,0),q(G+W*1.4,0),q(G+W*1.4,14),q(G,14),1054510),A.quad(q(G,2,-.1),q(G+W*.36,2,-.1),q(G+W*.36,13,-.1),q(G,13,-.1),a)}F[Hl?2:h===11?0:1].quad(q(-16.4,10),q(16.4,10),q(16.4,14),q(-16.4,14),16777215)}}v.mesh($),p.mesh($,j),racingSurface(k.mesh($,J)),racingSurface(Y.mesh($,R())),markBarrier(A.mesh($)),y.mesh($,N),o.mesh($,u)}function R(){return j.userData.road??=Vj(l)}return F.forEach((K,v)=>K.mesh($,D[v])),bj($,l,i,m,D,N,u),m.userData.eventFX=eventWorld($,i,l,L,s,r,m),m.userData.trackFX=makeTrackFX(charge,energized.mesh($,combo),N,u,padRunways($,i,L),chargeRails($,i,L),e?rivalHolograms($,i,l,L):null),m}
@@ -9726,7 +9942,13 @@ function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(512,512,(ctx,w,h)=>{
   for(const [t,c] of [[0,"#00ffb600"],[.41,"#63ffd86a"],[.44,"#dcfffade"],[.46,"#00ffb600"]])sweep.addColorStop(t,c);
   ctx.fillStyle=sweep;ctx.fillRect(0,0,w,h);
   ctx.fillStyle="#abfff53b";for(let y=0;y<h;y+=8)ctx.fillRect(0,y,w,2);
-}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);lane.name="Charging strip";Object.assign(lane.material,{transparent:true,depthWrite:false,opacity:.84,forceSinglePass:true});t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.polar?1.38:$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){drakesIsland(i,t);let Z=-606-t.x,D=-1139-t.z,F=(63-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}if($.town)n=Math.max(n,Math.hypot(-806-t.x,2479-t.z)+195);let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N,centered=false,inset=false){let L=D<=F,J=centered||L?0:Math.min(D*.54,370+D*.055),R=!centered&&L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),$.spa||$.gp?8800:4200,5e3*Math.cos(v)),e.lookAt(0,0,0);
+}),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);lane.name="Charging strip";Object.assign(lane.material,{transparent:true,depthWrite:false,opacity:.84,forceSinglePass:true});t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.polar?1.38:$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}if($.thames){
+  const river=ce();
+  const bank=(x,s)=>new hi(x-t.x,c+2,thamesZ(x)+s*thamesHalfWidth-t.z);
+  for(let x=-2400;x<2400;x+=40)river.quad(bank(x,-1),bank(x+40,-1),bank(x+40,1),bank(x,1),0x136888);
+  river.mesh(i).name="Thames preview";
+}
+let r=new i6(n*2.1,44,2179167,1190982);r.position.y=c,i.add(r);for(let Z of[.54,1,1.02])m(new Ca(n*Z-5,n*Z,180),2445681,0,c+1,0).rotation.x=-Math.PI/2;let s=[],d=[];function f(Z,D,F,u,N){let L=new ol(N);for(let J of[Z,D,F,Z,F,u])s.push(J.x,J.y,J.z),d.push(L.r,L.g,L.b)}$.forEach((Z,D)=>{let F=$[(D+1)%previewCount];function u(N,L,J,R,K){f(a(Z,N,L),a(Z,J,R),a(F,J,R),a(F,N,L),K)}u(-37,0,37,0,Z.lane?2162568:Z.dive?0xbf92ff:Z.pad!==null?16771417:3235980),u(-3,1,3,1,D%10<6?13494783:3235980);for(let N of[-1,1])if(u(37*N,0,37*N,-29,1194332),u(27*N,1,37*N,1,Z.dive?0xbf92ff:l),D%22===0){let L=a(Z,N*23,-15),J=a(F,N*23,-15);f(L,J,J.clone().setY(c),L.clone().setY(c),2380148)}});let B=new $i;B.setAttribute("position",new yl(s,3)),B.setAttribute("color",new yl(d,3)),i.add(new Si(B,new ji({vertexColors:!0,side:pi})));let j=H[11];m(new oi(5,5,190),16777215,j.x,j.y+95,j.z);for(let Z=0;Z<4;Z++)for(let D=0;D<3;D++)m(new ti(29,29,10),(Z+D)%2?529193:16777215,j.x+15+Z*29,j.y+176-D*29,j.z);if($.town){drakesIsland(i,t);let Z=-606-t.x,D=-1139-t.z,F=(63-t.y)*2.55;m(new ti(340,30,254),1472597,Z,F,D);for(let u of[-1,1])m(new ti(322,72,40),14811117,Z,F+42,D+u*109),m(new ti(42,64,170),6475670,Z+u*145,F+39,D);for(let u=0;u<6;u++)m(new oi(27-u*2,29-u*2,31,16),u%2?16777215:16725301,30-t.x,(27-t.y)*2.55+15+u*31,1510-t.z)}if($.town)n=Math.max(n,Math.hypot(-806-t.x,2479-t.z)+195);let I=Array.from({length:12},(Z,D)=>m(new Me(37-D*2,16,10),D?l:16777215,0,0,0));return{scene:i,show(Z,D,F,u,N,centered=false,inset=false){let L=D<=F,J=centered||L?0:Math.min(D*.54,370+D*.055),R=!centered&&L?F*.55:0,K=2.18*n/Math.min(D-J,(F-R)*1.13);e.left=-K*(D+J)/2,e.right=K*(D-J)/2,e.top=K*(F+R)/2,e.bottom=-K*(F-R)/2;let v=u*.105-N;e.position.set(5e3*Math.sin(v),$.spa||$.gp?8800:4200,5e3*Math.cos(v)),e.lookAt(0,0,0);
 I.forEach((p,k)=>{
   const Y=(previewCount+11+u*66-k*3)%previewCount,A=Math.floor(Y);
   p.position.copy(H[A]).lerp(H[(A+1)%previewCount],Y-A);p.position.y+=26;
@@ -11183,7 +11405,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.thames;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
@@ -11216,7 +11438,7 @@ if(A&&u==="menu"){
     }
   }
 }
-e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.thames?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){
@@ -11779,6 +12001,14 @@ function m2(){
   function e(H){
     const c=qi.spa?spaPoint(qi,H):qi[Pe(ie(H))].pos;
     return [x+(c.x-bounds.left)*scale,y+(c.z-bounds.bottom)*scale];
+  }
+  if(qi.thames){
+    Bi.beginPath();
+    for(let i=0;i<=44;i++){
+      const dx=bounds.width*i/44;
+      Bi.lineTo(x+dx*scale,y+(thamesZ(bounds.left+dx)-bounds.bottom)*scale);
+    }
+    Bi.lineWidth=2*thamesHalfWidth*scale;Bi.strokeStyle="#36cafd80";Bi.stroke();
   }
   Bi.beginPath();for(let H=0;H<=Gc;H+=4)Bi.lineTo(...e(H));Bi.lineWidth=7,Bi.strokeStyle="#08112cd9",Bi.stroke(),Bi.lineWidth=2,Bi.strokeStyle="#cedff9",Bi.stroke();if(qi.polar){
     Bi.beginPath();for(let j=11;j<=971;j+=4)Bi.lineTo(...e(j));

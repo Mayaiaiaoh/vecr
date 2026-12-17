@@ -284,6 +284,7 @@ function exercise(){
    const preview=Ar(qi,Je[id][3]);
    preview.show({render(scene,cam){
      assert(cam.isOrthographicCamera);
+     assert.equal(!!scene.getObjectByName("Thames preview"),id===21);
      const deck=scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
      assert(deck&&deck.geometry.attributes.position.array.every(Number.isFinite));
    }},1440,900,0,0);
@@ -409,7 +410,24 @@ function exercise(){
    if(id>=16||[2,6,10,11,12,13,14,15].includes(id)){
      assert(qi.gp);
      if(id===20)assert(previewScene.getObjectByName("Eiffel Tower"));
-     if(id===21)assert(previewScene.getObjectByName("London Eye"));
+     if(id===21){
+       for(const name of ["River Thames","Thames embankments","Big Ben and Westminster","The Shard","London Eye","Tower Bridge","London Bridge"])
+         assert(previewScene.getObjectByName(name),name);
+       const wet=t=>Math.abs(t.pos.z-thamesZ(t.pos.x))<thamesHalfWidth;
+       const entries=qi.filter((t,j)=>wet(t)&&!wet(qi[(j+qi.length-1)%qi.length]));
+       assert.deepEqual(entries.map(t=>t.crossing),["Tower Bridge","London Bridge"]);
+       for(const t of qi.filter(wet))assert(t.crossing&&t.sector===t.crossing&&t.pos.y>15);
+     }
+     if(id===28){
+       qi.forEach((t,j)=>{
+         const next=qi[(j+1)%qi.length];
+         assert(Math.abs(t.right.y-next.right.y)<.08,"Abrupt Zandvoort roll at "+j);
+         for(const side of [-1,1]){
+           const edge=a=>a.pos.clone().addScaledVector(a.right,side*15*wc*a.width);
+           assert(edge(next).sub(edge(t)).dot(t.f)>0,"Folded Zandvoort edge at "+j);
+         }
+       });
+     }
      if(id===23)assert(previewScene.getObjectByName("High Roller"));
      if(id===27){
        for(let j=0;j<qi.length;j+=4)for(let k=j+14;k<qi.length&&k-j<qi.length-14;k+=4)
