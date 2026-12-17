@@ -5598,14 +5598,18 @@ function rivieraArchitecture(scene){
 }
 // The road, scenery, HUD and preview share one river profile per circuit.
 const courseRivers={
-  20:{name:"Seine",halfWidth:135,z:x=>585+.018*x+72*Math.sin(.002*x),
+  20:{name:"Seine",halfWidth:135,centre:x=>585+.018*x+72*Math.sin(.002*x),
     bridges:["Pont d’Iéna","Pont Alexandre III"],rails:[0xcab595,0x256063]},
-  21:{name:"Thames",halfWidth:180,z:x=>150-.05*x+40*Math.sin(x*.002),
-    bridges:["Tower Bridge","London Bridge"],rails:[0x2967a3,0xb12835]}
+  21:{name:"Thames",halfWidth:180,centre:x=>150-.05*x+40*Math.sin(x*.002),
+    bridges:["Tower Bridge","London Bridge"],rails:[0x2967a3,0xb12835]},
+  22:{name:"East River",vertical:true,halfWidth:243,centre:z=>1735+.055*z+34*Math.sin(.003*z),
+    bridges:["Brooklyn Bridge","Manhattan Bridge"],rails:[0xa77d53,0x347ab7]}
 };
-function cityRiver(scene,track,ground,block,rand){
-  const profile=track.river,paris=profile===courseRivers[20];
-  const water=ce(),quay=ce(),steel=0x2267a6,ice=0x97dbf9,stone=0xc4b7a2,slate=0x384964;
+function riverPoint(profile,along,offset,y){
+  const across=profile.centre(along)+offset;
+  return profile.vertical?new hi(across,y,along):new hi(along,y,across);
+}
+function cityGeometry(){
   const V=(x,y,z)=>new hi(x,y,z);
   // Tapered square sections, with darker stone on the shaded faces.
   function taper(batch,x,y,z,w,d,h,top,colour){
@@ -5629,18 +5633,68 @@ function cityRiver(scene,track,ground,block,rand){
       batch.quad(a.clone().add(p),b.clone().add(p),b.clone().add(q),a.clone().add(q),colour);
     }
   }
+  return {beam,taper};
+}
+function eiffelTower(scene,block,beam,taper,cx,cz,scale,vegas){
+  const V=(x,y,z)=>new hi(x,y,z),gold=0xffc64c;
+  const deck=(y,w,h,d,c)=>block(cx,y*scale,cz,w*scale,h*scale,d*scale,c);
+  // Four curved iron legs converge into a narrow lattice mast.
+  const tower=ce(),copper=vegas?0xffcd50:0xa3663d,dark=vegas?0xff9137:0x74412b;
+  const levels=[[0,68],[30,52],[60,39],[91,29],[122,21],[159,14],[198,9],[238,6],[278,4]];
+  const leg=(k,i,j)=>V(i*levels[k][1],levels[k][0],j*levels[k][1]);
+  for(let k=1;k<levels.length;k++){
+    for(const i of [-1,1])for(const j of [-1,1]){
+      const a=leg(k-1,i,j),b=leg(k,i,j);
+      beam(tower,a,b,k<4?10:5,dark);
+      for(const [u,v] of [[-i,j],[i,-j]]){
+        const c=leg(k-1,u,v),d=leg(k,u,v);
+        const edge=(p,q)=>p.clone().lerp(q,k<3?.13:.32);
+        beam(tower,edge(a,c),edge(b,d),k<4?4:2,copper);
+        for(let n=0;n<3;n++){
+          const p=a.clone().lerp(b,n/3),q=a.clone().lerp(b,(n+1)/3);
+          const r=c.clone().lerp(d,n/3),s=c.clone().lerp(d,(n+1)/3);
+          beam(tower,p,edge(q,s),1.8,copper);
+          beam(tower,q,edge(p,r),1.8,copper);
+        }
+        if(k>=3)beam(tower,a,d,1.6,copper);
+      }
+    }
+    const [h,r]=levels[k];
+    if([2,4,8].includes(k)){
+      deck(h,2*r+18,6,2*r+18,dark);
+      deck(h+5,2*r+21,1.6,2*r+21,gold);
+    }
+  }
+  for(const s of [-1,1])for(const axis of [0,1]){
+    const arch=j=>{
+      const x=50*Math.cos(j*Math.PI/20),y=19+38*Math.sin(j*Math.PI/20),z=s*(58-(y-19)*.46);
+      return V(axis?x:z,y,axis?z:x);
+    };
+    for(let j=0;j<20;j++)beam(tower,arch(j),arch(j+1),5,copper);
+  }
+  taper(tower,0,284,0,7,7,34,1,gold);
+  const mesh=tower.mesh(scene);
+  mesh.position.set(cx,0,cz);mesh.scale.setScalar(scale);
+  mesh.name=vegas?"Paris Las Vegas":"Eiffel Tower";
+
+}
+function cityRiver(scene,track,ground,block,rand){
+  const profile=track.river,paris=profile===courseRivers[20];
+  const water=ce(),quay=ce(),steel=0x2267a6,ice=0x97dbf9,stone=0xc4b7a2,slate=0x384964;
+  const V=(x,y,z)=>new hi(x,y,z);
+  const {beam,taper}=cityGeometry();
   for(let x=-3520;x<3520;x+=32){
-    const point=(dx,z,h)=>V(x+dx,h,profile.z(x+dx)+z);
+    const point=(dx,z,h)=>riverPoint(profile,x+dx,z,h);
     const w=profile.halfWidth;
     water.quad(point(0,-w,-6),point(32,-w,-6),point(32,w,-6),point(0,w,-6),0xffffff,0,1,x/240,(x+32)/240);
     for(const s of [-1,1]){
       const bank=(dx,off,h)=>point(dx,s*(w+off),h);
-      ground.quad(bank(0,0,0),bank(32,0,0),bank(32,3500,0),bank(0,3500,0),paris?0x93897e:0x575f68);
+      ground.quad(bank(0,0,0),bank(32,0,0),bank(32,5400,0),bank(0,5400,0),profile.vertical?0x263142:paris?0x93897e:0x575f68);
       quay.quad(bank(0,0,-7),bank(32,0,-7),bank(32,0,0),bank(0,0,0),0x806e5e);
       quay.quad(bank(0,0,.1),bank(32,0,.1),bank(32,26,.1),bank(0,26,.1),0xb7afa2);
       const p=bank(0,2,0);
-      if(paris?Math.abs(x+900)>110&&Math.abs(x-1590)>110:Math.abs(x)<1780||Math.abs(x)>2300){
-        block(x,0,p.z,.55,7,.55,slate);block(x,7,p.z,1.5,1.8,1.5,0xffe2a4);
+      if(profile.vertical||(paris?Math.abs(x+900)>110&&Math.abs(x-1590)>110:Math.abs(x)<1780||Math.abs(x)>2300)){
+        block(p.x,0,p.z,.55,7,.55,slate);block(p.x,7,p.z,1.5,1.8,1.5,0xffe2a4);
       }
     }
   }
@@ -5655,8 +5709,9 @@ function cityRiver(scene,track,ground,block,rand){
     }
   });
   ripples.wrapS=qt;
-  const river=water.mesh(scene,ripples);river.name="River "+profile.name;
+  const river=water.mesh(scene,ripples);river.name=profile.vertical?profile.name:"River "+profile.name;
   scene.userData.riverFlow=time=>{ripples.offset.x=calmFX?0:-time*.032};
+  if(profile.vertical)return eastRiverBridges(scene,track,beam,taper);
   if(paris)return parisRiverfront(scene,track,block,beam,taper);
   // Follow the actual banked road through both crossings.
   for(const east of [true,false]){
@@ -5764,8 +5819,8 @@ function cityRiver(scene,track,ground,block,rand){
   }
   shard.mesh(scene).name="The Shard";
   // Keep a clear sight line from the bridge approaches and along both quays.
-  return (x,z)=>Math.abs(z-profile.z(x))<profile.halfWidth+70||
-    Math.abs(x)>1720&&Math.abs(z-profile.z(x))<480||
+  return (x,z)=>Math.abs(z-profile.centre(x))<profile.halfWidth+70||
+    Math.abs(x)>1720&&Math.abs(z-profile.centre(x))<480||
     x>-1240&&x<-580&&z>-245&&z<10||
     x>1300&&x<2040&&z>180&&z<680||x>-50&&x<850&&z>290&&z<810;
 }
@@ -5830,42 +5885,7 @@ function parisRiverfront(scene,track,block,beam,taper){
     frame.mesh(scene).name=name;
   }
 
-  // Four curved iron legs converge into a narrow lattice mast.
-  const tower=ce(),copper=0xa3663d,dark=0x74412b;
-  const levels=[[0,68],[30,52],[60,39],[91,29],[122,21],[159,14],[198,9],[238,6],[278,4]];
-  const leg=(k,i,j)=>V(210+i*levels[k][1],levels[k][0],1000+j*levels[k][1]);
-  for(let k=1;k<levels.length;k++){
-    for(const i of [-1,1])for(const j of [-1,1]){
-      const a=leg(k-1,i,j),b=leg(k,i,j);
-      beam(tower,a,b,k<4?10:5,dark);
-      for(const [u,v] of [[-i,j],[i,-j]]){
-        const c=leg(k-1,u,v),d=leg(k,u,v);
-        const edge=(p,q)=>p.clone().lerp(q,k<3?.13:.32);
-        beam(tower,edge(a,c),edge(b,d),k<4?4:2,copper);
-        for(let n=0;n<3;n++){
-          const p=a.clone().lerp(b,n/3),q=a.clone().lerp(b,(n+1)/3);
-          const r=c.clone().lerp(d,n/3),s=c.clone().lerp(d,(n+1)/3);
-          beam(tower,p,edge(q,s),1.8,copper);
-          beam(tower,q,edge(p,r),1.8,copper);
-        }
-        if(k>=3)beam(tower,a,d,1.6,copper);
-      }
-    }
-    const [h,r]=levels[k];
-    if([2,4,8].includes(k)){
-      block(210,h,1000,2*r+18,6,2*r+18,dark);
-      block(210,h+5,1000,2*r+21,1.6,2*r+21,gold);
-    }
-  }
-  for(const s of [-1,1])for(const axis of [0,1]){
-    const arch=j=>{
-      const x=50*Math.cos(j*Math.PI/20),y=19+38*Math.sin(j*Math.PI/20),z=s*(58-(y-19)*.46);
-      return V(210+(axis?x:z),y,1000+(axis?z:x));
-    };
-    for(let j=0;j<20;j++)beam(tower,arch(j),arch(j+1),5,copper);
-  }
-  taper(tower,210,284,1000,7,7,34,1,gold);
-  tower.mesh(scene).name="Eiffel Tower";
+  eiffelTower(scene,block,beam,taper,210,1000,1,false);
 
   // Align the arch with the Étoile straight, leaving a 68 m clear opening.
   const arc=ce(),t=track[380];
@@ -5921,10 +5941,313 @@ function parisRiverfront(scene,track,block,beam,taper){
   taper(monument,-1800,16,-52,16,16,85,9,0xe5aa68);
   taper(monument,-1800,101,-52,9,9,11,.1,gold);
   monument.mesh(scene).name="Luxor Obelisk";
-  return (x,z)=>Math.abs(z-profile.z(x))<profile.halfWidth+80||
+  return (x,z)=>Math.abs(z-profile.centre(x))<profile.halfWidth+80||
     Math.abs(x-1590)<280&&z>100&&z<1100||Math.abs(x+900)<235&&z>120&&z<940||
     Math.abs(x-t.pos.x)<230&&Math.abs(z-t.pos.z)<230||
     x>-2020&&x<-970&&z>-550&&z<245||x>-330&&x<540&&z>780&&z<1150;
+}
+
+function eastRiverBridges(scene,track,beam,taper){
+  const profile=track.river;
+  for(const [index,name] of profile.bridges.entries()){
+    const brooklyn=index===0,frame=ce(),tiles=track.filter(t=>t.crossing===name);
+    const last=tiles.length-1,anchor=Math.round(last*.23),far=last-anchor;
+    const stone=0xb49a7a,cap=0xf1d2a5,steel=0x38699c,light=0x81cfff;
+    const loc=(j,x,h,z=0)=>{
+      const t=tiles[j];
+      return t.pos.clone().addScaledVector(t.right,x).addScaledVector(t.f,z).addScaledVector(pm,h);
+    };
+    const girder=(a,b,w,c)=>beam(frame,a,b,w,c);
+    for(const j of [anchor,far]){
+      const at=(x,h,z=0)=>loc(j,x,h,z);
+      for(const x of brooklyn?[-40,40,120]:[-38,38]){
+        const p=at(x,0);
+        taper(frame,p.x,-9,p.z,29,31,p.y+9,20,0x71665c);
+        if(brooklyn){
+          taper(frame,p.x,p.y,p.z,19,22,84,17,stone);
+          for(const h of [0,32,78,84])taper(frame,p.x,p.y+h,p.z,21,24,2,21,cap);
+          for(let h=4;h<79;h+=4)girder(at(x-9,h,-11),at(x+9,h,-11),.42,0x82674c);
+        }else{
+          for(const s of [-1,1]){
+            const leg=x+s*5;
+            girder(at(leg,0),at(leg,107),5,steel);
+            girder(at(leg,0,-2),at(leg,107,-2),.85,light);
+            for(let h=0;h<100;h+=10)girder(at(leg,h),at(x-s*5,h+10),1.7,steel);
+          }
+          girder(at(x-8,103),at(x+8,103),5,light);
+          girder(at(x,105),at(x,109),3,0xff4941);
+        }
+      }
+      if(brooklyn){
+        // One arch for the racing line and one for the parallel deck.
+        for(const centre of [0,80]){
+          for(const side of [-1,1])for(let k=0;k<12;k++){
+            const edge=(n,z)=>at(centre+side*31*(1-(n/12)**2),33+35*n/12,z);
+            const a=edge(k,-10),b=edge(k+1,-10),c=edge(k+1,10),d=edge(k,10);
+            frame.quad(a,b,c,d,0x705640);
+            for(const z of [-10,10]){
+              const lo=edge(k,z),hi=edge(k+1,z);
+              frame.quad(lo,hi,hi.clone().setY(tiles[j].pos.y+84),lo.clone().setY(tiles[j].pos.y+84),stone);
+              girder(lo,hi,3.6,k%2?cap:0xe0bb8c);
+            }
+          }
+          girder(at(centre-40,83),at(centre+40,83),6,cap);
+          girder(at(centre-40,77,-11),at(centre+40,77,-11),2,cap);
+        }
+        girder(at(40,84),at(40,107),1,cap);
+        for(let k=0;k<13;k++){
+          const y=106-k*.66;
+          frame.quad(at(40,y),at(58,y),at(58,y-.66),at(40,y-.66),k%2?0xffffff:0xef3657);
+        }
+        frame.quad(at(40,106,-.15),at(48,106,-.15),at(48,101,-.15),at(40,101,-.15),0x234d92);
+      }else{
+        for(const h of [34,65,92]){
+          for(const y of [h,h+10])girder(at(-38,y),at(38,y),3.5,steel);
+          for(let x=-32;x<32;x+=8)for(const s of [0,1])
+            girder(at(x,h+10*s),at(x+8,h+10*(1-s)),1.4,light);
+        }
+        for(const side of [-1,1])girder(at(side*33,16),at(side*14,34),3,steel);
+      }
+    }
+    // Continue the second Brooklyn deck onto the banks beside the race road.
+    if(brooklyn)for(const j of [0,last]){
+      const ramp=(x,f)=>{
+        const v=loc(j,x,-2,(j?1:-1)*220*f);
+        v.y+=(.25-v.y)*f;
+        return v;
+      };
+      frame.quad(ramp(52,0),ramp(108,0),ramp(108,1),ramp(52,1),0x404153);
+      for(const x of [52,108]){
+        const a=ramp(x,0),b=ramp(x,1);
+        frame.quad(a,b,b.clone().setY(0),a.clone().setY(0),0x71665c);
+      }
+      for(const x of [55,80,105])girder(ramp(x,0),ramp(x,1),.55,cap);
+    }
+    const height=j=>{
+      const f=Math.min(j,last-j)/anchor;
+      if(f<1)return 3+(brooklyn?80:99)*f*f;
+      const u=(j-anchor)/(far-anchor);
+      return (brooklyn?83:102)-(brooklyn?68:80)*4*u*(1-u);
+    };
+    for(let j=0;j<last;j++){
+      const p=(x,h)=>loc(j,x,h),q=(x,h)=>loc(j+1,x,h);
+      if(brooklyn){
+        frame.quad(p(52,-2),p(108,-2),q(108,-2),q(52,-2),0x404153);
+        for(const x of [55,105,80])girder(p(x,-1.9),q(x,-1.9),.55,cap);
+      }
+      for(const x of brooklyn?[-32,32,112]:[-32,32]){
+        const colour=brooklyn?0xd5a36e:light;
+        girder(p(x,height(j)),q(x,height(j+1)),2.2,colour);
+        girder(p(x,0),p(x,height(j)),.67,colour);
+        girder(p(x,0),q(x,0),2.4,brooklyn?stone:steel);
+        if(brooklyn&&j%2===0){
+          const tower=j<last/2?anchor:far;
+          girder(loc(tower,x,79),p(x,1),.75,cap);
+        }
+        if(!brooklyn){
+          girder(p(x,6),q(x,6),1.45,steel);
+          girder(p(x,0),q(x,6),1.25,steel);
+          girder(p(x,6),q(x,0),1.25,steel);
+        }
+        if(j%3===0){
+          girder(p(x,0),p(x,10),.8,0x51516a);
+          girder(p(x,10),p(x,12),1.7,brooklyn?0xffdd86:0xb8edff);
+        }
+      }
+    }
+    const plate=zl(scene,new He(42,5.4),new ji({map:j6(name.toUpperCase(),brooklyn?"#60402b":"#12345a","#fff6e0",800)}));
+    plate.position.copy(loc(anchor,0,brooklyn?73:38,brooklyn?-12:-3));
+    plate.quaternion.copy(tiles[anchor].q);
+    frame.mesh(scene).name=name;
+  }
+  return (x,z)=>Math.abs(x-profile.centre(z))<profile.halfWidth+100||
+    x>1160&&x<2350&&(Math.abs(z-1050)<230||Math.abs(z-100)<185);
+}
+
+function vegasStrip(scene,track,block){
+  const {beam,taper}=cityGeometry(),V=(x,y,z)=>new hi(x,y,z);
+  const gold=0xffcb60,pink=0xff42a2,blue=0x5fe7ff,trim=ce(),hotels=ce();
+  // The LED shell sits inside the loop between Koval and Sands Avenue.
+  const display=Xe(1024,512,ctx=>{
+    ctx.fillStyle="#090722";ctx.fillRect(0,0,1024,512);
+    for(let x=0;x<1024;x+=4)for(let y=0;y<512;y+=4){
+      const a=x*Math.PI/512,b=y/512;
+      const phase=3*a+6*b+2*Math.sin(5*a-10*b);
+      ctx.fillStyle="hsl("+(235+86*Math.cos(phase))+",100%,"+(54+26*Math.sin(phase+13*b))+"%)";
+      ctx.fillRect(x,y,3.6,3.6);
+    }
+  });
+  display.wrapS=qt;
+  const globe=ce();
+  const led=(j,k)=>{
+    const a=j*Math.PI/24,b=(k/24-.5)*Math.PI;
+    return V(1135+128*Math.cos(a)*Math.cos(b),108+128*Math.sin(b),-1090+128*Math.sin(a)*Math.cos(b));
+  };
+  for(let j=0;j<48;j++)for(let k=0;k<24;k++)
+    globe.quad(led(j,k),led(j+1,k),led(j+1,k+1),led(j,k+1),0xffffff,k/24,(k+1)/24,j/48,(j+1)/48);
+  globe.mesh(scene,display).name="Las Vegas Sphere";
+
+  const glass=Xe(512,512,ctx=>{
+    ctx.fillStyle="#141934";ctx.fillRect(0,0,512,512);
+    for(let y=0;y<512;y+=16)for(let x=0;x<512;x+=12){
+      ctx.fillStyle=["#ffecba","#383451","#655376","#ffb46a","#fff3cf"][(x*83+y*17+x*y*3)%97%5];
+      ctx.fillRect(x,y,8,10);
+    }
+    ctx.fillStyle="#ffe2ab";for(let x=0;x<512;x+=64)ctx.fillRect(x,0,2,512);
+  });
+  glass.wrapS=glass.wrapT=qt;
+  // Long hotel wings face the racing line. Bow the central façades towards the lake.
+  function resort(x,z,height,length,sign,colour,bow=0){
+    const p=(k,h,depth=0)=>V(x+sign*(depth+bow*Math.cos(k*Math.PI/12)),h,z+length*(k/12-.5));
+    for(let k=0;k<12;k++){
+      hotels.quad(p(k,0),p(k+1,0),p(k+1,height),p(k,height),0xffffff,0,height/165,k*length/1800,(k+1)*length/1800);
+      hotels.quad(p(k,height),p(k+1,height),p(k+1,height,55),p(k,height,55),0x4b4056);
+      for(const h of [39,height-6,height])beam(trim,p(k,h),p(k+1,h),3.2,colour);
+      if(k%3===0)beam(trim,p(k,0),p(k,height),2.6,colour);
+    }
+    for(const k of [0,12]){
+      hotels.quad(p(k,0),p(k,0,55),p(k,height,55),p(k,height),0xffffff,0,height/165,0,.35);
+      beam(trim,p(k,height),p(k,height,55),3,colour);
+      beam(trim,p(k,0,55),p(k,height,55),3,colour);
+    }
+  }
+  resort(-1010,-890,145,430,1,gold,22);
+  resort(-1565,-740,166,420,-1,blue,28);
+  resort(-1685,-210,125,400,-1,gold);
+  resort(-1090,-160,104,220,1,pink);
+  resort(-1740,520,164,550,-1,gold,66);
+  resort(-1120,620,137,400,1,pink,32);
+  resort(-1690,1110,124,400,-1,blue,30);
+  resort(-1200,1390,190,455,1,blue);
+  resort(-1150,1920,138,370,1,gold,42);
+  hotels.mesh(scene,glass).name="Strip resort lights";
+
+  // Venetian campanile and the colonnade at Caesars Palace.
+  const venice=ce();
+  block(-1200,0,-835,37,153,37,0xb95740);
+  for(const y of [124,147,155])block(-1200,y,-835,46,4,46,gold);
+  for(let k=-2;k<=2;k++){
+    block(-1200+k*8,128,-854,4,18,2,0xffe7a1);
+    block(-1219,128,-835+k*8,2,18,4,0xffe7a1);
+  }
+  taper(venice,-1200,159,-835,39,39,45,1,0x59d9be);
+  venice.mesh(scene).name="Venetian Campanile";
+  const palace=ce();
+  for(let j=-7;j<=7;j++){
+    const z=-194+17*j;
+    taper(palace,-1510,0,z,7,7,70,6,0xffebc2);
+    block(-1510,69,z,12,5,12,gold);
+  }
+  block(-1530,74,-194,55,11,266,0xffe6a7);
+  palace.quad(V(-1502,85,-327),V(-1502,85,-61),V(-1502,111,-194),V(-1502,111,-194),0xd39350);
+  palace.mesh(scene).name="Caesars Palace";
+
+  // Bellagio lake with two moving, staggered rows of illuminated water.
+  block(-1585,0,520,230,22,482,0x095071);
+  const jets=ce(),bases=[];
+  for(let j=0;j<53;j++){
+    const z=312+j*8,x=-1510-34*Math.cos(j*.18);
+    for(const dx of [0,-58]){
+      const a=V(x+dx,22,z-1.8),b=V(x+dx,22,z+1.8);
+      jets.quad(a,b,V(x+dx-8,23,z+.7),V(x+dx-8,23,z-.7),dx?0x73eaff:0xebfaff);
+      bases.push(j*.28+dx*.1);
+    }
+  }
+  const fountain=jets.mesh(scene);fountain.name="Bellagio fountains";
+  const positions=fountain.geometry.attributes.position;
+  fountain.frustumCulled=false;
+  scene.userData.vegas=(time,reduced=calmFX)=>{
+    const phase=reduced?0:time;
+    display.offset.x=phase*.027;
+    for(let j=0;j<bases.length;j++){
+      const h=42+33*(.5+.5*Math.cos(bases[j]-phase*2.5))**2+9*Math.cos(bases[j]*.5+phase);
+      positions.setY(j*6+2,h);positions.setY(j*6+4,h);positions.setY(j*6+5,h);
+    }
+    positions.needsUpdate=true;
+  };
+  scene.userData.vegas(0);
+  eiffelTower(scene,block,beam,taper,-1270,580,.68,true);
+
+  const pyramid=ce(),tip=V(-1690,172,1750);
+  const base=[[-1,-1],[1,-1],[1,1],[-1,1]].map(([x,z])=>V(tip.x+x*139,0,tip.z+z*139));
+  for(let j=0;j<4;j++){
+    const a=base[j],b=base[(j+1)%4];
+    pyramid.quad(a,b,tip,tip,j%2?0x143054:0x0a162e);
+    beam(pyramid,a,tip,3,gold);
+    for(let k=1;k<24;k++)beam(pyramid,a.clone().lerp(tip,k/24),b.clone().lerp(tip,k/24),1.3,0x347db3);
+  }
+  beam(pyramid,tip,V(tip.x,1250,tip.z),5,0xdcffff);
+  pyramid.mesh(scene).name="Luxor pyramid";
+
+  // Roadside marquee, with illuminated letters and the red starburst.
+  const signMap=Xe(768,448,ctx=>{
+    const poly=(points,colour)=>{
+      ctx.beginPath();for(const [x,y] of points)ctx.lineTo(x,y);
+      ctx.closePath();ctx.fillStyle=colour;ctx.fill();
+    };
+    poly([[0,253],[384,68],[768,253],[384,446]],"#ffb12e");
+    poly([[24,253],[384,85],[744,253],[384,427]],"#fff8dc");
+    poly([[249,0],[263,70],[326,83],[263,95],[249,146],[236,95],[171,83],[236,70]],"#ff224c");
+    ctx.textAlign="center";
+    for(let j=0;j<7;j++){
+      ctx.beginPath();ctx.arc(201+61*j,148,30,0,Math.PI*2);ctx.fillStyle="white";ctx.fill();
+      ctx.fillStyle="#ea2941";ctx.font="bold 43px Arial";ctx.fillText("WELCOME"[j],201+61*j,164);
+    }
+    for(const [title,y,font,c] of [["to Fabulous",224,"italic bold 49px Georgia","#1562b5"],["LAS VEGAS",302,"900 97px Arial","#e22a32"],["NEVADA",362,"bold 42px Arial","#205db0"]]){
+      ctx.fillStyle=c;ctx.font=font;ctx.fillText(title,384,y);
+    }
+  });
+  const sign=zl(scene,new He(106,62),new ji({map:signMap,alphaTest:.35,side:pi}),-1045,78,-1240);
+  sign.rotation.y=-2.8;sign.name="Welcome to Las Vegas";
+  for(const x of [-1064,-1026])block(x,0,-1240,3,75,3,blue);
+  // One atlas for the roadside marquees. Each one faces approaching racers.
+  const names=[
+    [877,-1,"THE VENETIAN","#ffd68c"],[937,1,"CAESARS PALACE","#ffeeac"],
+    [990,1,"BELLAGIO","#9cffff"],[1011,-1,"PARIS","#ff7bc5"],[1118,1,"LUXOR","#ffd888"]
+  ];
+  const lettering=Xe(1024,1024,ctx=>{
+    names.forEach(([, ,title,colour],j)=>{
+      const y=j*200;
+      ctx.fillStyle="#150e2a";ctx.fillRect(0,y,1024,200);
+      ctx.fillStyle=colour;ctx.textAlign="center";
+      ctx.shadowColor=colour;ctx.shadowBlur=16;
+      ctx.font="bold 122px Georgia";ctx.fillText(title,512,y+142,946);
+      ctx.fillRect(0,y+7,1024,5);ctx.fillRect(0,y+187,1024,5);
+      ctx.shadowBlur=0;
+    });
+  });
+  const marquees=ce();
+  names.forEach(([j,s],k)=>{
+    const t=track[j],p=t.pos.clone().addScaledVector(t.right,s*94);
+    const point=(x,h)=>p.clone().addScaledVector(t.right,x).addScaledVector(pm,h);
+    for(const x of [-28,28])beam(trim,point(x,-52),point(x,26),2.5,gold);
+    marquees.quad(point(-50,26),point(50,26),point(50,46),point(-50,46),0xffffff,1-(k+1)*200/1024,1-k*200/1024);
+  });
+  marquees.mesh(scene,lettering).name="Strip marquees";
+  for(let j=845;j<=1190;j++){
+    const a=track[j],b=track[j+1];
+    for(const s of [-1,1]){
+      const p=(t,x,h)=>t.pos.clone().addScaledVector(t.right,s*x).addScaledVector(t.u,h);
+      const c=(Math.floor(j/12)+(s===1?1:0))%2?pink:blue;
+      beam(trim,p(a,25,2),p(b,25,2),.65,c);
+      if(j%6||names.some(([slot,side])=>s===side&&j<=slot&&j>slot-13))continue;
+      const top=p(a,41,18+5*Math.cos(j));
+      beam(trim,p(a,41,-35),top,1.4,0x985549);
+      for(let k=0;k<10;k++){
+        const angle=k*Math.PI/5+j,reach=8+3*Math.cos(k*7+j);
+        const axis=V(-Math.sin(angle),0,Math.cos(angle));
+        const leaf=(f,side)=>top.clone()
+          .add(V(reach*f*Math.cos(angle),f*(18-21*f)+f*(k%3)*2,reach*f*Math.sin(angle)))
+          .addScaledVector(axis,side*1.35*Math.sin(Math.PI*f));
+        for(let n=0;n<5;n++){
+          const u=n/5,v=(n+1)/5;
+          trim.quad(leaf(u,-1),leaf(u,1),leaf(v,1),leaf(v,-1),k%2?0x298570:0x105850);
+        }
+      }
+      beam(trim,p(a,41,0),p(a,41,7),1.9,c);
+    }
+  }
+  trim.mesh(scene).name="Las Vegas Strip";
 }
 
 function grandScenery(scene,track,id){
@@ -5943,6 +6266,7 @@ function grandScenery(scene,track,id){
     }
     objects.quad(...roof,color);
   }
+  if(id===23)vegasStrip(scene,track,block);
   const riverside=track.river?cityRiver(scene,track,ground,block,rand):null;
   const riviera=id===10?rivieraArchitecture(scene):null;
   const marina=id===12?marinaArchitecture(scene,block):null;
@@ -5974,7 +6298,8 @@ function grandScenery(scene,track,id){
   const start=track[11];
   let landmark;
   if(id===21)landmark=new hi(285,0,442);
-  else if([22,23].includes(id)){
+  else if(id===23)landmark=new hi(-1230,0,-300);
+  else if(id===22){
     const sides=[-1,1].map(sign=>start.pos.clone().addScaledVector(start.right,sign*155));
     const clearance=p=>Math.min(...track.map(t=>Math.hypot(t.pos.x-p.x,t.pos.z-p.z)));
     landmark=clearance(sides[0])>clearance(sides[1])?sides[0]:sides[1];
@@ -5986,10 +6311,10 @@ function grandScenery(scene,track,id){
     const blend=Math.max(0,Math.min(1,(d-96)/240));
     const harbour=port&&z>-.46*x-145&&x>-1100;
     if(riverside?.(x,z))continue;
-    const y=riverside?0:port?(harbour?0:Math.max(2,bed[j]-28+(riviera?blend*(74+wave*26):0))):bed[j]-21+blend*(ring?57+wave*45:32+wave*22);
+    const y=riverside||id===23?0:port?(harbour?0:Math.max(2,bed[j]-28+(riviera?blend*(74+wave*26):0))):bed[j]-21+blend*(ring?57+wave*45:32+wave*22);
     const p=new hi(x,y,z);if(!riverside)grid.push(p);
     if(!riverside&&j>=n&&j%n)ground.quad(grid[j-n-1],grid[j-n],p,grid[j-1],port?
-      (harbour?(rand()<.09?0x208fa9:0x1387a5):0xa59682):new ol(urban?0x5a626e:id===28?0xd7b77b:ring?0x436739:id===14?0xc5a262:id===6?0x958e54:id===15?0x4b7148:0x69963f).multiplyScalar(.95+.12*wave+rand()*.05));
+      (harbour?(rand()<.09?0x208fa9:0x1387a5):0xa59682):new ol(id===23?0x14132e:urban?0x5a626e:id===28?0xd7b77b:ring?0x436739:id===14?0xc5a262:id===6?0x958e54:id===15?0x4b7148:0x69963f).multiplyScalar(.95+.12*wave+rand()*.05));
     if(trees&&d>64&&d<=284){
       // The distance grid includes adjacent sections across the infield.
       const density=.52+.23*Math.sin(x*.037+z*.021);
@@ -6003,6 +6328,7 @@ function grandScenery(scene,track,id){
       continue;
     }
     if(d<(riviera?68:84)||d>410)continue;
+    if(id===23&&(x< -800&&z> -1550&&z<2300||x>390&&x<1610&&z< -520&&z> -1650))continue;
     if(landmark&&Math.hypot(x-landmark.x,z-landmark.z)<118)continue;
     if(hotel&&Math.abs(x-hotel.x)<200&&Math.abs(z-hotel.z)<68)continue;
     if(harbour){
@@ -6015,6 +6341,12 @@ function grandScenery(scene,track,id){
       if(riviera){riviera.build(x,y,z,d,rand);continue}
       const h=bed[j]+34+rand()*(id===20?30:id===21?74:id===22?220:126)-y;
       if(marina){marina.tower(x,y,z,h);continue}
+      if(id===23||id===22){
+        const band=id===22?[0xffdc98,0x80aed7,0x627da8,0xffefbb][j%7%4]:[0x4c70cb,0x9f57b1,0xe2a961,0x318fbe][j%7%4];
+        block(x,0,z,44,y+h,44,0x212143);
+        for(let k=y+h;k>8;k-=13)block(x,k,z,45,1.5,45,band);
+        continue;
+      }
       block(x,y,z,42,h,40,[0xffe5c2,0xe9dad2,0xe3ded0,0xd2e3e6][j%7%4]);
       for(let k=h-8;k>h-66&&k>0;k-=12)block(x,y+k,z,43,5,41,urban&&j%3===0?Je[id][3]:0x466379);
       block(x,y+h,z,44,2,42,0xfff9e4);
@@ -6049,9 +6381,9 @@ function grandScenery(scene,track,id){
     const t=track[11],side=[-1,1].map(sign=>t.pos.clone().addScaledVector(t.right,sign*155));
     const gap=p=>Math.min(...track.map(k=>Math.hypot(k.pos.x-p.x,k.pos.z-p.z)));
     const p=landmark??(gap(side[0])>gap(side[1])?side[0]:side[1]);
-    const wheel=new oe(),rim=id===21?0xe6f8ff:id===12?0x66eeff:0xff4852;
+    const wheel=new oe(),rim=id===23?0xff5cd0:id===21?0xe6f8ff:id===12?0x66eeff:0xff4852;
     wheel.position.set(p.x,id===21?76:t.pos.y+77,p.z);
-    wheel.rotation.y=Math.atan2(t.right.x,t.right.z);
+    wheel.rotation.y=id===23?-.65:Math.atan2(t.right.x,t.right.z);
     const rotor=new oe();wheel.add(rotor);
     zl(rotor,new H$(68,1.7,6,64),si(rim));
     for(let j=0;j<20;j++){
@@ -6284,7 +6616,7 @@ const extraCourses={
   19:{"distance":4361,"length":11500,"raw":[[0.0,0.0],[23.6,109.7],[41.1,190.5],[50.9,250.2],[52.2,299.6],[37.0,431.8],[39.8,447.6],[50.4,457.5],[89.6,474.9],[97.5,480.7],[101.2,492.1],[99.8,503.7],[94.3,515.3],[83.6,524.2],[70.2,529.4],[52.7,529.4],[33.3,525.2],[-12.9,512.2],[-44.3,501.6],[-74.3,485.4],[-102.9,466.4],[-169.0,409.8],[-208.2,373.0],[-215.7,361.6],[-217.4,352.1],[-217.0,342.6],[-210.1,321.6],[-207.8,308.6],[-209.2,298.0],[-213.8,289.1],[-289.1,197.3],[-302.4,185.8],[-327.9,167.9],[-343.1,155.3],[-359.7,133.3],[-369.0,109.7],[-375.4,85.5],[-377.7,66.1],[-377.2,-77.1],[-377.2,-89.2],[-382.3,-98.6],[-391.6,-106.0],[-407.7,-109.7],[-429.4,-104.4],[-441.9,-102.9],[-457.1,-107.1],[-470.1,-115.4],[-479.3,-124.3],[-487.6,-135.4],[-492.7,-145.4],[-499.7,-165.3],[-505.7,-189.9],[-512.5,-220.4],[-513.5,-246.1],[-522.3,-355.8],[-521.3,-415.1],[-519.9,-462.9],[-515.8,-515.3],[-510.3,-556.7],[-504.7,-589.3],[-466.0,-745.6],[-459.5,-759.9],[-450.2,-765.5],[-440.5,-767.7],[-426.2,-768.8],[-415.2,-772.4],[-404.5,-778.7],[-392.9,-790.8],[-384.2,-805.0],[-376.3,-824.3],[-338.0,-980.2],[-322.8,-1064.7],[-317.7,-1124.0],[-315.4,-1184.9],[-315.8,-1204.8],[-318.2,-1225.7],[-346.3,-1364.3],[-347.3,-1372.7],[-346.3,-1380.0],[-339.9,-1387.4],[-327.4,-1389.5],[-319.5,-1386.8],[-314.0,-1380.6],[-312.2,-1375.4],[-308.9,-1344.4],[-304.3,-1297.1],[-302.4,-1281.4],[-296.4,-1264.0],[-276.1,-1222.6],[-258.1,-1185.9],[-167.1,-950.8],[-156.5,-920.4],[-21.7,-275.0],[-16.2,-248.2],[-17.5,-239.3],[-23.5,-232.4],[-34.2,-228.3],[-41.0,-221.4],[-43.8,-213.6],[-43.4,-203.6],[-18.9,-91.8]],"heights":[[0,4],[727,6],[1454,3],[2180,8],[2907,5],[3634,4],[4361,4]],"labels":[[0,"Île Notre-Dame"],[305,"Senna"],[1090,"Lakeside"],[2660,"The Hairpin"],[3053,"Casino Straight"],[4012,"Wall of Champions"]]},
   20:{"distance":4800,"length":11400,"raw":[[0,0],[530,0],[650,-80],[655,-325],[850,-540],[840,-640],[735,-710],[390,-708],[240,-860],[50,-866],[-360,-600],[-640,-610],[-738,-507],[-650,-390],[-340,-370],[-260,-252],[-298,-80],[-206,0]],"heights":[[0,8],[800,15],[1600,10],[2400,5],[3200,8],[4000,18],[4800,8]],"labels":[[0,"Champ de Mars"],[800,"Trocadéro"],[1600,"Étoile"],[2400,"Champs-Élysées"],[3200,"Concorde"],[4000,"Seine"]]},
   21:{"distance":5100,"length":12100,"raw":[[0,0],[340,-8],[600,-100],[810,-90],[890,0],[890,300],[825,362],[510,342],[280,447],[36,449],[-64,349],[-300,344],[-475,510],[-640,495],[-702,410],[-700,200],[-800,105],[-780,-240],[-680,-320],[-510,-257],[-448,-63],[-357,0]],"heights":[[0,9],[850,4],[1700,7],[2550,5],[3400,16],[4250,11],[5100,9]],"labels":[[0,"Embankment"],[650,"Tower Hill"],[1200,"Southwark"],[1890,"South Bank"],[2670,"Bankside"],[3580,"City of London"],[4340,"Whitehall"],[4750,"Westminster"]]},
-  22:{"distance":5400,"length":12800,"raw":[[0,0],[680,0],[760,-65],[760,-230],[685,-287],[385,-287],[312,-360],[312,-548],[239,-626],[-207,-626],[-342,-506],[-720,-506],[-825,-426],[-830,-247],[-766,-190],[-493,-190],[-420,-116],[-364,-10],[-245,0]],"heights":[[0,8],[900,14],[1800,9],[2700,12],[3600,4],[4500,8],[5400,8]],"labels":[[0,"Hudson"],[900,"Midtown"],[1800,"Broadway"],[2700,"Times Square"],[3600,"West Side"],[4500,"Pier 76"]]},
+  22:{"distance":5400,"length":12800,"raw":[[0,0],[680,0],[760,-65],[760,-230],[685,-287],[385,-287],[312,-360],[312,-548],[239,-626],[-207,-626],[-342,-506],[-720,-506],[-825,-426],[-830,-247],[-766,-190],[-493,-190],[-420,-116],[-364,-10],[-245,0]],"heights":[[0,8],[900,14],[1800,9],[2700,12],[3600,4],[4500,8],[5400,8]],"labels":[[0,"Lower Manhattan"],[720,"Brooklyn"],[1460,"Chinatown"],[1800,"Broadway"],[2700,"Times Square"],[3600,"West Side"],[4500,"Pier 76"]]},
   23:{"distance":6201,"length":15200,"raw":[[0.0,0.0],[55.1,-62.0],[66.8,-75.0],[75.2,-89.2],[78.0,-106.0],[70.9,-121.1],[59.3,-130.8],[38.4,-138.7],[18.5,-141.9],[-0.6,-140.8],[-18.5,-135.5],[-57.7,-111.9],[-94.0,-75.9],[-107.9,-66.7],[-138.4,-59.9],[-154.9,-60.2],[-184.6,-70.2],[-201.1,-79.4],[-216.4,-92.4],[-241.7,-126.7],[-252.0,-155.7],[-259.0,-1016.5],[-253.7,-1029.5],[-243.4,-1036.1],[-65.8,-1032.7],[-12.6,-1033.0],[15.2,-1039.5],[26.4,-1049.2],[57.8,-1079.8],[71.9,-1099.7],[82.7,-1121.2],[90.6,-1140.0],[95.2,-1164.5],[98.5,-1193.7],[97.6,-1210.8],[87.9,-1217.0],[62.1,-1219.8],[53.2,-1225.5],[45.4,-1237.4],[42.4,-1256.0],[43.8,-1269.6],[68.7,-1312.7],[73.0,-1324.2],[83.5,-1344.0],[79.7,-1364.8],[59.4,-1378.1],[21.9,-1382.4],[-259.6,-1389.5],[-363.6,-1404.6],[-398.0,-1421.2],[-435.9,-1460.3],[-468.5,-1525.4],[-518.3,-1642.5],[-550.3,-1676.3],[-583.5,-1699.1],[-617.2,-1711.5],[-670.0,-1728.6],[-729.9,-1740.6],[-738.1,-1738.6],[-745.9,-1732.6],[-752.0,-1712.1],[-758.2,-1698.1],[-820.4,-1576.6],[-859.1,-1504.4],[-879.2,-1467.8],[-899.9,-1432.5],[-935.6,-1370.5],[-972.3,-1287.1],[-991.7,-1224.1],[-1013.0,-1151.6],[-1027.3,-1099.7],[-1038.0,-1048.1],[-1046.6,-995.8],[-1055.6,-919.1],[-1057.9,-874.3],[-1060.2,-821.0],[-1059.2,-676.6],[-1058.7,-594.1],[-1058.4,-531.6],[-1070.4,-204.6],[-1074.0,-36.8],[-1074.1,46.9],[-1077.3,147.7],[-1071.7,155.8],[-1063.9,158.5],[-1045.4,158.2],[-1031.7,163.4],[-1001.0,194.3],[-974.1,209.6],[-938.3,216.6],[-782.4,220.0],[-578.5,217.5],[-410.8,218.5],[-328.9,217.4],[-261.8,208.1],[-191.6,194.7],[-173.4,186.3],[-158.6,177.1],[-146.9,166.0]],"heights":[[0,9],[1034,5],[2067,13],[3100,16],[4134,10],[5168,8],[6201,9]],"labels":[[0,"Grand Prix Plaza"],[806,"Koval"],[1860,"Sphere"],[2852,"Sands Avenue"],[3535,"The Strip"],[5395,"Harmon"]]},
   24:{"distance":5514,"length":14300,"raw":[[0.0,0.0],[165.2,131.7],[210.8,163.6],[246.2,184.7],[259.3,190.9],[264.4,192.5],[270.1,191.5],[275.2,188.4],[278.6,183.1],[280.4,178.3],[279.8,172.5],[243.9,69.2],[227.9,21.5],[225.1,6.8],[224.5,-5.8],[225.1,-20.5],[227.9,-34.2],[233.0,-51.4],[241.0,-66.1],[249.6,-79.3],[261.5,-93.0],[274.6,-102.4],[292.3,-113.4],[388.6,-173.2],[428.0,-197.9],[436.4,-206.3],[443.8,-216.3],[450.1,-224.6],[455.3,-236.2],[459.2,-246.1],[469.5,-275.0],[476.4,-284.4],[485.0,-295.4],[496.3,-302.8],[505.5,-307.6],[528.2,-316.5],[545.9,-325.4],[556.1,-333.3],[562.5,-341.1],[568.1,-351.7],[570.3,-364.2],[573.8,-385.7],[575.5,-399.4],[578.9,-414.6],[583.5,-425.6],[589.2,-436.2],[596.6,-446.6],[604.6,-456.1],[616.6,-466.5],[630.2,-476.6],[645.1,-484.9],[660.9,-491.7],[674.7,-494.9],[686.1,-495.4],[695.2,-494.9],[710.0,-490.7],[804.6,-447.2],[813.7,-443.5],[823.4,-443.5],[830.8,-446.6],[849.7,-458.2],[871.8,-476.0],[887.8,-492.3],[903.8,-513.7],[915.7,-527.9],[926.6,-536.3],[938.5,-541.6],[947.7,-543.7],[960.8,-543.7],[975.6,-539.5],[986.9,-533.2],[996.1,-524.2],[1001.2,-518.0],[1006.3,-510.1],[1010.9,-501.2],[1017.8,-493.8],[1025.7,-490.7],[1033.6,-490.7],[1204.0,-528.4],[1214.9,-532.1],[1221.8,-535.8],[1226.9,-540.6],[1326.6,-661.7],[1414.3,-767.8],[1447.9,-810.7],[1461.7,-835.9],[1462.7,-842.2],[1461.1,-848.0],[1457.1,-851.2],[1452.0,-854.8],[1446.3,-856.4],[1440.0,-855.9],[1431.5,-853.8],[1249.1,-795.5],[1122.0,-759.9],[981.8,-725.8],[814.3,-692.2],[709.5,-674.8],[612.5,-660.7],[327.1,-629.2],[295.2,-623.4],[291.1,-620.8],[289.4,-615.6],[290.0,-611.4],[294.0,-605.6],[312.8,-584.7],[377.8,-495.4],[406.3,-449.2],[408.0,-442.4],[406.3,-432.5],[402.2,-425.6],[394.8,-420.3],[388.6,-418.8],[376.6,-417.2],[323.7,-421.5],[318.5,-424.0],[314.0,-428.2],[309.4,-433.5],[305.4,-440.8],[294.6,-470.2],[290.0,-481.8],[282.6,-492.3],[247.8,-527.9],[242.7,-532.1],[236.5,-534.8],[230.2,-535.8],[196.0,-538.9],[189.2,-538.5],[185.1,-535.8],[181.2,-531.1],[179.5,-524.8],[181.8,-517.4],[247.8,-403.5],[274.6,-353.2],[276.9,-339.5],[276.3,-325.9],[274.1,-314.9],[271.2,-303.9],[263.8,-283.4],[253.5,-260.8],[246.7,-251.9],[235.3,-243.6],[222.2,-237.2],[168.1,-212.6],[157.2,-209.9],[146.4,-209.4],[126.5,-211.0],[107.6,-213.6],[89.4,-219.4],[69.5,-227.3],[51.8,-237.8],[39.9,-246.7],[31.9,-260.3],[-30.2,-347.4],[-78.7,-408.3],[-84.9,-414.6],[-92.3,-417.8],[-102.1,-419.8],[-110.6,-419.3],[-122.6,-416.1],[-136.8,-411.4],[-148.7,-406.8],[-348.8,-319.0],[-360.2,-311.3],[-364.7,-303.9],[-367.0,-296.0],[-364.7,-290.2],[-360.2,-285.0],[-354.5,-279.7],[-249.6,-195.3]],"heights":[[0,7],[788,39],[1575,17],[2363,22],[3151,8],[3939,14],[4726,12],[5514,7]],"labels":[[0,"Grand Plaza"],[331,"Big Red"],[882,"The Esses"],[2261,"Hairpin"],[2536,"Back Straight"],[3639,"Stadium"],[4301,"Tower"],[5183,"Sunset"]]},
   25:{"distance":3167,"length":9800,"raw":[[0,0],[-650,0],[-760,30],[-810,140],[-750,215],[-630,228],[-547,135],[-445,145],[-460,301],[-398,348],[-110,350],[-28,281],[143,279],[216,192],[598,192],[674,108],[733,95],[778,46],[734,0],[437,0]],"heights":[[0,4],[633,8],[1267,11],[1900,7],[2534,4],[3167,4]],"labels":[[0,"Shoreline Drive"],[452,"Aquarium"],[905,"Fountain"],[1357,"Ocean Boulevard"],[1810,"Pine Avenue"],[2262,"Seaside Way"],[2715,"Queen’s Hairpin"]]},
@@ -6401,9 +6733,11 @@ function grandCircuit(id){
     const profile=track.river=courseRivers[id];
     for(const t of track){
       const {x,z}=t.pos;
-      if(Math.abs(z-profile.z(x))<=profile.halfWidth+20){
-        t.crossing=profile.bridges[x>0?0:1];
-        t.railColour=profile.rails[x>0?0:1];
+      const along=profile.vertical?z:x,across=profile.vertical?x:z;
+      if(Math.abs(across-profile.centre(along))<=profile.halfWidth+20){
+        const crossing=along>(profile.vertical?580:0)?0:1;
+        t.crossing=profile.bridges[crossing];
+        t.railColour=profile.rails[crossing];
         t.sector=t.crossing;
       }
     }
@@ -10094,7 +10428,8 @@ function Uj($,l,i){let e=ce(),t=ce(),a=ce(),H=Xe(512,512,(ctx,w,h)=>{
 }),c=j6("\uFF0B  CHARGE  \uFF0B","#06262d","#67ff9f",640);for(let n of l.zones){let m=n.x*J6,r=nn*J6;for(let s=n.start;s<n.end;s++){let d=(I,Z)=>i(s,I,Z),f=(I,Z)=>i(s+1,I,Z),B=s-n.start;e.quad(d(m-r,.14),d(m+r,.14),f(m+r,.14),f(m-r,.14),16777215,B/2,(B+1)/2);let j=n.side*14.86;if(t.quad(d(j,.32),d(j,1.27),f(j,1.27),f(j,.32),B%3?3735445:420174),B===0){let I=n.side*14.96;t.quad(d(I,.1),d(I-n.side*.38,.1),d(I-n.side*.38,9.9),d(I,9.9),3604396),a.quad(d(m-5.8,8.4),d(m+5.8,8.4),d(m+5.8,10.6),d(m-5.8,10.6),16777215)}}}const lane=e.mesh($,H);lane.name="Charging strip";Object.assign(lane.material,{transparent:true,depthWrite:false,opacity:.84,forceSinglePass:true});t.mesh($);a.mesh($,c);return lane}function Ar($,l){const previewCount=$.length;let i=new it,e=new et(-1,1,1,-1,5,18e3);i.userData.preview=!0,i.background=new ol(463657);let t=new t$().setFromPoints($.map(Z=>Z.pos)).getCenter(new X);function a(Z,D=0,F=0){let u=Z.pos.clone().sub(t);return u.y*=$.polar?1.38:$.coaster?1.25:2.55,u.addScaledVector(Z.right,D*(Z.width||1)).addScaledVector(Z.u,F)}let H=$.map(Z=>a(Z)),c=Math.min(...H.map(Z=>Z.y))-105,n=Math.max(...H.map(Z=>Z.length()))+110;function m(Z,D,F,u,N){let L=new Si(Z,new ji({color:D}));return L.position.set(F,u,N),i.add(L),L}if($.river){
   const profile=$.river;
   const river=ce();
-  const bank=(x,s)=>new hi(x-t.x,c+2,profile.z(x)+s*profile.halfWidth-t.z);
+  const offset=new hi(t.x,0,t.z);
+  const bank=(x,s)=>riverPoint(profile,x,s*profile.halfWidth,c+2).sub(offset);
   for(let x=-2400;x<2400;x+=40)river.quad(bank(x,-1),bank(x+40,-1),bank(x+40,1),bank(x,1),0x136888);
   river.mesh(i).name=profile.name+" preview";
 }
@@ -11566,7 +11901,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.key!==paintKey())){
   Mm(studio.scene);studio=null;
@@ -11599,7 +11934,7 @@ if(A&&u==="menu"){
     }
   }
 }
-e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){
@@ -12167,8 +12502,9 @@ function m2(){
     const profile=qi.river;
     Bi.beginPath();
     for(let i=0;i<=44;i++){
-      const dx=bounds.width*i/44;
-      Bi.lineTo(x+dx*scale,y+(profile.z(bounds.left+dx)-bounds.bottom)*scale);
+      const along=profile.vertical?bounds.bottom-bounds.height*i/44:bounds.left+bounds.width*i/44;
+      const across=profile.centre(along);
+      Bi.lineTo(x+((profile.vertical?across:along)-bounds.left)*scale,y+((profile.vertical?along:across)-bounds.bottom)*scale);
     }
     Bi.lineWidth=2*profile.halfWidth*scale;Bi.strokeStyle="#36cafd80";Bi.stroke();
   }

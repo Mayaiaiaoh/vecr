@@ -284,7 +284,7 @@ function exercise(){
    const preview=Ar(qi,Je[id][3]);
    preview.show({render(scene,cam){
      assert(cam.isOrthographicCamera);
-     for(const [name,course] of [["Thames",21],["Seine",20]])assert.equal(!!scene.getObjectByName(name+" preview"),id===course);
+     for(const [name,course] of [["Thames",21],["Seine",20],["East River",22]])assert.equal(!!scene.getObjectByName(name+" preview"),id===course);
      const deck=scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
      assert(deck&&deck.geometry.attributes.position.array.every(Number.isFinite));
    }},1440,900,0,0);
@@ -409,10 +409,10 @@ function exercise(){
    }
    if(id>=16||[2,6,10,11,12,13,14,15].includes(id)){
      assert(qi.gp);
-     if(id===20||id===21){
+     if(id===20||id===21||id===22){
        const paris=id===20;
-       const bridges=paris?["Pont d’Iéna","Pont Alexandre III"]:["Tower Bridge","London Bridge"];
-       const sights=paris?["River Seine","Seine embankments","Eiffel Tower","Arc de Triomphe","Louvre Pyramid","Luxor Obelisk"]:
+       const bridges=id===22?["Brooklyn Bridge","Manhattan Bridge"]:paris?["Pont d’Iéna","Pont Alexandre III"]:["Tower Bridge","London Bridge"];
+       const sights=id===22?["East River","East River embankments"]:paris?["River Seine","Seine embankments","Eiffel Tower","Arc de Triomphe","Louvre Pyramid","Luxor Obelisk"]:
          ["River Thames","Thames embankments","Big Ben and Westminster","The Shard","London Eye"];
        for(const name of [...sights,...bridges])assert(previewScene.getObjectByName(name),name);
        if(paris){
@@ -427,7 +427,7 @@ function exercise(){
            assert(box.min.y>=20||box.min.x>26||box.max.x< -26,"Étoile arch clearance");
          }
        }
-       const wet=t=>Math.abs(t.pos.z-qi.river.z(t.pos.x))<qi.river.halfWidth;
+       const wet=({pos:{x,z}})=>Math.abs(id===22?x-qi.river.centre(z):z-qi.river.centre(x))<qi.river.halfWidth;
        const entries=qi.filter((t,j)=>wet(t)&&!wet(qi[(j+qi.length-1)%qi.length]));
        assert.deepEqual(entries.map(t=>t.crossing),bridges);
        for(const t of qi.filter(wet))assert(t.crossing&&t.sector===t.crossing&&t.pos.y>15);
@@ -442,7 +442,17 @@ function exercise(){
          }
        });
      }
-     if(id===23)assert(previewScene.getObjectByName("High Roller"));
+     if(id===23){
+       for(const name of ["Las Vegas Strip","Strip resort lights","Strip marquees","High Roller","Paris Las Vegas","Caesars Palace","Venetian Campanile","Luxor pyramid","Welcome to Las Vegas"])
+         assert(previewScene.getObjectByName(name),name);
+       const screen=previewScene.getObjectByName("Las Vegas Sphere").material.map;
+       const jets=previewScene.getObjectByName("Bellagio fountains").geometry.attributes.position;
+       const old=jets.getY(2);
+       previewScene.userData.vegas(1,false);
+       assert(screen.offset.x>0&&jets.getY(2)!==old);
+       previewScene.userData.vegas(2,true);
+       assert.equal(screen.offset.x,0);assert.equal(jets.getY(2),old);
+     }
      if(id===27){
        for(let j=0;j<qi.length;j+=4)for(let k=j+14;k<qi.length&&k-j<qi.length-14;k+=4)
          assert(qi[j].pos.distanceTo(qi[k].pos)>80,"Baku streets overlap");
