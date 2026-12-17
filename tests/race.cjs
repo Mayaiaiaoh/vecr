@@ -284,7 +284,7 @@ function exercise(){
    const preview=Ar(qi,Je[id][3]);
    preview.show({render(scene,cam){
      assert(cam.isOrthographicCamera);
-     assert.equal(!!scene.getObjectByName("Thames preview"),id===21);
+     for(const [name,course] of [["Thames",21],["Seine",20]])assert.equal(!!scene.getObjectByName(name+" preview"),id===course);
      const deck=scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24);
      assert(deck&&deck.geometry.attributes.position.array.every(Number.isFinite));
    }},1440,900,0,0);
@@ -409,13 +409,27 @@ function exercise(){
    }
    if(id>=16||[2,6,10,11,12,13,14,15].includes(id)){
      assert(qi.gp);
-     if(id===20)assert(previewScene.getObjectByName("Eiffel Tower"));
-     if(id===21){
-       for(const name of ["River Thames","Thames embankments","Big Ben and Westminster","The Shard","London Eye","Tower Bridge","London Bridge"])
-         assert(previewScene.getObjectByName(name),name);
-       const wet=t=>Math.abs(t.pos.z-thamesZ(t.pos.x))<thamesHalfWidth;
+     if(id===20||id===21){
+       const paris=id===20;
+       const bridges=paris?["Pont d’Iéna","Pont Alexandre III"]:["Tower Bridge","London Bridge"];
+       const sights=paris?["River Seine","Seine embankments","Eiffel Tower","Arc de Triomphe","Louvre Pyramid","Luxor Obelisk"]:
+         ["River Thames","Thames embankments","Big Ben and Westminster","The Shard","London Eye"];
+       for(const name of [...sights,...bridges])assert(previewScene.getObjectByName(name),name);
+       if(paris){
+         const arch=previewScene.getObjectByName("Arc de Triomphe").geometry.attributes.position;
+         const centre=qi[380],v=new hi();
+         for(let j=0;j<arch.count;j+=3){
+           const box=new t$();
+           for(let k=j;k<j+3;k++){
+             v.fromBufferAttribute(arch,k).sub(centre.pos);
+             box.expandByPoint(new hi(v.dot(centre.right),v.y,v.dot(centre.f)));
+           }
+           assert(box.min.y>=20||box.min.x>26||box.max.x< -26,"Étoile arch clearance");
+         }
+       }
+       const wet=t=>Math.abs(t.pos.z-qi.river.z(t.pos.x))<qi.river.halfWidth;
        const entries=qi.filter((t,j)=>wet(t)&&!wet(qi[(j+qi.length-1)%qi.length]));
-       assert.deepEqual(entries.map(t=>t.crossing),["Tower Bridge","London Bridge"]);
+       assert.deepEqual(entries.map(t=>t.crossing),bridges);
        for(const t of qi.filter(wet))assert(t.crossing&&t.sector===t.crossing&&t.pos.y>15);
      }
      if(id===28){
