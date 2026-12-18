@@ -168,11 +168,14 @@ function exercise(){
      const tick=(input,n)=>{for(let i=0;i<n;i++)turnPose(car,input,input*.8,1/hz)};
      tick(sign,hz/20);
      assert(sign*car.noseYaw>sign*car.lean&&sign*car.lean>0);
+     assert(Math.abs(car.noseYaw)<.07&&Math.abs(car.hullYaw)>.08);
      tick(sign,hz/4);
      const peak=sign*car.lean;
      tick(-sign,hz/20);
+     assert(car.noseYaw*sign>0&&car.hullYaw*sign<0);
+     tick(-sign,hz/20);
      assert(car.noseYaw*sign<0&&car.lean*sign>0);
-     tick(0,hz/2);
+     tick(0,hz*.7);
      assert(Math.abs(car.lean)<.001&&Math.abs(car.noseYaw)<.001);
      assert(car.x===.2&&car.dx===0&&car.v===speed&&car.slide===0);
      return peak;
@@ -642,6 +645,7 @@ function exercise(){
      _l="race";El.s=80;xm(Oc.indexOf("Far"));f2(.016);
      const cam=window.lastCamera;
      const poseSave={lean:El.lean,noseYaw:El.noseYaw};
+     setPresentation("vehicleCamera",false);
      El.lean=.14;El.noseYaw=.18;
      for(let k=0;k<cameraCycle.length;k++){
        xm(k);f2(.016);const trackRotation=cam.quaternion.clone();
@@ -1873,7 +1877,7 @@ function exerciseMenu(){
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
       assert.equal(markup.split("<select ").length-1,17);
-      assert(markup.includes('aria-label="Camera follows"><option selected>Track</option><option >Vehicle</option>'));
+      assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="Countdown voice"><option >Off</option><option selected>On</option>'));
       assert(markup.includes('aria-label="AI voice"'));
@@ -1897,6 +1901,8 @@ function exerciseMenu(){
   for(const key of ["Class","Pickups","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
   const nextView=(en+1)%Oc.length;
   selectors.Camera.selectedIndex=nextView;selectors.Camera.onchange();
+  selectors["Camera follows"].selectedIndex=0;selectors["Camera follows"].onchange();
+  assert(!vehicleCamera);
   selectors["Camera follows"].selectedIndex=1;selectors["Camera follows"].onchange();
   assert(vehicleCamera&&en===nextView&&!pauseDrawn);
   panel.querySelectorAll=original;
@@ -2468,7 +2474,12 @@ function exerciseVehicles(){
     }
   }
   assert.deepEqual(de.slice(13,15).map(c=>c.slice(0,2)),[["Kaspa","C-16"],["Corsa","CS-3"]]);
-  assert(!vehicleCamera);
+  assert(vehicleCamera);
+  const storage=localStorage;
+  localStorage={getItem:()=>"0"};assert(!prefersVehicleCamera());
+  localStorage={getItem:()=>"1"};assert(prefersVehicleCamera());
+  localStorage={getItem(){throw Error("disabled")}};assert(prefersVehicleCamera());
+  localStorage=storage;
   const camera=new oe,group=new oe,body=new oe;
   group.position.set(9,5,-33);group.rotation.set(.2,.5,1.6);
   body.position.y=1.6;body.rotation.set(.08,.24,-.2,"YXZ");
@@ -2667,6 +2678,9 @@ function exerciseVehicles(){
         const camera=window.lastCamera,ship=window.testShip;
         camera.updateMatrixWorld();
         const pivot=ship.body.getWorldPosition(new bc());
+        const lower=new Nl(),upper=new Nl(),uv=pivot.clone().project(camera).multiplyScalar(.5).addScalar(.5);
+        racerBounds(ship.body,camera,lower,upper,new bc());
+        assert(lower.x<uv.x&&uv.x<upper.x&&lower.y<uv.y&&uv.y<upper.y,"Sharp chassis in "+Oc[k]);
         assert(Math.abs(pivot.clone().project(camera).x)<1e-6,"Centred "+Oc[k]+" on "+Je[id][0]);
         const relative=camera.position.clone().sub(pivot).applyQuaternion(ship.group.quaternion.clone().multiply(El.followPose.heading).invert());
         assert(relative.z>0&&Math.abs(relative.x)<1e-6,"Behind vehicle in "+Oc[k]);
@@ -2909,12 +2923,13 @@ function exerciseRiviera(){
         }
       }
     }
-    El.s=11;El.x=0;Wc=-1;f2(1/60);
+    El.s=11;El.x=0;El.noseYaw=-.35;
+    for(let k=0;k<40;k++)f2(1/60);
     const left=window.lastCamera.getWorldDirection(new hi());
-    Wc=1;f2(1/60);
+    El.noseYaw=.35;for(let k=0;k<40;k++)f2(1/60);
     const right=window.lastCamera.getWorldDirection(new hi());
     assert(right.sub(left).dot(track[11].right)>.1,"Steer the "+name+" camera");
-    Wc=0;
+    El.noseYaw=0;El.followPose=null;
   }
   xm(savedView);
   console.log("Falmouth steering, framing and level chase horizon passed");

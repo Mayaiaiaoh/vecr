@@ -12136,12 +12136,25 @@ function surfaceTrails(scene,track,id){
   };
 }
 // Radiance. Only the higher quality tiers allocate offscreen buffers.
+// Project a conservative chassis box after the scene render updates its transforms.
+// The same bounds follow the car through banks, jumps and camera transitions.
+function racerBounds(body,camera,lo,hi,point){
+  lo.set(1,1);hi.set(0,0);
+  for(let k=0;k<8;k++){
+    point.set(k&1?3.65:-3.65,k&2?2.45:-1.55,k&4?4.1:-5.45)
+      .applyMatrix4(body.matrixWorld).project(camera);
+    if(point.z>1||point.z< -1)continue;
+    const x=point.x*.5+.5,y=point.y*.5+.5;
+    lo.x=Math.min(lo.x,x);lo.y=Math.min(lo.y,y);
+    hi.x=Math.max(hi.x,x);hi.y=Math.max(hi.y,y);
+  }
+}
 function radiancePass(renderer){
   const screen=new it,ortho=new et(-1,1,1,-1,0,2);
   const vertexShader=`varying vec2 tex;
     void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   const values={source:null,bright:null,zMap:null,clock:0,velocity:0,vapour:0,ultra:0,
-    exposure:1,focusRange:0,aperture:0,heat:0,exhaust:new Nl(),sunUV:new Nl(),flare:0,pixel:new Nl(),wet:0};
+    exposure:1,focusRange:0,aperture:0,heat:0,hullMin:new Nl(),hullMax:new Nl(),exhaust:new Nl(),sunUV:new Nl(),flare:0,pixel:new Nl(),wet:0};
   const uniforms=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
   function shader(fragmentShader){
     return new ke({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false});
@@ -12164,7 +12177,7 @@ function radiancePass(renderer){
     varying vec2 tex;
     uniform sampler2D source,bright,zMap;
     uniform float velocity,vapour,clock,heat,ultra,flare,wet,exposure,focusRange,aperture;
-    uniform vec2 pixel,exhaust,sunUV;
+    uniform vec2 pixel,exhaust,sunUV,hullMin,hullMax;
     float distanceAt(vec2 uv){
       float z=texture2D(zMap,uv).r;
       return .18/(1.-z*(1.-.18/4200.));
@@ -12179,10 +12192,13 @@ function radiancePass(renderer){
     void main(){
       vec2 axis=tex-.5;
       vec2 uv=tex;
+      vec2 outsideHull=max(max(hullMin-tex,tex-hullMax),vec2(0.));
+      outsideHull.x*=pixel.y/pixel.x;
+      float scenery=smoothstep(.004,.065,length(outsideHull));
       vec2 offset=(tex-exhaust)*vec2(pixel.y/pixel.x,1.);
       // Two hot cores merge into a turbulent wake behind the nozzles.
       vec2 wake=vec2(abs(offset.x)-.031,offset.y+.026);
-      float plume=heat*(1.-smoothstep(.01,.096,length(wake*vec2(1.23,.64))));
+      float plume=heat*scenery*(1.-smoothstep(.01,.096,length(wake*vec2(1.23,.64))));
       if(plume>.001){
         float flow=offset.y*192.+clock*23.;
         float swirl=sin(flow+sin(offset.x*73.+clock*8.)*2.);
@@ -12199,9 +12215,9 @@ function radiancePass(renderer){
         }
         c/=13.;
       }
-      float speed=velocity*smoothstep(.18,.65,length(axis));
+      float speed=velocity*scenery*smoothstep(.23,.66,length(axis));
       if(speed>.001){
-        vec2 stepUV=axis*speed*(.009+.004*ultra+.003*vapour);
+        vec2 stepUV=axis*speed*(.007+.003*ultra+.002*vapour);
         c=(c*2.+texture2D(source,uv-stepUV).rgb+texture2D(source,uv+stepUV).rgb+
           texture2D(source,uv-2.*stepUV).rgb+texture2D(source,uv+2.*stepUV).rgb)/6.;
         if(vapour>.001&&abs(axis.x)>.31){
@@ -12270,6 +12286,10 @@ function radiancePass(renderer){
     uniforms.velocity.value=studioShot||flyover||menu||calmFX?0:Math.min(1,Math.max(0,(car.v-12)/30)+(boost>0?.37:0));
     uniforms.vapour.value=uniforms.velocity.value*Math.min(1,(boost>0?.68:0)+.44*Math.abs(car.lean||0));
     renderer.setRenderTarget(full);renderer.render(scene,camera);
+    const lo=uniforms.hullMin.value,hi=uniforms.hullMax.value;
+    if(ship.group.visible&&ship.body.visible&&!studioShot&&!flyover&&!menu&&!calmFX)
+      racerBounds(ship.body,camera,lo,hi,nozzle);
+    else{lo.set(1,1);hi.set(0,0)}
     nozzle.set(0,0,5.8).applyMatrix4(ship.body.matrixWorld).project(camera);
     uniforms.exhaust.value.set(nozzle.x*.5+.5,nozzle.y*.5+.5);
     uniforms.heat.value=studioShot||flyover||menu||calmFX||view>=4||nozzle.z>1?0:car.power*(boost>0?1:.21+.42*Math.min(1,car.v/32));
@@ -14074,8 +14094,10 @@ function m2(){
     const [x,y]=e(971);Bi.fillStyle=Tm;Bi.fillRect(x-3,y-3,6,6);
   }
   if(Qi===5){Bi.beginPath();for(let j=370;j<=680;j+=2)Bi.lineTo(...e(j));Bi.strokeStyle="#bf92ff";Bi.lineWidth=3;Bi.stroke()}for(let H of qi.zones){Bi.beginPath();for(let c=H.start;c<=H.end;c+=2)Bi.lineTo(...e(c));Bi.strokeStyle="#4bff94",Bi.lineWidth=4,Bi.stroke()}let[t,a]=e(11);Bi.fillStyle=kr,Bi.fillRect(t-4,a-4,8,8);for(let H=re.length-1;H>=0;H--)if(!re[H].out)Bi.beginPath(),Bi.arc(...e(re[H].s),H?3:6,0,l2),Bi.fillStyle=H?teamColour(H):kr,Bi.fill()}function gi($,l,i,e="sine",t=Li?.currentTime,a=$){if(!Li||ft||_l==="demo")return;let H=Li.createOscillator(),c=Li.createGain();H.type=e,H.frequency.setValueAtTime($,t),H.frequency.exponentialRampToValueAtTime(a,t+l),c.gain.setValueAtTime(i,t),c.gain.exponentialRampToValueAtTime(1e-4,t+l),H.connect(c).connect(Li.destination),H.start(t),H.stop(t+l)}// Commentary uses browser voices when available. All essential calls also appear on screen.
-let vehicleCamera=false;
-try{vehicleCamera=localStorage.getItem("vecr.vehicleCamera")==="1"}catch{}
+function prefersVehicleCamera(){
+  try{return localStorage.getItem("vecr.vehicleCamera")!=="0"}catch{return true}
+}
+let vehicleCamera=prefersVehicleCamera();
 // Dampen only the chassis motion relative to the road so loops stay in sync.
 function vehicleFollowPose(car,body,dt){
   const state=car.followPose??={angles:body.rotation.clone().set(0,0,0,"YXZ"),velocity:new bc(),rotation:new _i(),heading:new _i(),aim:body.rotation.clone()};
@@ -14998,7 +15020,7 @@ const chassisHulls=[
 }));
 function prepareHull(r){
   const hull=chassisHulls[r.model],p=r.corners??=new Float64Array(12);
-  const yaw=(r.i?r.dx*.088+r.slide*.19:r.noseYaw)*(r.model===4||r.model===6||r.model===10||r.model===12||r.model===13?.45:1);
+  const yaw=(r.i?r.dx*.088+r.slide*.19:(r.hullYaw??r.noseYaw))*(r.model===4||r.model===6||r.model===10||r.model===12||r.model===13?.45:1);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   for(let i=0;i<12;i+=2){
     const x=hull.vertices[i],z=hull.vertices[i+1];
@@ -15182,7 +15204,8 @@ function bodyLoad(r,tile,dt){
   const side=ground*h$((tile.turn||0)*speed*speed+(r.dx||0)*speed*.25,-1,1);
   const response=1-Math.exp(-dt*10*dynamics(r).spring);
   r.foreLoad=(r.foreLoad||0)*(1-response)+fore*response;
-  r.sideLoad=(r.sideLoad||0)*(1-response)+side*response;
+  const lateral=r.i?response:1-Math.exp(-dt*7.5*dynamics(r).spring);
+  r.sideLoad=(r.sideLoad||0)*(1-lateral)+side*lateral;
 }
 function rideControl(r,tile,next,dt,pitch){
   bodyLoad(r,tile,dt);
@@ -15208,10 +15231,17 @@ function turnPose(r,input,turn,dt){
   const steer=r.wallSide&&input*r.wallSide>0?0:input;
   const load=h$(turn,-1,1)*speed*speed;
   const yaw=motion*h$(steer*.125+r.dx*.061+r.slide*.14+load*.044,-.39,.39);
-  r.noseYaw+=(yaw-r.noseYaw)*(1-Math.exp(-22*dt));
+  // Keep the original collision envelope independent of the visual suspension.
+  const hull=r.hullYaw??r.noseYaw;
+  r.hullYaw=hull+(yaw-hull)*(1-Math.exp(-22*dt));
+  // Two damped stages preserve momentum on a quick steering reversal.
+  const yawRate=27,yawDecay=Math.exp(-yawRate*dt);
+  const yawOffset=r.noseYaw-yaw,yawSlope=(r.yawRate||0)+yawRate*yawOffset;
+  r.noseYaw=yaw+(yawOffset+yawSlope*dt)*yawDecay;
+  r.yawRate=((r.yawRate||0)-yawRate*yawSlope*dt)*yawDecay;
   const bank=motion*h$(steer*(.17+.15*speed)+load*.085+r.slide*.06,-.44,.44);
   // Critically damped roll returns to level without oscillating on release.
-  const rate=19*dynamics(r).response,decay=Math.exp(-rate*dt),offset=r.lean-bank;
+  const rate=13.7*dynamics(r).response,decay=Math.exp(-rate*dt),offset=r.lean-bank;
   const slope=r.leanRate+rate*offset;
   r.lean=bank+(offset+slope*dt)*decay;
   r.leanRate=(r.leanRate-rate*slope*dt)*decay;
@@ -15245,7 +15275,7 @@ if(fin){
 const pitch=+!!i("KeyR")-+!!i("KeyT")||padState.y||touchPitch();
 // Match steering authority to the low-speed yaw and roll response.
 const steeringMotion=h$(El.v/5,0,1);
-Wc+=(t*steeringMotion-Wc)*Re(1,$*8),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
+Wc+=(t*steeringMotion-Wc)*(1-Math.exp(-6.8*$)),L6=re.some(c=>c.i&&!c.done&&c.s-El.s>1&&c.s-El.s<9&&S$(c.x-El.x)<.22);const manualThrust=i("Space")||e("ArrowUp","KeyW");
 const boostHeld=!l&&(!!i("KeyB")||pendingBoostTouch!==null)&&!El.done;
 if(pendingBoostTouch!==null){
   boostTapTime-=$;
