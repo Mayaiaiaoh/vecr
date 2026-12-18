@@ -1368,10 +1368,22 @@ console.log("Contact and exit tests passed")
  for(let id=0;id<de.length;id++){
    const model=showroom(id,garagePaint[id%12]);
    const ship=model.scene.children[0];
+   let expectedX;
    const check={render(scene,cam){
      assert.equal(scene.name,"Garage studio");
      scene.updateMatrixWorld();cam.updateMatrixWorld();
-     const point=new hi();
+     const pivot=new hi().project(cam),portrait=cam.left===-cam.right;
+     assert(Math.abs(pivot.x-expectedX)<.0001&&Math.abs(pivot.y-(portrait?.52:0))<.0001,"turntable centre");
+     const point=new hi(),box=new t$();
+     ship.children[0].traverseVisible(mesh=>{
+       if(mesh.isMesh&&mesh.material.depthWrite!==false){
+         const vertices=mesh.geometry.attributes.position;
+         for(let i=0;i<vertices.count;i++)box.expandByPoint(point.fromBufferAttribute(vertices,i).applyMatrix4(mesh.matrixWorld));
+       }
+     });
+     const centre=box.getCenter(point);
+     assert(Math.hypot(centre.x,centre.z)<.01,"vehicle centred "+id);
+     if(id===9)assert(box.max.x-box.min.x<3&&box.max.z-box.min.z>8.9);
      ship.children[0].traverse(mesh=>{
        if(!mesh.isMesh||!mesh.visible)return;
        const position=mesh.geometry.attributes.position;
@@ -1384,6 +1396,7 @@ console.log("Contact and exit tests passed")
      });
    }};
    for(const [width,height] of [[390,844],[844,390],[1024,768],[390,400]]){
+     expectedX=width<=height?0:Math.min(390/width,.42);
      for(const yaw of [0,1,2,3])model.draw(check,width,height,3,yaw);
    }
    Mm(model.scene);
@@ -2101,7 +2114,7 @@ function exerciseEvents(){
  lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
  lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
  wm=oldQuality;
- for(const [model,family] of [[8,"Cycle"],[9,"Canopy"],[13,"Formula"],[14,"Touring"]]){
+ for(const [model,family] of [[9,"Cycle"],[0,"Canopy"],[13,"Formula"],[14,"Touring"]]){
    const shell=cockpitShell(lampScene,model),cam=new te(71,.46,.18,4200);
    shell(cam,1,El,Fe);const frame=lampScene.getObjectByName(family+" cockpit");
    assert(frame.visible&&frame.geometry.attributes.position.array.every(Number.isFinite));
@@ -2238,6 +2251,13 @@ function exerciseOffline(){
  const original=ln.draw;
  let position;
  ln.draw=cars=>{position=cars[0].s};
+ drawReplay(9.99);assert.equal(reel.view,0);
+ drawReplay(.02);assert.equal(reel.view,1);
+ pl("replayToggle").onclick();drawReplay(12);assert.equal(reel.view,1);
+ pl("screen").click();assert.equal(reel.view,2);assert(!reel.playing);
+ pl("replayToggle").onclick();drawReplay(9.95);assert.equal(reel.view,2);
+ drawReplay(.1);assert.equal(reel.view,3);
+ pl("screen").click();pl("screen").click();assert.equal(reel.view,0);
  const samples=[0,1,1.6,2].map((s,t)=>({t,cars:[{...El,s}],steer:0,boost:0}));
  const at=t=>{renderCut({t},samples,.016);return position};
  assert(Math.abs(at(1.001)-2*at(1)+at(.999))<.00001);

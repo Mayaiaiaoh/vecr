@@ -9027,10 +9027,10 @@ function teamPaint(model,paint,number,stripe){
     if(model===9){
       for(const side of [-1,1]){
         ctx.save();ctx.translate(256,0);ctx.scale(side,1);
-        polygon("#211f2e", [0,462],[42,560],[26,658],[0,686]);
+        polygon("#211f2e", [0,462],[22,560],[14,658],[0,686]);
         rect(0,430,5,250,paint);
-        rect(59,507,66,3,trim);
-        for(const y of [557,590])polygon(stripe,[73,y],[136,y+20],[136,y+39],[73,y+19]);
+        rect(32,507,35,3,trim);
+        for(const y of [557,590])polygon(stripe,[37,y],[73,y+20],[73,y+39],[37,y+19]);
 
         ctx.restore();
       }
@@ -9381,7 +9381,18 @@ function showroom(model,paint){
   scene.environment.mapping=303;
   scene.environmentIntensity=.8;
   scene.background=new ol(0x070e1c);
-  const bounds=new t$().setFromObject(ship.body),centre=bounds.getCenter(new hi());
+  // Centre the physical footprint once. Plumes, sprites and invisible parts
+  // must never move the turntable pivot when the model or thrust changes.
+  const bounds=new t$(),vertex=new hi();
+  ship.body.updateMatrixWorld(true);
+  ship.body.traverseVisible(part=>{
+    if(!part.isMesh||part.material.depthWrite===false)return;
+    const positions=part.geometry.attributes.position;
+    for(let i=0;i<positions.count;i++)
+      bounds.expandByPoint(vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld));
+  });
+  const centre=bounds.getCenter(new hi());
+  ship.group.position.set(-centre.x,0,-centre.z);
   const height=ship.wheels.length?.835:-bounds.min.y+.64;
   ship.body.position.y=height;
   if(ship.wheels.length)settleWheels(ship);
@@ -9406,12 +9417,12 @@ function showroom(model,paint){
   }
   if(!ship.wheels.length)ship.shadow.scale.set(.83,.85,1);
   ship.shadow.position.y=.014;ship.shadow.material.opacity=.96;
-  const focus=new hi(centre.x,centre.y+height,centre.z+1.25);
+  const focus=new hi(0,0,0);
   return {scene,model,paint,key:paintKey(),hit:(x,y,w,h)=>hitsVehicle(ship,cam,x,y,w,h),draw(renderer,w,h,time,drag){
     const portrait=w<=h,panel=pl("garageBox").getBoundingClientRect?.();
     const left=portrait?0:panel?.right??Math.min(390,w*.42);
     const bottom=portrait?h-(panel?.top??h*.48):0;
-    const units=Math.max(15.6/Math.max(1,w-left),9.9/Math.max(1,h-bottom));
+    const units=Math.max(15.6/Math.max(1,w-left),12/Math.max(1,h-bottom));
     cam.left=-(w+left)*units/2;cam.right=(w-left)*units/2;
     cam.top=(h-bottom)*units/2;cam.bottom=-(h+bottom)*units/2;
     if(jetPointer!==null)previewBoostEnd=time+.15;
@@ -9994,26 +10005,26 @@ else if($===9){
     mesh.geometry.computeVertexNormals();
     return mesh;
   };
-  panel(u,[[-4.94,0,-.13,.53,.08],[-3,0,-.23,1.85,.31],[.3,0,-.3,2.04,.36],[3.63,0,-.27,2.23,.28]]);
-  panel(primary,[[-4.92,0,.03,.62,.09],[-3.48,0,.28,1.56,.22],[-1.3,0,.43,1.63,.31],[1,0,.48,1.52,.42],[3.8,0,.55,1.38,.16]]);
+  panel(u,[[-4.94,0,-.13,0.302,.08],[-3,0,-.23,1.054,.31],[.3,0,-.3,1.061,.36],[3.63,0,-.27,1.16,.28]]);
+  panel(primary,[[-4.92,0,.03,0.353,.09],[-3.48,0,.28,0.889,.22],[-1.3,0,.43,0.848,.31],[1,0,.48,0.79,.42],[3.8,0,.55,0.718,.16]]);
   // Smoked wraparound canopy, thin sill and a roof blade.
-  panel(a,[[-3.58,0,.45,.49,.07],[-1.18,0,.68,1.25,.47],[.14,0,.7,1.21,.46],[1.64,0,.79,.78,.08]]);
-  panel(n,[[-3.48,0,.49,.54,.06],[-1.29,0,.99,1.09,.51],[-.19,0,1.01,1.12,.54],[1.65,0,.82,.74,.12]]);
-  panel(primary,[[-1.44,0,1.46,.58,.042],[-.24,0,1.55,.67,.045],[1.73,0,.9,.55,.07]]);
-  d(a,0,.04,3.65,2.55,.97,.31);
-  d(H,0,.05,3.81,2.25,.76,.08);
-  d(v,0,.04,3.86,1.93,.6,.05);
-  for(const y of [-.14,.03,.2])d(p,0,y,3.9,1.75,.099,.035);
+  panel(a,[[-3.58,0,.45,0.279,.07],[-1.18,0,.68,0.65,.47],[.14,0,.7,0.629,.46],[1.64,0,.79,0.406,.08]]);
+  panel(n,[[-3.48,0,.49,0.308,.06],[-1.29,0,.99,0.567,.51],[-.19,0,1.01,0.582,.54],[1.65,0,.82,0.385,.12]]);
+  panel(primary,[[-1.44,0,1.46,0.302,.042],[-.24,0,1.55,0.348,.045],[1.73,0,.9,0.286,.07]]);
+  d(a,0,.04,3.65,1.57,.97,.31);
+  d(H,0,.05,3.81,1.46,.76,.08);
+  d(v,0,.04,3.86,1.36,.6,.05);
+  for(const y of [-.14,.03,.2])d(p,0,y,3.9,1.29,.099,.035);
   for(const side of [-1,1]){
-    panel(primary,[[-4.71,side*.74,.07,.24,.12],[-3.37,side*1.52,.26,.62,.4],[-2.27,side*1.68,.3,.61,.48],[-1.35,side*1.54,.2,.46,.29]]);
-    panel(a,[[-2.35,side*1.55,.09,.66,.35],[-1.22,side*1.57,.03,.53,.38],[.52,side*1.69,.05,.64,.43]]);
-    for(let k=0;k<5;k++)d(H,side*2.11,.05,-1.41+k*.22,.055,.44,.065).rotation.x=.38;
-    panel(primary,[[-1.27,side*1.19,.46,.19,.11],[.04,side*1.62,.31,.85,.62],[1.58,side*1.73,.35,.96,.73],[3.62,side*1.79,.21,.9,.62],[4.01,side*1.64,.17,.56,.5]]);
-    panel(u,[[.14,side*2.05,-.26,.41,.13],[1.65,side*2.23,-.32,.48,.17],[3.68,side*2.16,-.35,.5,.13]]);
-    panel(primary,[[.35,side*.73,.89,.15,.08],[1.55,side*.89,.91,.43,.18],[3.98,side*.84,.59,.57,.085]]);
-    J(H,.034,[[side*.63,1.5,-1.29],[side*1.07,1.05,-1.61],[side*1.21,.61,-1.95]]);
-    J(f,.034,[[side*.58,.14,-4.95],[side*1.21,.34,-4.23],[side*1.84,.53,-3.74]]);
-    d(B,side*1.69,.22,4.025,.57,.058,.042);
+    panel(primary,[[-4.71,side*0.422,.07,0.137,.12],[-3.37,side*0.866,.26,0.353,.4],[-2.27,side*0.958,.3,0.348,.48],[-1.35,side*0.801,.2,0.239,.29]]);
+    panel(a,[[-2.35,side*0.883,.09,0.376,.35],[-1.22,side*0.816,.03,0.276,.38],[.52,side*0.879,.05,0.333,.43]]);
+    for(let k=0;k<5;k++)d(H,side*1.115,.05,-1.41+k*.22,.055,.44,.065).rotation.x=.38;
+    panel(primary,[[-1.27,side*0.619,.46,0.099,.11],[.04,side*0.842,.31,0.442,.62],[1.58,side*0.9,.35,0.499,.73],[3.62,side*0.985,.21,0.495,.62],[4.01,side*0.902,.17,0.308,.5]]);
+    panel(u,[[.14,side*1.066,-.26,0.213,.13],[1.65,side*1.16,-.32,0.25,.17],[3.68,side*1.188,-.35,0.275,.13]]);
+    panel(primary,[[.35,side*0.38,.89,0.078,.08],[1.55,side*0.463,.91,0.224,.18],[3.98,side*0.462,.59,0.314,.085]]);
+    J(H,.034,[[side*.33,1.5,-1.29],[side*.56,1.05,-1.61],[side*.64,.61,-1.95]]);
+    J(f,.034,[[side*.33,.14,-4.95],[side*.69,.34,-4.23],[side*1.05,.53,-3.74]]);
+    d(B,side*.96,.22,4.025,.26,.058,.042);
   }
 }
 else if($>=8){const shell=primary;let q=function(b){let T=zl(t,new oi(.94,.94,.89,32),r(u),0,.14,b);T.rotation.z=ri/2;let al=zl(t,new H$(.91,.31,10,36),r(1185318),0,.14,b);al.rotation.y=ri/2;for(let Hl of[-1,1]){for(let[W,G,rl]of[[.85,.065,f],[.57,.13,r(shell)],[.31,.05,P]]){let gl=zl(t,new H$(W,G,7,36),rl,.47*Hl,.14,b);gl.rotation.y=ri/2}for(let W=0;W<6;W++){let G=W*ri/3,rl=d(H,.49*Hl,.14+.45*Wl(G),b+.45*Kl(G),.08,.44,.084);rl.rotation.x=G}}},P=si(16746547);q(-3.34),q(2.86),s(shell,[[-4.63,0,.38,.22,.14],[-3.78,0,1,.77,.42],[-2.55,0,1.06,.87,.57],[-1.17,0,.45,.76,.56],[-.1,0,.07,.72,.42],[1.65,0,.25,.93,.63],[2.34,0,.94,.94,.39],[3.72,0,1.29,.68,.17]]),s(n,[[-3.58,0,1.41,.4,.06],[-2.26,0,1.52,.64,.5],[-1.39,0,1.61,.6,.26]]),d(f,0,.97,-4.13,.87,.11,.13),d(a,0,.53,.41,1.23,.26,1.51),d(B,0,1.39,3.73,1.2,.14,.09);for(let b of[-1,1])s(shell,[[-3.9,b*.58,.43,.1,.13],[-2.55,b*.68,.57,.25,.58],[-1.67,b*.64,.21,.31,.74],[.39,b*.65,-.27,.34,.32],[2.87,b*.69,.25,.26,.42],[3.35,b*.8,.71,.2,.31]]),J(l,.079,[[b*.8,.65,-3.54],[b*.92,.36,-2.11],[b*.98,-.35,.3],[b*.91,.35,2.7]]),J(H,.11,[[b*.58,.1,-3.34],[b*.88,.13,-1.7],[b*.72,-.38,.24],[b*.58,.14,2.86]]),J(a,.075,[[0,1.36,-1.7],[b*.48,1.46,-1.26],[b*.8,1.47,-1.23]]),R(b*1.03,.03,2.76,.47,1.53,u),R(b*1.03,.03,3.58,.39,.35,H),d(l,b*.98,.52,2.67,.48,.09,1.3),J(1317162,.182,[[b*.24,.84,.49],[b*.6,.98,-.49],[b*.77,.31,.11],[b*.8,.18,-.17]]),J(1317162,.128,[[b*.36,1.63,-.2],[b*.64,1.22,-.51],[b*.7,1.46,-1.27]]),d(l,b*.4,1.68,-.18,.21,.26,.38);let C=zl(t,new Me(1,14,10),r(1317162),0,1.27,.11);C.scale.set(.47,.82,.32),C.rotation.x=-.68,J(l,.049,[[0,1,.69],[0,1.44,.39],[0,1.78,.02]]),zl(t,new Me(.409,18,14),r(shell),0,2.08,-.59),zl(t,new Me(.398,18,10),r(n),0,2.08,-.675).scale.set(1.045,.55,1.04),d(f,0,2.04,-.19,.33,.054,.059);// Cycle variants use the same seated rider and jet mounts.
@@ -11764,10 +11775,10 @@ function distantBody(ship,model,colour){
       section(side*1.1,.43,2.26,3.48,1.18,0x172232);
     }
   }else if(model===9){
-    section(0,2.1,-4.94,3.8,.83,colour);
-    section(0,1.04,-3.48,.62,1.55,0x162538);
-    for(const side of [-1,1])section(side*1.77,.94,-1.4,3.98,.99,colour);
-    body.quad(point(-.9,-.2,3.9),point(.9,-.2,3.9),point(.9,.32,3.9),point(-.9,.32,3.9),ship.exhaust);
+    section(0,1.1,-4.94,3.8,.83,colour);
+    section(0,.55,-3.48,.62,1.55,0x162538);
+    for(const side of [-1,1])section(side*.92,.49,-1.4,3.98,.99,colour);
+    body.quad(point(-.68,-.2,3.9),point(.68,-.2,3.9),point(.68,.32,3.9),point(-.68,.32,3.9),ship.exhaust);
   }else if([4,6,10].includes(model)){
     const rally=model===10,split=model===6;
     if(!rally)section(0,1.44,split?-5.17:-4.42,3.6,.74,colour);
@@ -11880,7 +11891,7 @@ function mapResolution(w,h){
 // sit at separate depths while the projection stays clear of the road centre.
 function cockpitShell(scene,model){
   const frame=ce(),edge=ce(),accent=exhaustColour(model);
-  const family=model===10?"Touring":model<8||model===9?"Canopy":model<12?"Cycle":model<14?"Formula":"Touring";
+  const family=model===10?"Touring":model<8?"Canopy":model<12?"Cycle":model<14?"Formula":"Touring";
   for(const side of [-1,1]){
     const p=(x,y,d)=>new hi(x*side*d,y*d,-d);
     const strip=(batch,a,b,width,color)=>{
@@ -13060,7 +13071,7 @@ function makeDriveSound(ctx){
     const tile=qi[Pe(ie(El.s))],covered=tile.cave||tile.tunnel||tile.dive;
     const speed=h$(El.v/34,0,1.12),load=El.power,boost=thrustBoost()>0&&El.driving?1:0;
     const [idle,turbineRatio,partial,bass]=timbres[El.model];
-    const cycle=El.model===8||El.model===11,formula=El.model===12||El.model===13;
+    const cycle=El.model===8||El.model===9||El.model===11,formula=El.model===12||El.model===13;
     const rpm=idle*(1+speed*(formula?2.52:2.04)+load*.31+El.flare*.22+boost*.44);
     const cockpit=cameraCycle[en]===6&&!lookingBack();
     const pulse=1+.075*Math.sin(ctx.currentTime*(formula?41:16));
@@ -14621,26 +14632,48 @@ function replayPass(frames,end){
     }
   }
 }
+// Distances are relative to the interpolated vehicle frame, including banking.
+const replayViews=[
+  {name:"Chase",side:0,height:6,distance:-17,lead:5},
+  {name:"Left flank",side:-9,height:4,distance:-9,lead:1},
+  {name:"Aerial",side:2,height:27,distance:-21,lead:6},
+  {name:"Front",side:3,height:4,distance:15,lead:0},
+  {name:"Right flank",side:10,height:6,distance:-6,lead:1}
+];
+function nextReplayView(){
+  if(!reel||_l!=="replay")return;
+  reel.view=(reel.view+1)%replayViews.length;
+  reel.elapsed=0;
+  reel.photoView=false;
+}
+pl("screen").addEventListener("click",nextReplayView);
 function openReplay(back){
-  const end=highlights.at(-1).t,start=Math.max(highlights[0].t,end-10);
+  const end=highlights.at(-1).t;
   const nearest=re.slice(1).filter(r=>r.done).sort((a,b)=>Math.abs(a.done-end)-Math.abs(b.done-end))[0];
   const delta=nearest?Math.abs(nearest.done-end):Infinity;
   const gap=!nearest?"":delta<.0005?" · Level with "+nearest.name+" to 1 ms":
     " · "+delta.toFixed(3)+"s "+(nearest.done>end?"ahead of ":"behind ")+nearest.name;
-  reel={t:highlights[0].t,start,end,playing:true,gap,photo:delta<.25,pass:replayPass(highlights,end),hold:0};
+  reel={t:highlights[0].t,end,playing:true,gap,photo:delta<.25,pass:replayPass(highlights,end),hold:0,view:0,elapsed:0,photoView:false};
   _l="replay";Ba();pl("replayUI").hidden=false;
   pl("replayToggle").onclick=()=>{
-    if(reel.t>=end){reel.hold=0;reel.t=highlights[0].t;reel.playing=true}
+    if(reel.t>=end){reel.view=0;reel.elapsed=0;reel.photoView=false;reel.hold=0;reel.t=highlights[0].t;reel.playing=true}
     else reel.playing=!reel.playing;
   };
-  pl("finishPhoto").onclick=()=>{reel.t=end;reel.playing=false};
+  pl("finishPhoto").onclick=()=>{reel.t=end;reel.playing=false;reel.photoView=true};
   pl("leaveReplay").onclick=()=>{
     pl("replayUI").hidden=true;reel=null;_l="end";Ba();back();
   };
 }
 function drawReplay(dt){
   const a=reel,old=a.t;
-  const passing=a.pass&&Math.abs(a.t-a.pass.t)<.48;
+  if(a.playing&&a.t<a.end){
+    a.elapsed+=dt;
+    if(a.elapsed>=10){
+      const extra=a.elapsed-10;
+      nextReplayView();
+      a.elapsed=extra;
+    }
+  }
   const rate=a.end-a.t<=1.5 ? .3 : 1;
   if(a.playing)a.t=Math.min(a.end,a.t+dt*rate);
   const finish=a.t>=a.end;
@@ -14650,7 +14683,8 @@ function drawReplay(dt){
     if(a.hold>=1)return pl("leaveReplay").onclick();
   }
   renderCut(a,highlights,Math.max(0,Math.min(.1,a.t-old)));
-  pl("replayTitle").textContent=finish?(a.photo?"Photo finish":"Finish line"):passing?"Overtake":"Replay";
+  const action=a.pass&&Math.abs(a.t-a.pass.t)<.48?"Overtake":"Replay";
+  pl("replayTitle").textContent=finish?(a.photo?"Photo finish":"Finish line"):action+" · "+replayViews[a.view].name;
   pl("replayTime").textContent=clockText(a.t)+(finish?" · P"+ca+a.gap:rate<1?" · "+rate+"×":"");
   pl("replayToggle").textContent=finish?"Play again":a.playing?"Pause":"Resume";
 }
@@ -14684,39 +14718,30 @@ function renderCut(a,frames,step){
   ln.draw(actors,"replay",a.t,left.steer+(right.steer-left.steer)*f,left.boost,3,0,step,0,[],0,false);
 }
 function replayCamera(camera,track,ship,racer){
-  const remaining=reel.end-reel.t,tile=track[Math.floor(racer.s)%track.length];
-  const enclosed=t=>t.tunnel||t.glass||t.cave||t.atrium||t.air||t.dive||Math.abs(t.f.y)>.45;
-  if(remaining>.44&&enclosed(tile))return;
-  // The renderer has already interpolated this road quaternion at sub-tile precision.
+  const tile=track[Math.floor(racer.s)%track.length];
+  const tight=tile.tunnel||tile.glass||tile.cave||tile.atrium||tile.air||tile.dive||Math.abs(tile.f.y)>.45;
   const up=new hi(0,1,0).applyQuaternion(ship.quaternion);
   const forward=new hi(0,0,-1).applyQuaternion(ship.quaternion);
   const right=new hi(1,0,0).applyQuaternion(ship.quaternion);
-  // Follow the racer through the full race. Reserve the roadside cut for a recorded pass.
-  const pass=reel.t>=reel.start&&reel.pass;
-  const fixed=pass&&track[pass.at%track.length];
-  if(pass&&remaining>.64&&Math.abs(pass.at-racer.s)<6&&!enclosed(fixed)&&Math.abs(fixed.turn)<.55){
-    camera.up.copy(fixed.u);camera.fov=camera.aspect<1?83:68;
-    camera.position.copy(fixed.pos).addScaledVector(fixed.right,pass.side*De*fixed.width*.93).addScaledVector(fixed.u,5);
-    camera.lookAt(ship.position.clone().addScaledVector(up,1.2));return;
-  }
-  if(remaining>6&&reel.t>=reel.start){
-    camera.up.copy(up);camera.fov=55;
-    camera.position.copy(ship.position).addScaledVector(up,31).addScaledVector(forward,-38)
-      .addScaledVector(right,11*Math.sin(remaining*.54));
-    camera.lookAt(ship.position.clone().addScaledVector(forward,12));return;
-  }
-  if(remaining>.44&&remaining<2)return;
-  const line=remaining<=.44,base=line?track[11]:{u:up,f:forward,right};
-  camera.up.copy(base.u);
-  camera.fov=camera.aspect<1?76:56;
-  if(line){
-    camera.position.copy(base.pos).addScaledVector(base.u,8)
-      .addScaledVector(base.right,(highlights.at(-1).cars[0].x>0?-1:1)*De*base.width*.82).addScaledVector(base.f,-2);
+  const view=replayViews[reel.view];
+  camera.up.copy(up);
+  camera.fov=camera.aspect<1?79:59;
+  if(reel.photoView){
+    const line=track[11];
+    camera.up.copy(line.u);
+    camera.position.copy(line.pos).addScaledVector(line.u,8)
+      .addScaledVector(line.right,(racer.x>0?-1:1)*De*line.width*.82).addScaledVector(line.f,-2);
   }else{
-    camera.position.copy(ship.position).addScaledVector(base.u,12)
-      .addScaledVector(base.f,-21).addScaledVector(base.right,5);
+    // Pull the rig inside the road envelope in tunnels and steep sections.
+    const side=tight?view.side*.32:view.side;
+    const height=tight?Math.min(5,view.height*.6):view.height;
+    const distance=tight?Math.sign(view.distance)*Math.min(12,Math.abs(view.distance)):view.distance;
+    camera.position.copy(ship.position).addScaledVector(up,height)
+      .addScaledVector(forward,distance).addScaledVector(right,side);
   }
-  camera.lookAt(ship.position.clone().addScaledVector(up,1.3));
+  const lead=reel.photoView?0:view.lead*(tight?.5:1);
+  camera.lookAt(ship.position.clone().addScaledVector(up,1.3).addScaledVector(forward,lead));
+  camera.updateProjectionMatrix();
 }
 function f2($){
   const mode=_l==="pause"?gr:_l;
@@ -15443,7 +15468,7 @@ const garageDescriptions=[
   "Split wings, twin jets",
   "Carbon fins, high top speed",
   "Agile twin-ring hoverbike",
-  "Faceted wedge, twin plasma jets",
+  "Slim hoverbike, twin plasma jets",
   "Short-wheelbase rally coupé",
   "Low-drag cycle, violet lights",
   "Four-element front wing",
