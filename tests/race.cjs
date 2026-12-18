@@ -2881,9 +2881,39 @@ function exerciseRiviera(){
     for(const side of [-1,1]){
       const a=edge(i,side),before=a.clone().sub(edge(i-1,side)),after=edge(i+1,side).sub(a);
       before.y=after.y=0;
-      assert(before.angleTo(after)<Math.PI/15,"Angular kerb "+i+" "+before.angleTo(after));
+      assert(before.angleTo(after)<Math.PI/30,"Angular kerb "+i+" "+before.angleTo(after));
     }
   }
+  // Traverse the sharp town bends at six simulation steps per second.
+  // Sample both edges and check that bank never rolls the chase horizon.
+  const savedView=en;
+  for(const name of ["Far","Wide"]){
+    xm(Oc.indexOf(name));
+    for(const m of [553,1120,2635,3616,6078]){
+      for(const side of [-1,1]){
+        let last;
+        for(let k=-24;k<=24;k++){
+          El.s=track.toTick(m)+k*.1;El.x=side*.58;
+          f2(1/60);
+          const camera=window.lastCamera;
+          camera.updateMatrixWorld();
+          const screen=window.testShip.body.getWorldPosition(new hi()).project(camera);
+          assert(Math.abs(screen.x)<.42&&Math.abs(screen.y)<.85,"Keep racer in view");
+          assert(Math.abs(new hi(1,0,0).applyQuaternion(camera.quaternion).y)<1e-5);
+          if(last)assert(last.angleTo(camera.quaternion)<.09,name+" yaw at "+m);
+          last=camera.quaternion.clone();
+        }
+      }
+    }
+    El.s=11;El.x=0;Wc=-1;f2(1/60);
+    const left=window.lastCamera.getWorldDirection(new hi());
+    Wc=1;f2(1/60);
+    const right=window.lastCamera.getWorldDirection(new hi());
+    assert(right.sub(left).dot(track[11].right)>.1,"Steer the "+name+" camera");
+    Wc=0;
+  }
+  xm(savedView);
+  console.log("Falmouth steering, framing and level chase horizon passed");
   const pair=re.slice(0,2);
   for(const m of [553,615,6078]){
     pair.forEach((r,i)=>Object.assign(r,{oldS:track.toTick(m)-i*.1,s:track.toTick(m)+i*.1,x:i?.48:-.48}));
