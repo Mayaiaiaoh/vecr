@@ -2902,9 +2902,23 @@ function exerciseRiviera(){
       assert(before.angleTo(after)<Math.PI/30,"Angular kerb "+i+" "+before.angleTo(after));
     }
   }
+  const savedView=en;
+  // Both steering directions at the sharp bend near tick 433, including full lock.
+  for(const name of ["Far","Wide","Close","Chase"]){
+    xm(Oc.indexOf(name));
+    for(const side of [-1,1])for(let j=-12;j<=12;j++){
+      El.s=433+j*.1;El.x=side*.68;El.noseYaw=side*.39;
+      f2(1/60);
+      const ship=window.testShip;
+      const behind=window.lastCamera.position.clone().sub(ship.group.position);behind.y=0;
+      const back=new hi(0,0,1).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);back.y=0;
+      assert(behind.angleTo(back)<.351,name+" chase angle "+behind.angleTo(back));
+    }
+  }
+  El.noseYaw=0;El.followPose=null;
+  xm(savedView);
   // Traverse the sharp town bends at six simulation steps per second.
   // Sample both edges and check that bank never rolls the chase horizon.
-  const savedView=en;
   for(const name of ["Far","Wide"]){
     xm(Oc.indexOf(name));
     for(const m of [553,1120,2635,3616,6078]){
@@ -3040,9 +3054,11 @@ function exerciseEngines(){
     le=model;Tr();
     const stats=de[model].slice(),audio=new Set(),idle=new Set(),boost=new Set();
     for(const engine of engines){
-      pl("engineFit").onchange({target:{value:engine.id}});
+      pl("showEngine").onclick();pl("fit-"+engine.id).onclick();
+      assert(!pl("garageEngine").hidden&&pl("garageVehicle").hidden&&pl("garageTeam").hidden);
+      assert.equal(pl("engineName").textContent,engine.name);
       assert.equal(fittedEngine(model),engine);
-      assert(enginePicker().includes('value="'+engine.id+'" selected'));
+      assert(enginePicker().includes('id="fit-'+engine.id+'" aria-pressed="true"'));
       const ship=Qr(model,garagePaint[Uc],1);
       assert.equal(ship.engine,engine);
       const p=ship.jets[0].plume;
@@ -3064,7 +3080,7 @@ function exerciseEngines(){
     for(const unique of [audio,idle,boost])assert.equal(unique.size,engines.length);
     assert.deepEqual(de[model],stats);
   }
-  le=0;Tr();installEngine({target:{value:"grid"}});f2(.016);
+  le=0;Tr();pl("fit-grid").onclick();f2(.016);
   le=1;Tr();assert.equal(fitted[le].id,"vortex");f2(.016);
   le=0;Tr();assert.equal(fitted[le].id,"grid");f2(.016);
   engineLevel=0;sound.update();assert.equal(levels[1].value,0);
@@ -3079,7 +3095,10 @@ function exerciseTeams(){
   const prefs=new Map();
   localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
   for(const team of raceTeams){
-    Tr();pl("teamFit").onchange({target:{value:team.name}});
+    Tr();pl("showTeam").onclick();pl("join-"+team.name).onclick();
+    assert(!pl("garageTeam").hidden&&pl("garageEngine").hidden&&pl("garageVehicle").hidden);
+    assert(teamPicker().includes('id="join-'+team.name+'" aria-pressed="true"'));
+    pl("showVehicle").onclick();assert(!pl("garageVehicle").hidden);
     assert.equal(constructorFor(),team);assert.equal(Pr[1],team.drivers[1]);
     assert.equal(new Set(Pr).size,16);
     an(false);assert.equal(El.team,team.name);assert.equal(re[1].team,El.team);
@@ -3103,7 +3122,7 @@ function exerciseTeams(){
   assert.equal(saved.team,"LUCKY");assert.equal(teamTable(finishOrder())[0].name,"LUCKY");
   pl("advance").onclick();assert.deepEqual(saved.models,Ha);assert.equal(Pr.join(),crew);
   assert.equal(Ha[0],first[0]);assert(Ha.slice(2).every((m,i)=>m!==first[i+2]));
-  It();Tr();chooseTeam({target:{value:"BONES"}});It();
+  It();Tr();pl("join-BONES").onclick();It();
   restoreSeason(saved);assert.equal(Pr.join(),crew);assert.equal(u6.join(),points);
   assert.deepEqual(Ha,saved.models);assert.equal(constructorFor().name,"LUCKY");
   It();restoreSeason({...saved,team:undefined});assert.equal(constructorFor().name,"ARGYLE");

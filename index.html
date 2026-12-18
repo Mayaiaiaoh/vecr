@@ -328,9 +328,23 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 #garageBox .swatch{width:calc(20% - 4px);height:30px;border-radius:5px}
 #garageBox .swatch.metal{background-image:linear-gradient(125deg,#140f1d99,transparent 26%,#ffffffbc 43%,transparent 52%,#21152080 76%,#ffffff55)}
 #garageBox .swatch.selected{border:2px solid white;box-shadow:inset 0 0 0 2px #121c35}
-#garageBox .engineFit{display:flex;align-items:center;gap:12px;margin:9px 0 11px;padding:6px 9px;background:#142740;border-left:3px solid var(--acid);color:#d4ecff;text-transform:uppercase;font:900 italic 12px Arial}
-#teamFit,#engineFit{flex:1;min-width:0;background:#09182d;color:#8ef9ff;border:1px solid #47718e;padding:7px 4px;font:700 13px Arial;cursor:pointer;touch-action:manipulation}
-#teamFit:focus-visible,#engineFit:focus-visible{outline:2px solid var(--acid)}
+#garageBox .garageNav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:4px;flex:none;margin-bottom:8px}
+#garageBox .garageNav button,#garageBox .fitGrid button{margin:0;min-width:0;padding:9px 3px;background:#122642;border:1px solid #37526c;font:900 italic 13px Arial;letter-spacing:.04em}
+#garageBox .garageNav span,#garageBox .fitGrid span{display:block;font:700 10px Arial;letter-spacing:.03em;color:#bcd7ec;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
+#garageBox .garageNav button[aria-pressed=true]{background:var(--acid);color:#091427}
+#garageBox .garageNav button[aria-pressed=true] span{color:#193448}
+#garageBox .fitGrid{display:grid;gap:6px;margin:10px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#garageBox .fitGrid button{position:relative;text-align:left;padding:12px 6px 12px 11px;border-left:4px solid var(--tone);background:linear-gradient(110deg,color-mix(in srgb,var(--tone) 16%,#08162b),#0c1930)}
+#garageBox .fitGrid button[aria-pressed=true]{border-color:var(--tone);color:var(--tone)}
+#garageBox .fitGrid button[aria-pressed=true]:after{content:"✓";position:absolute;right:6px;top:7px;color:var(--tone)}
+#garageBox .garageNav button:hover,#garageBox .fitGrid button:hover{border-color:white}
+#garageBox #engineFit{grid-template-columns:1fr}
+#garageBox #engineFit svg{float:left;width:24%;max-width:70px;height:30px;margin-right:12px;color:var(--tone)}
+#garageBox .garagePage[hidden]{display:none}
+@media(max-height:600px){
+ #garageBox .garageNav button{padding:5px 1px;font-size:11px}
+ #garageBox .fitGrid button{padding:7px 4px 7px 7px}
+}
 #garageBox .paintZones{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));margin-top:12px}
 #garageBox .paintZones button,#garageBox .paintChoice button{font-size:clamp(9px,1.2vw,11px);padding:9px 0;letter-spacing:0}
 #garageBox .paintChoice{display:flex;align-items:center;justify-content:space-between;font-size:13px}
@@ -345,8 +359,6 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
  #garageBox p{margin:6px 0;font-size:13px}
  #garageBox .fleet button{padding:6px 1px;margin:0}
  #garageBox section{padding:3px 0;font-size:13px}
- #garageBox .engineFit{margin:4px 0;padding:2px 7px}
- #engineFit,#teamFit{padding:5px 4px}
  #garageBox .paintZones{margin-top:6px}
  #garageBox .paintZones button,#garageBox .paintChoice button{padding:6px 2px}
  #garageBox .pilotCard{padding:6px;margin:5px 0 0;font-size:12px}
@@ -5104,6 +5116,32 @@ function falPose(track,group,s,x){
 }
 // Keep the horizon independent of the craft's roll. Steer the sightline
 // around the player and tuck the boom inside the street on tight corners.
+// A long boom can still be on the previous street after the car has turned.
+// Pivot the view around the racer, preserving the horizon.
+function keepChaseBehind(camera,group,body,level){
+  const up=new hi(0,1,0);
+  if(!level)up.applyQuaternion(group.quaternion);
+  const rear=new hi(0,0,1).applyQuaternion(body.quaternion).applyQuaternion(group.quaternion).projectOnPlane(up).normalize();
+  const offset=camera.position.clone().sub(group.position);
+  const side=up.clone().cross(rear);
+  const yaw=Math.atan2(offset.dot(side),offset.dot(rear));
+  const excess=Math.abs(yaw)-.16;
+  if(excess<=0)return;
+  // Ease into a 20 degree limit. Pull in on hairpins to clear the inside wall.
+  const correction=Math.sign(yaw)*(.19*Math.tanh(excess/.19)-excess);
+  const turn=new _i().setFromAxisAngle(up,correction);
+  const pull=h$(Math.abs(correction)/.9,0,1);
+  offset.applyQuaternion(turn).multiplyScalar(1-.36*pull*pull*(3-2*pull));
+  camera.position.copy(group.position).add(offset);
+  // Let the sightline trail the boom a little on tight streets, with less
+  // horizontal drift on portrait screens.
+  if(level){
+    const room=Math.min(.19,camera.aspect*.12);
+    const drift=correction*.59;
+    turn.setFromAxisAngle(up,correction-drift/Math.pow(1+(drift/room)**6,1/6));
+  }
+  camera.quaternion.premultiply(turn);
+}
 function falChase(camera,track,car,pivot,view,height,steer,shake){
   // Blend across sample boundaries with a continuous angular velocity.
   const k=Math.round(car.s),n=track.length,j=(k%n+n)%n,t=car.s-k;
@@ -10221,14 +10259,17 @@ function fittedEngine(model){
 const fitted=driveColours.map((_,model)=>fittedEngine(model));
 let previewSoundEnd=-1;
 function enginePicker(){
-  return '<label class="engineFit"><span>Engine</span><select id="engineFit" aria-label="Engine for '+de[le][0]+'">'+
-    engines.map(e=>'<option value="'+e.id+'"'+(e===fitted[le]?' selected':'')+'>'+e.name+' · '+e.effect+'</option>').join("")+
-    '</select></label>';
+  const jets=["M4 15H58 M8 10H40 M8 20H40","M4 8Q22 4 34 12L29 6L58 16L30 22L35 18Q16 26 4 21Z","M4 8H16M23 8H27M4 15H33M40 15H52M4 22H12M18 22H29","M4 15L44 4M4 15L54 10M4 15H60M4 15L54 20M4 15L44 26","M4 15Q11 0 18 15T32 15T46 15T60 15M4 15Q11 30 18 15T32 15T46 15T60 15"];
+  return '<small>Garage / '+de[le][0]+'</small><h2>Engine</h2><div class="fitGrid" id="engineFit">'+
+    engines.map((e,i)=>'<button class="garagePick" id="fit-'+e.id+'" aria-pressed="'+(e===fitted[le])+'" style="--tone:#'+(e.colour??driveColours[le]).toString(16).padStart(6,"0")+'">'+
+      '<svg aria-hidden="true" viewBox="0 0 64 30"><path d="'+jets[i]+'" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'+e.name+'<span>'+e.effect+'</span></button>').join("")+
+    '</div><p>Select an engine to fit and preview it on this vehicle.</p>';
 }
-function installEngine(event){
-  const engine=engines.find(e=>e.id===event.target.value);
+function installEngine(engine){
   if(!engine||_l!=="garage")return;
   fitted[le]=engine;
+  for(const e of engines)pl("fit-"+e.id).setAttribute("aria-pressed",String(e===engine));
+  pl("engineName").textContent=engine.name;
   try{localStorage.setItem("vecr.engine.fit."+le,engine.id)}catch{}
   _m();
   if(!bm&&!calmFX)bm=-1.44;
@@ -13499,6 +13540,7 @@ if(y){
       const steer=follow?-M.followPose.angles.y/.39:cameraSteer;
       const shake=K>0&&!calmFX?K*.08*apex.shake*B$(N*132):0;
       falChase(i,r,M,P.position,R,O,steer,shake);
+      if(u==="race"||u==="count")keepChaseBehind(i,P,h.body,true);
       return;
     }
     if(follow&&R<4){
@@ -13516,6 +13558,7 @@ if(y){
     }
     if(i.up.copy(al).lerp(new bc(0,1,0),r.coaster||r.board?0:R>=4?.34:.23).normalize(),R>=4){i.position.copy(q(T-M.eyeRoll*.4,O+(R===6?1.38:R===5?1.78:.48)+T+M.eyePitch*.35,(R===6?-.52:-4.3)+M.eyePitch*.48));let Hl=r[gm(M.s)%r.length].turn;Hl+=(r[(gm(M.s)+1)%r.length].turn-Hl)*(M.s%1);i.lookAt(q(cameraSteer*.9+Hl*1.52,O-.48-(follow?0:5*h.body.rotation.x),-47))}else{let Hl=r.spa||r.gp?Math.min(b+j*1.4,[16,11,21,27][R]):b+j*1.4,W=[5.25,3.1,6.55,8.15][R];if(R>1||(r.coaster||r.board||r.spa||r.gp)&&R!==4){let G=(M.s+r.length-Hl/(r.worldStep||r.step))%r.length,rl=gm(G),gl=G-rl,Dl=r[rl],Ml=r[(rl+1)%r.length],bl=Dl.q.clone().slerp(Ml.q,gl);i.position.copy(r.spa||r.gp?spaPoint(r,G):Dl.pos.clone().lerp(Ml.pos,gl)).add(new bc(M.x*De*widthAt(Dl,Ml,gl)*(R<2?.86:R===3?.47:.67)+T,O+W+T+M.eyePitch,0).applyQuaternion(bl)),i.lookAt(r.spa||r.gp?P.position.clone().lerp(spaPoint(r,M.s+2.5),.42).addScaledVector(al,O):q(-M.x*1.8+cameraSteer*.5,O-(R===3?2.3:R===2?1.15:-.35),R<2?-31:-43))}else i.position.copy(q(-M.x*2.1-cameraSteer*.57+T,O+W+T+M.eyePitch,Hl+M.eyePitch*2)),i.lookAt(q(-M.x*1.2+cameraSteer*.5,O+.35,-31))}
     if(follow)orientWithVehicle(i,P,h.body,follow);
+    else if(R<4&&(u==="race"||u==="count"))keepChaseBehind(i,P,h.body,false);
   }
   if(lookingBack()||!(u==="race"||u==="count"&&!gridWaiting))cameraMove=null;
   if(cameraMove){
@@ -13942,18 +13985,18 @@ function startEntry(){
   Ha=Um();Wm();
 }
 function teamPicker(){
-  const team=constructorFor();
-  return '<label class="engineFit teamFit" style="border-color:'+team.accent+'"><span>Team</span><select id="teamFit" aria-label="Racing team">'+
-    raceTeams.map(t=>'<option value="'+t.name+'"'+(team===t?' selected':'')+'>'+t.name+' · You + '+t.drivers[1]+'</option>').join("")+'</select></label>';
+  return '<small>Garage / Racing team</small><h2>Team</h2><div class="fitGrid" id="teamFit">'+
+    raceTeams.map((t,i)=>'<button class="garagePick" id="join-'+t.name+'" aria-pressed="'+(teamIndex===i)+'" style="--tone:'+t.accent+'">'+t.name+'<span>You + '+t.drivers[1]+'</span></button>').join("")+
+    '</div><p>Choosing a team applies its colours. Both drivers score in the Championship.</p>';
 }
-function chooseTeam(event){
+function chooseTeam(index){
   if(_l!=="garage")return;
-  const index=raceTeams.findIndex(t=>t.name===event.target.value);
   if(index<0||index===teamIndex)return;
   setRoster(index);
   Uc=constructorFor().paint;
   rememberEntry();
   refreshGarage();
+  pl("join-"+constructorFor().name).focus?.({preventScroll:true});
 }
 // On each new round rotate the seven rival entries through the unused chassis.
 // Derive the same grid on the podium, on advance and after a saved-season reload.
@@ -15768,7 +15811,7 @@ function toggleFull(){
 pl("full").onclick=toggleFull;
 pl("full").hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 onkeydown=event=>{
-  if((event.target?.id==="engineFit"||event.target?.id==="teamFit"||event.target?.id==="gridCar")&&event.code!=="Escape")return;
+  if(event.target?.id==="gridCar"&&event.code!=="Escape"||(_l==="garage"&&event.target?.tagName==="BUTTON"&&["Space","Enter"].includes(event.code)))return;
   if(studioShot){if(event.code==="Escape")closeStudio();return}
   if(flyover){if(event.code==="Escape"||event.code==="Space"){event.preventDefault();endTour()}return}
   if(!pl("musicPicker").hidden&&event.code==="Escape"){
@@ -17014,17 +17057,35 @@ const garageDescriptions=[
   "Long-wheelbase single-seater",
   "Brushed-metal hover coupé"
 ];
+const garagePages=["Vehicle","Team","Engine"];
+let garagePage="Vehicle";
+function showGaragePage(page){
+  garagePage=page;
+  for(const name of garagePages){
+    pl("garage"+name).hidden=name!==page;
+    pl("show"+name).setAttribute("aria-pressed",String(name===page));
+  }
+  pl("garageOptions").scrollTop=0;
+}
+function garageNav(){
+  const labels=[de[le][0],constructorFor().name,fitted[le].name];
+  return '<div class="garageNav" role="group" aria-label="Garage sections">'+garagePages.map((name,i)=>
+    '<button class="garagePick" id="show'+name+'" aria-controls="garage'+name+'">'+name+'<span id="'+name.toLowerCase()+'Name">'+labels[i]+'</span></button>').join("")+'</div>';
+}
 function refreshGarage(){
   const scroll=pl("garageOptions").scrollTop;
   Tr();pl("garageOptions").scrollTop=scroll;
 }
 function Tr(){
-if(_l!=="garage"){_m();bm=0;paintPart=0}
+if(_l!=="garage"){_m();bm=0;paintPart=0;garagePage="Vehicle"}
 const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 previewBoostEnd=previewSoundEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
-let $=pl("garageBox"),l=de[le];$.innerHTML='<div id="garageOptions">'+"<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2>'+teamPicker()+enginePicker()+'<div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
-garagePaint.map((e,t)=>'<button class="swatch '+(polishedMetal(e)?"metal ":"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · Hold to boost <span id="jetSwatch" style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆</span></p></div><div class="garageActions"><button>Race Now</button><button class="main">Main menu</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
+let $=pl("garageBox"),l=de[le];$.innerHTML=garageNav()+'<div id="garageOptions">'+
+  '<div class="garagePage" id="garageTeam">'+teamPicker()+'</div>'+
+  '<div class="garagePage" id="garageEngine">'+enginePicker()+'</div>'+
+  '<div class="garagePage" id="garageVehicle">'+"<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"</p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span>'+paintParts[paintPart]+' · '+(paintNames[selected]??"Factory")+'</span><button>Reset part</button></div>'+
+garagePaint.map((e,t)=>'<button class="swatch '+(polishedMetal(e)?"metal ":"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'<p>Drag to rotate · Hold to boost <span id="jetSwatch" style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆</span></p></div></div><div class="garageActions"><button>Race Now</button><button class="main">Main menu</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button:not(.garagePick)").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0){
   le=garageOrder[t];
   rememberEntry();
@@ -17036,8 +17097,10 @@ else if(swatch===garagePaint.length+2){It();return careerMenu()}
 else return It();
 refreshGarage();
 });
-pl("engineFit").onchange=installEngine;
-pl("teamFit").onchange=chooseTeam;
+for(const page of garagePages)pl("show"+page).onclick=()=>showGaragePage(page);
+engines.forEach(e=>pl("fit-"+e.id).onclick=()=>installEngine(e));
+raceTeams.forEach((t,i)=>pl("join-"+t.name).onclick=()=>chooseTeam(i));
+showGaragePage(garagePage);
 }pl("garage").onclick=Tr;
 const garagePaint=[..._c,"#006447","#f4f0e4","#c16c3a","#46536a","#111527","#ffd22e","#d3a5ff","#ff6354","#b0f6ff","#039d79","#e3e6ed","#ffc458"];
 const paintParts=["Body","Stripe","Trim","Exhaust"];
