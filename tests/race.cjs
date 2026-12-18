@@ -1482,7 +1482,7 @@ for(const r of re){
  assert.equal(Ha[r.i],Ha[r.i^1]);assert.equal(teamColour(r.i),teamColour(r.i^1));
 }
 let expectedPoints=0,previousGrid=null;
-for(const id of schedule){
+for(const id of championshipOrder){
  assert(re.every(r=>r.energy===100),"All 16 racers start with full energy");
  assert.equal(El.slot,16);assert.equal(new Set(re.map(r=>r.slot)).size,16);
  assert(re.every(r=>r.s>0&&r.s<11));
@@ -1540,7 +1540,7 @@ for(const id of schedule){
  for(const width of [390,920]){
    innerWidth=width;innerHeight=width===390?844:400;Cm();f2(.016)
  }
- assert(!pl("watchReplay").hidden&&highlights.length<=240);
+ assert(!pl("watchReplay").hidden&&highlights.length<=3000);
  const scores=u6.join(),results=re.map(r=>r.done).join();
  pl("watchReplay").onclick();assert.equal(_l,"replay");f2(.016);
  pl("replayToggle").onclick();const stamp=reel.t;ym(.012);f2(.08);assert.equal(reel.t,stamp);
@@ -1560,7 +1560,7 @@ for(const id of schedule){
  console.log(Je[id][0],El.done.toFixed(1),"seconds, place",ca,"exits",calls,"contacts",hits)
  pl("advance").onclick()
 }
-assert.equal(Qi,8);assert.equal(dt,0);assert(u6.every(score=>!score));It()
+assert.equal(Qi,championshipOrder[0]);assert.equal(dt,0);assert(u6.every(score=>!score));It()
 console.log("Championship points, podium, team continuity, standings and restart passed")
 {
   an(true);dt=1;u6[1]=8;
@@ -1618,13 +1618,19 @@ console.log("Championship points, podium, team continuity, standings and restart
  memorySeason=undefined;randomEntry();
  const save=readSeason();assert.equal(save.round,1);assert.equal(save.points.join(),scores);
  championshipMenu();pl("panel").children.findLast(b=>b.textContent==="Resume championship").onclick();
- assert.equal(dt,1);assert.equal(Qi,schedule[1]);assert.equal(Ha.join(),original);
+ assert.equal(dt,1);assert.equal(Qi,championshipOrder[1]);assert.equal(Ha.join(),original);
  assert.equal(paintKey(),appearance);assert.equal(El.slot,16);assert.equal(u6.join(),scores);
  It();an(false);It();assert.equal(readSeason().round,1);
  const backup=prefs.get(seasonKey);
  assert.equal(championshipOrder.slice(11,13).map(id=>Je[id][0]).join(),"Fuji Speedway,Laguna Seca");
  assert.equal(new Set(championshipOrder).size,30);
- const legacy={...save,round:12};delete legacy.circuit;
+ assert.equal(championshipOrder.join(),menuPages.flat().join());
+ for(let round=0;round<30;round++){
+   const order=savedCalendar({round});
+   assert.equal(order.length,30);assert.equal(new Set(order).size,30);
+   assert.equal(order.slice(0,round).join(),schedule.slice(0,round).join());
+ }
+ const legacy={...save,round:12};delete legacy.circuit;delete legacy.order;
  restoreSeason(legacy);assert.equal(Je[Qi][0],"Fuji Speedway");It();
  assert.equal(resumeCircuit(readSeason()),15);
  restoreSeason({...legacy,round:11,qualifying:save.grid});
@@ -2095,7 +2101,7 @@ function exerciseEvents(){
  lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
  lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
  wm=oldQuality;
- for(const [model,family] of [[0,"Canopy"],[9,"Cycle"],[13,"Formula"],[14,"Touring"]]){
+ for(const [model,family] of [[8,"Cycle"],[9,"Canopy"],[13,"Formula"],[14,"Touring"]]){
    const shell=cockpitShell(lampScene,model),cam=new te(71,.46,.18,4200);
    shell(cam,1,El,Fe);const frame=lampScene.getObjectByName(family+" cockpit");
    assert(frame.visible&&frame.geometry.attributes.position.array.every(Number.isFinite));
@@ -2211,13 +2217,13 @@ function exerciseOffline(){
  It();careerMenu();button("Wear Crown").onclick();assert.equal(_l,"garage");assert.equal(Uc,8);
  It();ma=3;an(true);assert.equal(readSeason().level,3);assert(Number.isFinite(qualifyingTime(1)));
  console.log("Contracts, class progression, liveries, medals and Phantom championship passed");
- clips={};highlights=[];
- for(let k=0;k<500;k++){
+ highlights=[];
+ for(let k=0;k<13500;k++){
    Fe=k*.05;El.s=60+k;re[1].s=100+k*.5;El.strike=k<40?-1:2;
    recordFrame();
  }
- assert(clips.contact.frames.length>40&&clips.pass.frames.length>40);
- openReplay(()=>{});assert.equal(reel.cuts.length,3);
+ assert.equal(highlights[0].t,0);assert(highlights.at(-1).t>674);assert(highlights.length<=3000);
+ openReplay(()=>{});assert.equal(reel.t,0);
  // Adjacent samples either side of a tile seam must not jerk the camera.
  const cam=window.lastCamera,ship=new oe;
  const mock=[0,1,2].map(i=>({u:new hi(0,1,0),f:new hi(0,0,-1),right:new hi(1,0,0),turn:0}));
@@ -2236,10 +2242,8 @@ function exerciseOffline(){
  const at=t=>{renderCut({t},samples,.016);return position};
  assert(Math.abs(at(1.001)-2*at(1)+at(.999))<.00001);
  ln.draw=original;
- for(const cut of reel.cuts){
-   reel.t=cut.frames.at(-1).t;drawReplay(.05);
- }
- assert.equal(reel.index,2);assert(!reel.playing);pl("leaveReplay").onclick();
+ reel.t=reel.end-1;drawReplay(.1);assert(Math.abs(reel.end-reel.t-.97)<.001);
+ reel.t=reel.end;drawReplay(.05);drawReplay(1);assert.equal(_l,"end");assert(!reel);
  for(const [id,k] of [[1,450],[2,1350],[3,340],[4,166],[8,269],[10,626],[12,205]]){
    const scene=new it,t=yc(id),show=circuitMoment(scene,t,id);
    show(4,t[k].pos,{s:k},"race");scene.updateMatrixWorld();
@@ -2265,7 +2269,7 @@ function exerciseOffline(){
    mirror(new hi(5,0,0),.8,false);
  }
  Mm(ledScene);metal.dispose();asphalt.dispose();
- console.log("Bounded highlights, playback and trackside events passed");
+ console.log("Full race replay, playback and trackside events passed");
 }
 
 function exerciseApex(){
@@ -2584,6 +2588,10 @@ function exerciseVehicles(){
   car.s=11;wear([car],0,true);assert.equal(paint.version,initial+2);
   assert.equal(car.damage,0);Mm(scene);mat.dispose();
   console.log("Rail reflections, rain, dirt, platinum, gold, hub contact and visual load transfer passed");
+  const osprey=Qr(9,garagePaint[4],1);
+  assert(osprey.body.getObjectByName("OS-3 Team lacquer"));
+  assert(osprey.jets.length===2&&osprey.jets.every(j=>Math.abs(j.plume.position.x)<.4));
+  Mm(osprey.group);
   const skylance=Qr(6,garagePaint[0],1);
   skylance.body.traverse(part=>{
     if(part.geometry?.type==="CylinderGeometry"&&part.position.x===0&&part.position.z===.28)

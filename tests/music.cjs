@@ -65,7 +65,7 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   player.ended=true;player.onended();assert.notEqual(currentSong,16);assert(!player.paused);
   assert.equal(panel.dataset.state,"loading");assert.equal(pl("songArtist").textContent,"");
   const missing=currentSong;player.error={};player.onerror();assert.notEqual(currentSong,missing);
-  player.onplaying();musicChoice=3;syncRaceMusic(true);assert(player.loop);assert.equal(currentSong,2);
+  player.onplaying();musicChoice=3;syncRaceMusic(true);assert(!player.loop);assert.equal(currentSong,2);
   chooseSong(4);syncRaceMusic();player.onplaying();
   assert.equal(pl("songArtist").textContent,"VECR");assert.equal(pl("songTitle").textContent,"Redline");
   panel.onanimationend({target:drawer,animationName:"songStill"});assert(panel.hidden);
@@ -97,10 +97,14 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   pl("songDrawer").onclick();assert(!picker.hidden);
   list.onclick({target:{closest:()=>({dataset:{song:"5"}})}});
   assert(picker.hidden&&!shelf.hidden);
-  assert.equal(currentSong,5);assert.equal(musicChoice,6);assert(player.loop);
+  assert.equal(currentSong,5);assert.equal(musicChoice,6);assert(!player.loop);
   assert.equal(localStorage["vecr.song"],raceTracks[5][1]);
   _l="race";syncRaceMusic(true);assert.equal(player.src,raceTracks[5][1]);
   player.onplaying();assert.equal(pl("songTitle").textContent,"Slipstream");
+  player.currentTime=13;pl("pauseMusic").onclick();assert(player.paused);
+  syncRaceMusic(true);assert(player.paused);assert.equal(player.currentTime,13);
+  pl("pauseMusic").onclick();assert(!player.paused);assert.equal(player.currentTime,13);
+  player.ended=true;player.onended();assert.notEqual(currentSong,5);assert.equal(musicChoice,0);
   pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
   ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
   ft=false;syncRaceMusic();assert.equal(player.src,raceTracks[1][1]);
@@ -117,4 +121,4 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   musicLevel=0;syncRaceMusic();assert(player.paused);
   console.log("Drawer controls, all tracks, persistence, race start, shuffle and global mute passed");
 `,state);
-console.log("Streaming, garage continuity, pause selection, skip, resume, automatic advance, offline fallback, pinned track and mute passed");
+console.log("Streaming, garage continuity, pause selection, skip, resume, automatic advance, offline fallback, manual selection and mute passed");
