@@ -1451,7 +1451,8 @@ console.log("Contact and exit tests passed")
  localStorage={getItem:key=>settings.get(key)??null,setItem:(key,value)=>settings.set(key,value)};
  const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
- // Persist the chosen colour before switching models.
+ // Start on a shared-paint chassis even when the menu randomised a concept bike.
+ const initialModel=le;pickChassis(0);
  settings.set("vecr.paint",String(Uc));
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
  assert.deepEqual(garageOrder.slice(4,6).map(id=>de[id][0]),["Manta","Tatsumaki"]);
@@ -1497,7 +1498,7 @@ console.log("Contact and exit tests passed")
  Tr();buttons[5].onclick();
  const track=Qi;buttons.at(-2).onclick();
  assert.equal(_l,"count");assert(gridWaiting);assert.equal(Qi,track);assert.equal(Ha[0],4);assert(!Oe);
- It();le=previousModel;
+ It();pickChassis(initialModel);
  box.querySelectorAll=query;
  console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
 }
@@ -2136,9 +2137,9 @@ function exerciseEvents(){
  lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
  lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
  wm=oldQuality;
- for(const [model,family] of [[9,"Cycle"],[0,"Canopy"],[13,"Formula"],[14,"Touring"]]){
+ for(const [model,family] of [[9,"Cycle"],[0,"Canopy"],[13,"Formula"],[14,"Touring"],[15,"Cycle"],[16,"Cycle"],[17,"Cycle"],[18,"Cycle"],[19,"Cycle"],[20,"Cycle"],[21,"Cycle"],[22,"Cycle"],[23,"Cycle"]]){
    const shell=cockpitShell(lampScene,model),cam=new te(71,.46,.18,4200);
-   shell(cam,1,El,Fe);const frame=lampScene.getObjectByName(family+" cockpit");
+   shell(cam,1,El,Fe);const frame=lampScene.getObjectsByProperty("name",family+" cockpit").at(-1);
    assert(frame.visible&&frame.geometry.attributes.position.array.every(Number.isFinite));
    shell(cam,0,El,Fe);assert(!frame.visible);
  }
@@ -2638,7 +2639,64 @@ function exerciseVehicles(){
   const osprey=Qr(9,garagePaint[4],1);
   assert(osprey.body.getObjectByName("OS-3 Team lacquer"));
   assert(osprey.jets.length===2&&osprey.jets.every(j=>Math.abs(j.plume.position.x)<.4));
+  const panels=osprey.body.getObjectByName("OS-3 Team lacquer").geometry.attributes.position;
+  let halfWidth=0;
+  for(let j=0;j<panels.count;j++)if(panels.getZ(j)>1.5)halfWidth=Math.max(halfWidth,Math.abs(panels.getX(j)));
+  assert(halfWidth>.95&&halfWidth<1.04);
   Mm(osprey.group);
+  assert.deepEqual(de.slice(15).map(m=>m[0]),["Anvil","Jackal","Comet","Dune","Scarlet","Ion","Harrier","Stratos","Herbert"]);
+  const previous=le,original=Uc;
+  pickChassis(18);pickChassis(19);
+  assert.equal(garagePaint[Uc],"#c50c18");
+  pickChassis(20);assert.equal(garagePaint[Uc],"#f4f0e4");
+  pickChassis(previous);assert.equal(Uc,original);
+  for(const model of [15,16,17,18,19,20,21,22,23]){
+    const moto=Qr(model,garagePaint[4],1);
+    assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
+    for(const wheel of moto.wheels){
+      const cap=wheel.roll.getObjectByName("Disc Tinted wheel cover")||wheel.roll.getObjectByName("Rim Tinted wheel cover");
+      if([15,18].includes(model)){
+        assert(cap?.material.transparent&&!cap.material.depthWrite);
+        assert(cap.material.opacity>.3&&cap.material.opacity<.65);
+        const paint=moto.body.children.find(m=>m.material?.name==="Team lacquer");
+        assert(paint&&!paint.material.transparent);
+      }else assert(!cap);
+      if(model===19){
+        const disc=wheel.roll.getObjectByName("Disc Solid enamel");
+        assert(disc&&!disc.material.transparent&&disc.material.opacity===1);
+        assert(disc.material.color.equals(new ol(garagePaint[4])));
+      }
+    }
+    const single=model===21||model===22;
+    assert.equal(moto.jets.length,single?1:2);
+    if(single){
+      assert.equal(moto.jets[0].plume.position.x,0);
+      const world=new it();world.add(moto.group);
+      const lights=raceLighting(world,[moto],0xffffff);
+      lights(1,[{i:0,driving:true,power:1,v:24}],1,3,false);
+      const wake=world.getObjectByName("Turbo wakes").geometry.attributes.color;
+      assert(wake.getW(0)>0&&wake.getW(wake.count/2)===0);
+      world.remove(moto.group);Mm(world);
+    }
+    if(model===19){
+      const [front,rear]=moto.wheels;
+      assert(front.radius>rear.radius&&rear.hub.position.z-front.hub.position.z>6.3);
+      assert(moto.jets.every(j=>j.plume.position.y>rear.radius*2-.83));
+    }
+    assert(moto.jets.every(j=>j.plume.position.z>3.9&&j.orb.position.y===j.plume.position.y));
+    const proxy=distantBody(moto,model,garagePaint[4]);
+    assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
+    Mm(moto.group);
+    Qi=0;le=model;an(false);beginCountdown();_l="race";Fe=2;Ym=false;
+    assert.equal(El.model,model);assert.equal(re.length,16);
+    N6.KeyW=true;N6.ArrowRight=true;
+    for(let j=0;j<40;j++){ym(.012);f2(.012)}
+    N6.KeyW=N6.ArrowRight=false;
+    assert(El.v>0&&Number.isFinite(El.x)&&El.s>0);
+    assert(window.testShip.body.matrixWorld.elements.every(Number.isFinite));
+    It();
+  }
+  console.log("Osprey tail profile and nine new race starts passed");
   const skylance=Qr(6,garagePaint[0],1);
   skylance.body.traverse(part=>{
     if(part.geometry?.type==="CylinderGeometry"&&part.position.x===0&&part.position.z===.28)
@@ -3087,7 +3145,7 @@ function exerciseEngines(){
   an(false);assert.equal(El.model,le);f2(.016);assert.equal(window.testShip.engine.id,"grid");
   localStorage={getItem(){throw Error("disabled")}};
   assert.equal(fittedEngine(0).id,"factory");
-  console.log("Engine fitting, 75 chassis combinations, pulses, sounds, mute and race handoff passed");
+  console.log("Engine fitting, "+de.length*engines.length+" chassis combinations, pulses, sounds, mute and race handoff passed");
 }
 
 function exerciseTeams(){
