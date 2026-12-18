@@ -6,11 +6,11 @@ The 30-round championship starts at Sky Carnival, visits Spa in round 15 and fin
 
 Cornwall joins Plymouth City in Devon on page one. Falmouth occupies round 5 (storage ID 31). Polar Rift remains archived under ID 1 with its original times and ghosts. An older championship keeps its points and replaces the retired round in its saved order.
 
-The 26,579.64 m VASTA Track 04 loop starts at Events Square. Its 14,766 samples drive the road mesh and the distance lookup for 3,120 simulation steps. High Street passes beneath the mapped upper storey of way 656533927, between 656533924 and Ludgate House (656533926), at 6,074.76–6,081.88 m. Raised shoulders fade at covered sections. Two rural stretches at 16,900–17,240 m and 17,620–18,330 m have breakable hedges.
+The 26,579.64 m VASTA Track 04 loop starts at Events Square. Its 14,766 survey samples drive the distance lookup for 3,120 simulation steps. Tight bends receive extra curve samples shared by the road, rails and craft. The town and road use 5.3 world units per metre to give the field passing room, including beneath the High Street link. High Street passes beneath the mapped upper storey of way 656533927, between 656533924 and Ludgate House (656533926), at 6,074.76–6,081.88 m. Raised shoulders fade at covered sections. Two rural stretches at 16,900–17,240 m and 17,620–18,330 m have breakable hedges.
 
 The adapted map database is embedded in `rivieraData()` in `index.html`. Map data © [OpenStreetMap contributors](https://www.openstreetmap.org/copyright), available under [ODbL 1.0](https://opendatacommons.org/licenses/odbl/1-0/). Contains Environment Agency information © Environment Agency copyright and/or database right, licensed under the [Open Government Licence v3.0](https://www.nationalarchives.gov.uk/doc/open-government-licence/version/3/). Elevations are partly estimated. Road widening, fictional connections, banking and architectural detailing are game adaptations.
 
-Run `node tests/race.cjs --riviera` to check the archive migration, passage, banking, hedge impacts and a three-lap race with 16 entrants.
+Run `node tests/race.cjs --riviera` to check the archive migration, passage, two-wide clearance, edge angles, opening traffic, banking, hedge impacts and a three-lap race with 16 entrants.
 
 ## Second page
 

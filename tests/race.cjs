@@ -72,6 +72,9 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  message("BOOST");message("");
  const first=state.dust;assert.equal(first.children.length,24);
  assert(first.children.every(p=>p.textContent==="BOOST"&&p.style.clipPath.startsWith("inset(")));
+ assert(first.children.every(p=>p.style.transformOrigin==="50% 50%"));
+ const drift=first.children.map(p=>parseFloat(p.style["--dx"]));
+ assert(Math.min(...drift)<0&&Math.max(...drift)>0);
  message("CHARGING");assert(first.removed);
  message("");const second=state.dust;
  for(const piece of second.children)second.onanimationend({target:piece});
@@ -263,6 +266,7 @@ function exercise(){
    assert(gridWaiting&&pl("veLoad").classList.contains("ready"));
    const button=pl("tracks").children.find(b=>+b.dataset.n===id);
    assert(/^#[a-f0-9]{6}$/i.test(button.style["--track"]));
+   if(id===31)assert.equal(button.style["--track"],"#ffd34d");
    assert(button.innerHTML.includes("<polygon")&&!/undefined|NaN/.test(button.innerHTML));
    if(qi.gp||qi.spa){
      const state=_l,clock=Vm,w=innerWidth,h=innerHeight;
@@ -2798,11 +2802,13 @@ function exerciseRoads(){
     const roads=scene.children.filter(m=>m.name==="Racing surface");
     assert(roads.length);
     const rows=new Map(),surface=track.ribbon||track;
+    const surveyIndex=track.ribbon&&new Map(surface.map((t,i)=>[Math.round(t.m*4*falData.road.length/surface.metres),i]));
     for(const mesh of roads){
       const {position,normal,uv,color}=mesh.geometry.attributes;
       assert(mesh.geometry.index&&position.count===normal.count);
       for(let i=0;i<position.count;i++){
-        const j=Math.round(uv.getY(i)*(surface.repeats?surface.length/surface.repeats:4))%surface.length,k=Math.round(uv.getX(i)*10);
+        const j=surveyIndex?surveyIndex.get(Math.round(uv.getY(i)*4*falData.road.length/surface.repeats)%(4*falData.road.length)):Math.round(uv.getY(i)*4)%surface.length;
+        const k=Math.round(uv.getX(i)*10);
         const p=new hi().fromBufferAttribute(position,i),v=new hi().fromBufferAttribute(normal,i);
         assert(Math.abs(v.length()-1)<1e-5&&v.dot(surface[j].u)>.09);
         const expected=track.ribbon?falPoint(surface[j],(k-5)/5):track[j].pos.clone().addScaledVector(track[j].right,(k*3-15)*wc*track[j].width);
@@ -2864,9 +2870,26 @@ function exerciseRiviera(){
   memorySeason=null;It();
   Qi=31;an(false);_l="race";Ym=true;
   const track=qi,n=track.length;
-  assert.equal(re.length,16);assert.equal(track.ribbon.length,14766);
+  assert.equal(re.length,16);assert.equal(falData.road.length,14766);assert(track.ribbon.length>14766);
   assert.equal(track.zones.length,5);assert.equal(track.step*n,26579.64);
   assert.equal(falData.buildings.length,5794);
+  // Two of the widest hulls must fit, with clearance, even on High Street.
+  const hull=Math.max(...chassisHulls.map(h=>h.span));
+  const edge=(j,x)=>falPoint(track.ribbon[(j+track.ribbon.length)%track.ribbon.length],x);
+  for(const [i,t] of track.ribbon.entries()){
+    assert(t.width*De>2*hull+1);
+    for(const side of [-1,1]){
+      const a=edge(i,side),before=a.clone().sub(edge(i-1,side)),after=edge(i+1,side).sub(a);
+      before.y=after.y=0;
+      assert(before.angleTo(after)<Math.PI/15,"Angular kerb "+i+" "+before.angleTo(after));
+    }
+  }
+  const pair=re.slice(0,2);
+  for(const m of [553,615,6078]){
+    pair.forEach((r,i)=>Object.assign(r,{oldS:track.toTick(m)-i*.1,s:track.toTick(m)+i*.1,x:i?.48:-.48}));
+    falTraffic();
+    assert(pair[1].s>pair[0].s&&pair[0].x<-.45&&pair[1].x>.45);
+  }
   const link=falData.buildings.find(b=>b[0]===656533927);
   assert.equal(link[6],"tunnel");
   for(const id of [656533924,656533926]){
@@ -2911,7 +2934,10 @@ function exerciseRiviera(){
     ym(.012);
     if(tick%400===0){f2(.016);d2()}
     if(tick%2400===0)console.log("Riviera",Math.round(Fe),road.sector,Math.floor(El.s));
-    for(const car of re)assert(Number.isFinite(car.s+car.x+car.v));
+    for(const car of re){
+      assert(Number.isFinite(car.s+car.x+car.v));
+      if(car.s>15&&car.s<100)assert(car.s>car.oldS,"Opening grid stalled at "+car.s);
+    }
   }
   assert(El.done&&El.laps.length===3);
   assert(seen.has("High Street tunnel")&&seen.has("Swanpool"));
