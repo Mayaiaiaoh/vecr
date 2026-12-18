@@ -217,8 +217,13 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 }
 @keyframes callIn{from{opacity:0;transform:translateY(-.15em) scale(.94)}}
 .callDust{position:relative;visibility:hidden;max-width:100%}
-.callDust span{position:absolute;inset:0;visibility:visible;animation:scatter .24s ease-out both}
-@keyframes scatter{to{opacity:0;transform:translate(var(--dx),var(--dy))}}
+/* Animate each clipped piece around its own centre. The hidden line holds the layout. */
+.callDust span{position:absolute;inset:0;visibility:visible;pointer-events:none;animation:scatter .36s linear both}
+@keyframes scatter{
+  from{opacity:1;transform:translate(0,0) rotate(0deg) scale(1)}
+  40%{opacity:.8;transform:translate(calc(var(--dx) * .24),var(--lift)) rotate(calc(var(--spin) * .22)) scale(1.12)}
+  to{opacity:0;transform:translate(var(--dx),var(--dy)) rotate(var(--spin)) scale(1.32)}
+}
 #call.goCall{font-size:clamp(34px,6.9vw,106px)}
 #lane{font:900 italic clamp(12px,1.5vw,17px)/1.1 Arial;color:#5effa3;background:#031d20e8;padding:4px 10px;border-bottom:2px solid #46ff92;text-shadow:none}
 #call:empty,#lane:empty{display:none}
@@ -14744,9 +14749,13 @@ function scatterCall(node){
     const piece=document.createElement("span"),col=i%8,row=Math.floor(i/8);
     piece.textContent=node.textContent;
     piece.style.clipPath="inset("+row*100/3+"% "+(7-col)*12.5+"% "+(2-row)*100/3+"% "+col*12.5+"%)";
-    piece.style.setProperty("--dx",((col-3.5)*.16+Math.sin(i*7)*.34)+"em");
-    piece.style.setProperty("--dy",((row-1)*.48+Math.cos(i*5)*.38)+"em");
-    piece.style.animationDelay=((i*37)%8)*10+"ms";
+    // The right edge lifts first, then the gust pulls the remaining pieces after it.
+    piece.style.transformOrigin=(col+.5)*12.5+"% "+(row+.5)*100/3+"%";
+    piece.style.setProperty("--dx",(2.8+col*.22+Math.sin(i*7)*1.1)+"em");
+    piece.style.setProperty("--lift",(-.15+Math.cos(i*5)*.23)+"em");
+    piece.style.setProperty("--dy",(-.42+(row-1)*.28+Math.sin(i*3)*.49)+"em");
+    piece.style.setProperty("--spin",(Math.cos(i*4)*36)+"deg");
+    piece.style.animationDelay=((7-col)*13+(i*17)%23)+"ms";
     dust.append(piece);
   }
   node.before(dust);callDust=dust;
