@@ -83,7 +83,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1447,7 +1447,7 @@ console.log("Contact and exit tests passed")
  localStorage={getItem:key=>settings.get(key)??null,setItem:(key,value)=>settings.set(key,value)};
  const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
- // Persist the chosen colour before switching models. Osprey defaults to orange on a fresh profile.
+ // Persist the chosen colour before switching models.
  settings.set("vecr.paint",String(Uc));
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
  assert.deepEqual(garageOrder.slice(4,6).map(id=>de[id][0]),["Manta","Tatsumaki"]);
@@ -1498,7 +1498,7 @@ console.log("Contact and exit tests passed")
  console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
 }
 wm=3;an(true);
-const lineup=Ha.join();
+const lineup=Ha.slice(),drivers=Pr.slice();
 assert.equal(new Set(Ha).size,8);
 const savedPaint=Uc;
 for(Uc=0;Uc<garagePaint.length;Uc++)assert.equal(new Set(re.map(r=>teamColour(r.i))).size,8);
@@ -1506,13 +1506,17 @@ Uc=savedPaint;
 for(const r of re){
  assert.equal(Ha[r.i],Ha[r.i^1]);assert.equal(teamColour(r.i),teamColour(r.i^1));
 }
-let expectedPoints=0,previousGrid=null;
+let expectedPoints=0,previousGrid=null,priorModels=null;
 for(const id of championshipOrder){
  assert(re.every(r=>r.energy===100),"All 16 racers start with full energy");
  assert.equal(El.slot,16);assert.equal(new Set(re.map(r=>r.slot)).size,16);
  assert(re.every(r=>r.s>0&&r.s<11));
  if(previousGrid)assert.equal(re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i).join(),previousGrid);
- assert.equal(Qi,id);assert.equal(Ha.join(),lineup);assert.equal(_l,"count");
+ assert.equal(Qi,id);assert.equal(Ha[0],lineup[0]);assert.deepEqual(Pr,drivers);
+ assert.equal(new Set(Ha).size,8);assert(Ha.every((m,i)=>Ha[i^1]===m));
+ if(priorModels)assert(Ha.slice(2).every((id,i)=>id!==priorModels[i+2]));
+ priorModels=Ha.slice();
+ assert.equal(_l,"count");
  assert(pl("ceremony").hidden&&gridWaiting&&pl("veLoad").classList.contains("ready"));
  const gridS=El.s;
  xm(dt%cameraCycle.length);cinematics=true;
@@ -1637,7 +1641,7 @@ console.log("Championship points, podium, team continuity, standings and restart
 {
  const storage=localStorage,prefs=new Map();
  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
- an(true);const original=Ha.join(),appearance=paintKey();
+ an(true);const original=nextModels(Ha,championshipOrder[1]).join(),appearance=paintKey();
  for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
  Fe=El.done;I2();const scores=u6.join();It();
  memorySeason=undefined;randomEntry();
@@ -2230,9 +2234,9 @@ function exerciseOffline(){
  Vm+=11;El.burst=false;onboardAlerts();El.burst=true;onboardAlerts();
  assert.equal(speechSynthesis.lines.length,n+1);
  console.log("Left and right air brakes, pitch, landing and short tap Boost call passed");
- It();careerMenu();button("Sign · "+de[le][0]).onclick();assert.equal(ma,0);
+ It();careerMenu();button("Sign · "+constructorFor().name).onclick();assert.equal(ma,0);
  for(let k=0;k<9;k++){
-   if(k&&k%3===0){It();careerMenu();button("Sign · "+de[le][0]).onclick()}
+   if(k&&k%3===0){It();careerMenu();button("Sign · "+constructorFor().name).onclick()}
    Om();El.laps=[45];creditPilot(1,El,k===8,1,true);creditPilot(1,El,true,1,true);
    assert.equal(pilotLog.races,k+1);
  }
@@ -3053,4 +3057,48 @@ function exerciseEngines(){
   localStorage={getItem(){throw Error("disabled")}};
   assert.equal(fittedEngine(0).id,"factory");
   console.log("Engine fitting, 75 chassis combinations, pulses, sounds, mute and race handoff passed");
+}
+
+function exerciseTeams(){
+  finishLoad();pl("panel").hidden=true;
+  const prefs=new Map();
+  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v),removeItem:k=>prefs.delete(k)};
+  for(const team of raceTeams){
+    Tr();pl("teamFit").onchange({target:{value:team.name}});
+    assert.equal(constructorFor(),team);assert.equal(Pr[1],team.drivers[1]);
+    assert.equal(new Set(Pr).size,16);
+    an(false);assert.equal(El.team,team.name);assert.equal(re[1].team,El.team);
+    assert.equal(new Set(re.map(r=>r.team)).size,8);
+    assert.equal(new Set(re.map(r=>teamColour(r.i))).size,8);
+    assert.equal(teamTable(re).length,8);assert(pl("gridHint").textContent.includes(team.name));
+    It();
+  }
+  startEntry();assert.equal(constructorFor().name,"LUCKY");
+  an(true);assert(!pl("gridCar").hidden);
+  const former=le,other=Ha[2];
+  changeGridCar({target:{value:String(other)}});
+  assert.equal(El.model,other);assert.equal(re[1].model,other);assert.equal(Ha[2],former);
+  assert.deepEqual(readSeason().models,Ha);assert.equal(new Set(Ha).size,8);
+  qualifiedGrid=Pr.map((_,i)=>i);
+  changeGridCar({target:{value:String(former)}});assert.equal(El.model,other);
+  qualifiedGrid=null;
+  const first=Ha.slice(),crew=Pr.join();
+  for(const r of re){r.done=100+r.i;r.laps=[32,34,33]}
+  Fe=El.done;I2();const points=u6.join(),saved=readSeason();
+  assert.equal(saved.team,"LUCKY");assert.equal(teamTable(finishOrder())[0].name,"LUCKY");
+  pl("advance").onclick();assert.deepEqual(saved.models,Ha);assert.equal(Pr.join(),crew);
+  assert.equal(Ha[0],first[0]);assert(Ha.slice(2).every((m,i)=>m!==first[i+2]));
+  It();Tr();chooseTeam({target:{value:"BONES"}});It();
+  restoreSeason(saved);assert.equal(Pr.join(),crew);assert.equal(u6.join(),points);
+  assert.deepEqual(Ha,saved.models);assert.equal(constructorFor().name,"LUCKY");
+  It();restoreSeason({...saved,team:undefined});assert.equal(constructorFor().name,"ARGYLE");
+  It();f2(.016);
+  const ship=window.testShip,eye=window.lastCamera.position.clone(),centre=ship.group.position.clone();
+  const pointer={button:0,pointerId:65,clientX:100};
+  assert(beginOrbit(pointer));dragOrbit({...pointer,clientX:100+Math.min(700,innerWidth*.86)/2});f2(.016);
+  assert(eye.distanceTo(window.lastCamera.position)>20);assert(centre.distanceTo(ship.group.position)<.001);
+  dragOrbit({...pointer,clientX:100+Math.min(700,innerWidth*.86)});f2(.016);
+  assert(eye.distanceTo(window.lastCamera.position)<.001);
+  releaseJets(pointer);assert(!orbitDrag);
+  console.log("Eight constructors, driver pairs, chassis rotation, saved grids, legacy saves and full menu orbit passed");
 }
