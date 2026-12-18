@@ -4926,7 +4926,45 @@ function Rr(){
     return v.multiplyScalar(1/36);
   });
   l=new F$(smooth,true);l.arcLengthDivisions=6400;
-  let i=l.getSpacedPoints(960);i.pop();let e=$.filter(H=>H[3]).map(([H,c,n,m])=>{let r=0,s=new om(H,c,n);for(let d=1;d<i.length;d++)s.distanceToSquared(i[d])<s.distanceToSquared(i[r])&&(r=d);return[r,m]}),t=e[0][1],a=i.map((H,c)=>{let n=e.find(j=>j[0]===c);n&&(t=n[1]);let m=j=>i[(c+j+960)%960],r=m(1).clone().sub(m(-1)).normalize(),s=r.clone().cross(new om(0,1,0)).normalize(),d=Math.tanh(m(5).clone().add(m(-5)).addScaledVector(H,-2).dot(s)*.155);s.applyAxisAngle(r,d*.16);let f=s.clone().cross(r).normalize(),B=new _i().setFromRotationMatrix(new ii().makeBasis(s,f,r.clone().negate()));return{pos:H,f:r,right:s,u:f,q:B,turn:d,sector:t,sign:n?.[1],park:H.z<-290,hoe:H.z>1220||t==="Sutton Harbour",air:0,pad:c%60>=39&&c%60<=42?[0,-.56,.56,-.56,0,.56,.56,-.56][Z6(c/60)%8]:null}});return a.step=l.getLength()/960,a.town=!0,a}// Plymouth • one shared atlas, with each elevation split at real floor heights.
+  const points=l.getSpacedPoints(960);points.pop();
+  const n=points.length,at=j=>points[(j+n)%n];
+  // Keep the street plan intact. Filter height and roll separately around the
+  // closed lap so an S bend cannot flip the kerb from full bank to full bank.
+  function soften(values,radius){
+    return values.map((v,j)=>{
+      let total=v*(radius+1);
+      for(let k=1;k<=radius;k++)
+        total+=(values[(j+k)%n]+values[(j+n-k)%n])*(radius+1-k);
+      return total/((radius+1)**2);
+    });
+  }
+  const heights=soften(points.map(p=>p.y),6);
+  points.forEach((p,j)=>p.y=heights[j]);
+  const signs=new Map();
+  for(const [x,y,z,label] of $){
+    if(!label)continue;
+    const site=new om(x,y,z);
+    let nearest=0;
+    for(let j=1;j<n;j++)if(site.distanceToSquared(points[j])<site.distanceToSquared(points[nearest]))nearest=j;
+    signs.set(nearest,label);
+  }
+  const tangents=points.map((p,j)=>at(j+1).clone().sub(at(j-1)).normalize());
+  const sides=tangents.map(f=>f.clone().cross(pm).normalize());
+  const turns=points.map((p,j)=>Math.tanh(at(j+5).clone().add(at(j-5)).addScaledVector(p,-2).dot(sides[j])*.155));
+  const roll=soften(soften(turns,6),4);
+  let sector=$[0][3];
+  const track=points.map((pos,j)=>{
+    const sign=signs.get(j);
+    if(sign)sector=sign;
+    const f=tangents[j],right=sides[j].applyAxisAngle(f,.085*roll[j]);
+    const u=right.clone().cross(f).normalize(),q=new _i().setFromRotationMatrix(new ii().makeBasis(right,u,f.clone().negate()));
+    return {pos,f,right,u,q,turn:turns[j],sector,sign,park:pos.z<-290,hoe:pos.z>1220||sector==="Sutton Harbour",air:0,
+      pad:j%60>=39&&j%60<=42?[0,-.56,.56,-.56,0,.56,.56,-.56][Z6(j/60)%8]:null};
+  });
+  track.step=l.getLength()/n;track.town=true;
+  return track;
+}
+// Plymouth • one shared atlas, with each elevation split at real floor heights.
 // The drawing seed is separate from the one used to place the buildings.
 function plymouthFacades(scene){
   let seed=1976;
@@ -5106,7 +5144,7 @@ j(h,16,6,71,24,60,12430228),j(h,29,6,74,3,65,u)}L("PLYMOUTH STATION",-49,25,40,8
     }
   }
   L("SUTTON HARBOUR",617,19,1116,35,5,-mt/2);for(let o=0;o<320;o++){let h=c()*2400-1280,M=c()*1440-210;if((M>880&&h>590)||(M<70&&h>-205&&h<161)||(M>490&&M<745&&h>128&&h<463)||(M>840&&M<981&&h>-173&&h<5))continue;if(l.some(q=>(h-q.pos.x)**2+(M-q.pos.z)**2<118**2))continue;let P=c()*63+15;city.block(h,0,M,0,60,P,54,16+o%4);
-j(h,P,M,63,3,57,5201254);}for(let o=0;o<960;o++){let h=l[o],{pos:M,right:P,f:q}=h,C=Math.atan2(q.x,q.z);if(h.sign&&o>16){let O=M.clone().addScaledVector(P,17*h.width);L(h.sign.toUpperCase(),O.x,M.y+9.2,O.z,19,3.2,C+mt),l.every(r=>(r.pos.x-O.x-P.x*4)**2+(r.pos.z-O.z-P.z*4)**2>22**2)&&j(O.x+P.x*4,M.y+4,O.z+P.z*4,.44,9,.44,u)}for(let O of[-1,1]){let b=M.clone().addScaledVector(P,O*22*h.width);if(h.park||h.hoe){if(h.sector==="Home Park"||h.hoe&&O===-1||o%4||(h.sector==="Playing fields"||h.sector==="Central Park descent")&&(b.addScaledVector(P,O*39),o%12))continue;let T=8+c()*9;if(l.some(r=>r.pos.distanceToSquared(b)<(22+T*.48)**2))continue;if(j(b.x,b.y+T*.38,b.z,1.3,T*.9,1.3,6439728),B(s,b.x,b.y+T,b.z,T*.38,T*.56,T*.47,[4419895,5667109,3237186][o%3]),h.park&&o%12===0){let al=b.clone().addScaledVector(P,O*15);B(s,al.x,al.y+9,al.z,8,12,7,4351540)}}else{let Hl=function(W,G,rl,gl,Dl,Ml,bl){let Ql=T.clone().addScaledVector(P,O*W).addScaledVector(q,rl);j(Ql.x,Ql.y+G,Ql.z,gl,Dl,Ml,bl,C)};if(l.some(r=>(r.pos.x-b.x)**2+(r.pos.z-b.z)**2<24**2))continue;if((M.z>850&&M.x>450&&b.x>M.x)||(M.z<160&&M.x>-210)||(M.z>734&&M.z<830&&b.z<M.z)||(M.z>735&&M.x<65&&M.x>-152))continue;if(o%5===0&&(j(b.x,b.y+5,b.z,.4,11,.4,u),j(b.x,b.y+10.7,b.z,3,.45,.8,Z,C)),o%3||h.sector==="Royal Parade"&&O>0)continue;let T=M.clone().addScaledVector(P,O*(h.sector==="Armada Way"?49:38)),al=13+Z6(c()*4)*4.1;if(l.some(r=>(r.pos.x-T.x)**2+(r.pos.z-T.z)**2<35**2))continue;const variant=Z6(c()*4);
+j(h,P,M,63,3,57,5201254);}for(let o=0;o<960;o++){let h=l[o],{pos:M,right:P,f:q}=h,C=Math.atan2(q.x,q.z);if(h.sign&&o>16){let O=M.clone().addScaledVector(P,17*h.width);L(h.sign.toUpperCase(),O.x,M.y+9.2,O.z,19,3.2,C+mt),l.every(r=>(r.pos.x-O.x-P.x*4)**2+(r.pos.z-O.z-P.z*4)**2>22**2)&&j(O.x+P.x*4,M.y+4,O.z+P.z*4,.44,9,.44,u)}for(let O of[-1,1]){let b=M.clone().addScaledVector(P,O*22*h.width);if(h.park||h.hoe){if(h.sector==="Home Park"||h.hoe&&O===-1||o%4||(h.sector==="Playing fields"||h.sector==="Central Park descent")&&(b.addScaledVector(P,O*39),o%12))continue;let T=8+c()*9;if(l.some(r=>r.pos.distanceToSquared(b)<(22+T*.48)**2))continue;if(j(b.x,b.y+T*.38,b.z,1.3,T*.9,1.3,6439728),B(s,b.x,b.y+T,b.z,T*.38,T*.56,T*.47,[4419895,5667109,3237186][o%3]),h.park&&o%12===0){let al=b.clone().addScaledVector(P,O*15);B(s,al.x,al.y+9,al.z,8,12,7,4351540)}}else{let Hl=function(W,G,rl,gl,Dl,Ml,bl){let Ql=T.clone().addScaledVector(P,O*W).addScaledVector(q,rl);j(Ql.x,Ql.y+G,Ql.z,gl,Dl,Ml,bl,C)};if(l.some(r=>(r.pos.x-b.x)**2+(r.pos.z-b.z)**2<24**2))continue;if((M.z>850&&M.x>450&&b.x>M.x)||(M.z<160&&M.x>-210)||(M.z>734&&M.z<830&&b.z<M.z)||(M.z>735&&M.x<65&&M.x>-152))continue;if(o%5===0&&(j(b.x,b.y+5,b.z,.4,11,.4,u),j(b.x,b.y+10.7,b.z,3,.45,.8,Z,C)),o%3||h.sector==="Royal Parade"&&O>0)continue;let T=M.clone().addScaledVector(P,O*(h.sector==="Armada Way"?53:43)),al=13+Z6(c()*4)*4.1;if(l.some(r=>(r.pos.x-T.x)**2+(r.pos.z-T.z)**2<40**2))continue;const variant=Z6(c()*4);
 const centre=["Armada Way","Drake Circus","City centre","Royal Parade","North Cross"].includes(h.sector);
 const style=centre?6+variant%2:[0,1,2,3,4,5][(variant+o)%6];
 const shop=(variant+Math.floor(o/3)+(O>0?1:4))%8;
@@ -6962,20 +7000,16 @@ return H}function Xe($,l,i){let e=document.createElement("canvas");e.width=$,e.h
       }
     }
     ctx.fillStyle="#e1e3d8";for(const x of [76,929])ctx.fillRect(x,0,19,h);
-    ctx.fillStyle="#171b22";ctx.fillRect(0,0,w,3);
+
   });
 }
-function Vj($){if($===9||$===2||$>=10)return spaAsphalt();return Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}t(["#39415a","#435569","#322d46","#53454a","#01000b","#356074","#574a39","#492c5a","#545665","#454957"][$],0,0,i,e);for(let a=0;a<15e3;a++)t(a%2?"#ffffff09":"#02031a12",Math.random()*i,Math.random()*e,1,Math.random()*34);for(let a of[25,131,353,671,893,999]){t("#121832",a,0,4,e),t("#ffffff42",a+4,0,2,e);for(let H=0;H<e;H+=128)t("#12172a",a+8,H,5,12)}for(let a=0;a<e;a+=256)t("#182434",0,a,i,3),t("#adb9c7",0,a+3,i,1);for(let a of[0,1]){l.save(),a&&(l.translate(i,0),l.scale(-1,1)),t("#19283f",0,0,82,e),t("#f6f4db",82,0,7,e);for(let H=0;H<32;H++)t("#8491a1",34,32*H,36,12),t("#091328",35,32*H,34,9);for(let H=0;H<4;H++)t("#ffffffbb",343,256*H,9,88),t("#ffffffe0",102,256*H,13,36);l.restore()}$!==4&&vr(l,i,e);
+function Vj($){if($===9||$===2||$>=10)return spaAsphalt();return Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}t(["#39415a","#435569","#322d46","#53454a","#01000b","#356074","#574a39","#492c5a","#545665","#454957"][$],0,0,i,e);for(let a=0;a<15e3;a++)t(a%2?"#ffffff09":"#02031a12",Math.random()*i,Math.random()*e,1,Math.random()*34);for(let a of[25,131,353,671,893,999]){t("#121832",a,0,4,e),t("#ffffff42",a+4,0,2,e);for(let H=0;H<e;H+=128)t("#12172a",a+8,H,5,12)}for(let a of[0,1]){l.save(),a&&(l.translate(i,0),l.scale(-1,1)),t("#19283f",0,0,82,e),t("#f6f4db",82,0,7,e);for(let H=0;H<32;H++)t("#8491a1",34,32*H,36,12),t("#091328",35,32*H,34,9);for(let H=0;H<4;H++)t("#ffffffbb",343,256*H,9,88),t("#ffffffe0",102,256*H,13,36);l.restore()}$!==4&&vr(l,i,e);
   for(const x of [120,904]){
     t("#070e1d",x-5,0,11,e);t("#b9dfff66",x-6,0,1,e);
     for(let y=0;y<e;y+=64){
       t("#61caff55",x-4,y,9,44);t("#bfecff",x-1,y,3,39);
       t("#060911",x+13,y,7,6);t("#bac6cd88",x+14,y+5,5,2);
     }
-  }
-  for(let y=0;y<e;y+=256)for(let x=153;x<892;x+=192){
-    t("#04081999",x,y+5,165,3);t("#b3dfff54",x,y+8,165,2);
-    for(let j=0;j<5;j++)t("#182337",x+6+j*4,y+10,2,12);
   }
 })}function ce(){let $=[],l=[],i=[];function e(H,c,n,m){$.push(H.x,H.y,H.z),l.push(c.r,c.g,c.b),i.push(n,m)}function t(H,c,n,m,r,s=0,d=1,f=0,B=1){if(Array.isArray(r)){let[I,Z,D,F]=r;e(H,I,f,s),e(c,Z,B,s),e(n,D,B,d),e(H,I,f,s),e(n,D,B,d),e(m,F,f,d);return}let j=new ol(r);e(H,j,f,s),e(c,j,B,s),e(n,j,B,d),e(H,j,f,s),e(n,j,B,d),e(m,j,f,d)}function a(H,c=null){if(!$.length)return;let n=new $i;for(let[r,s,d]of[["position",$,3],["color",l,3],["uv",i,2]])n.setAttribute(r,new yl(s,d));let m=new Si(n,new ji({map:c,vertexColors:!0,side:pi}));return H.add(m),m}return{quad:t,mesh:a}}function zl($,l,i,e=0,t=0,a=0){let H=new Si(l,i);return H.position.set(e,t,a),$.add(H),H}var si=$=>new ji({color:$,side:pi});function j6($,l,i,e=1024){return Xe(e,128,(t,a,H)=>{t.fillStyle=l,t.fillRect(0,0,a,H),t.fillStyle=i,t.textAlign="center",t.font="italic 1000 82px Arial",t.fillText($,a/2,93,a*.94),t.fillRect(0,122,a,6)})}
 // Broadcast aircraft share painted surfaces and stay outside the racing envelope.
@@ -8796,16 +8830,12 @@ const energized=ce(),combo=Xe(256,512,(ctx,w,h)=>{
     ctx.fillStyle="#efffa2";ctx.fillRect(0,y,10,88);ctx.fillRect(246,y,10,88);
   }
 });
-let J=Pj(l===8?0:l);(l===5||l===8)&&Yj(d,m,coasts,l===5,i),l===8&&(d.position.y=-3);for(let K=0;K<Di;K+=48){let v=ce(),p=ce(),k=ce(),Y=ce(),A=ce(),y=ce(),o=ce();for(let h=K;h<K+48;h++){let b=function(W,G,rl,gl,Dl){A.quad(q(W,G),q(rl,gl),C(rl,gl),C(W,G),Dl)},M=i[h],P=(h+(l===3?300:l*60))%Di,q=(...W)=>L(h,...W),C=(...W)=>L(h+1,...W),O=M.air>.08&&M.air<.88,T=M.tunnel?8950717:h%8===0?14869742:16777215,al=l===8||M.forest||M.street||M.sand||M.seaLane||l===4;if(wj(l,i,h,q,C,v,p,b,A),!O){if(!M.seaLane){if(l===8){let W=function(rl,gl){let{x:Dl,z:Ml}=rl.pos,Ql=(rl.hoe?0:rl.park?rl.sector==="Home Park"?.12:.32:.44)*(.24+.76*Math.max(0,Math.sin(Dl*.045+Ml*.064+gl*.85)+.27*Math.cos(Ml*.138)));return new ol(1-.87*Ql,1-.73*Ql,1-.46*Ql)},G=i[(h+1)%Di];k.quad(q(-15),q(15),C(15),C(-15),[W(M,-1),W(M,1),W(G,1),W(G,-1)],h/4,(h+1)/4)}else if(l===28){
-  // Follow the bank across the lane without a full-width diagonal ridge.
-  for(let col=0;col<10;col++){
-    const x=col*3-15;
-    Y.quad(q(x),q(x+3),C(x+3),C(x),T,h/4,(h+1)/4,col/10,(col+1)/10);
-  }
-}else al?k.quad(q(-15),q(15),C(15),C(-15),M.atrium||M.cave?9668251:16777215,h/4,(h+1)/4):Y.quad(q(-15),q(15),C(15),C(-15),T,h/4,(h+1)/4);b(-15,-1.6,15,-1.6,1383731)}if(e&&M.pickup){
+let J=Pj(l===8?0:l);(l===5||l===8)&&Yj(d,m,coasts,l===5,i),l===8&&(d.position.y=-3);for(let K=0;K<Di;K+=48){let v=ce(),p=ce(),k=roadDeck(i,L),Y=roadDeck(i,L),A=ce(),y=ce(),o=ce();for(let h=K;h<K+48;h++){let b=function(W,G,rl,gl,Dl){A.quad(q(W,G),q(rl,gl),C(rl,gl),C(W,G),Dl)},M=i[h],P=(h+(l===3?300:l*60))%Di,q=(...W)=>L(h,...W),C=(...W)=>L(h+1,...W),O=M.air>.08&&M.air<.88,al=l===8||M.forest||M.street||M.sand||M.seaLane||l===4;if(wj(l,i,h,q,C,v,p,b,A),!O){if(!M.seaLane){if(l===8){let W=function(rl,gl){let{x:Dl,z:Ml}=rl.pos,Ql=(rl.hoe?0:rl.park?rl.sector==="Home Park"?.12:.32:.44)*(.24+.76*Math.max(0,Math.sin(Dl*.045+Ml*.064+gl*.85)+.27*Math.cos(Ml*.138)));return new ol(1-.87*Ql,1-.73*Ql,1-.46*Ql)},G=i[(h+1)%Di];k.strip(h,[W(M,-1),W(M,1),W(G,1),W(G,-1)])}
+else (al?k:Y).strip(h);
+b(-15,-1.6,15,-1.6,1383731)}if(e&&M.pickup){
   const W=M.pickup.lane*J6,v0=M.pickup.part*.5;
   o.quad(q(W-3.15,.12),q(W+3.15,.12),C(W+3.15,.12),C(W-3.15,.12),16777215,v0,v0+.5);
-}if(M.pad!==null){let W=M.pad*J6;(M.chargedPad?energized:y).quad(q(W-3,.09),q(W+3,.09),C(W+3,.09),C(W-3,.09),16777215,0,.5)}if(h===11)for(let W=0;W<30;W++)for(let G=-2;G<2;G++)A.quad(q(W-15,.1,G*1.1),q(W-14,.1,G*1.1),q(W-14,.1,(G+1)*1.1),q(W-15,.1,(G+1)*1.1),(W+G)%2?16777215:1054251)}for(let W of[-1,1]){let G=15*W;if(!M.dive&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(b(G,-1.6,G,1.65,h%2?2700624:1516085),b(G,1.65,G+W,1.65,11846877),b(G+W,1.65,G+W,-1.6,2306377),b(G-.05*W,.27,G-.05*W,.53,a),b(G-.05*W,1.23,G-.05*W,1.63,h%5===0?H:15068927),b(G-.55*W,.03,G-1.18*W,.03,h%2?H:16777215),h%10===0&&!M.bridge&&l!==7&&A.quad(q(G,-1),q(G+W*2,-1),q(G+W*2,-410),q(G,-410),2372687)),M.tunnel?(b(G,1.6,G,9,1581115),b(G,9,W*9,14,2896210),b(9*W,14,0,14,1512490),b(G-W*.1,6,G-W*.1,6.4,a),b(W*7,13.94,W*8,13.94,h%4?H:16777215),h%3===0&&A.quad(q(G-.1*W,1),q(G-.1*W,9),q(G-.1*W,9,1),q(G-.1*W,1,1),10283775)):!M.dive&&h%5===0&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(A.quad(q(G,1.6),q(G+W*.5,1.6),q(G+W*1.1,7),q(G+W*.6,7),2107199),A.quad(q(G+W*.56,4),q(G+W*.98,4),q(G+W*1.25,7),q(G+W*.83,7),a)),!M.dive&&Yc(M.turn)>.45&&W*M.turn<0&&h%3===0&&!O){let rl=M.tunnel||M.cave||M.atrium,gl=Ql=>q(W*14.25,Ql),Dl=Ql=>rl?C(W*14.41,Ql):q(W*(M.sand||M.forest?18.6:20.4),Ql,3),Ml=W<0?Dl:gl,bl=W<0?gl:Dl;F[M.turn>0?3:4].quad(Ml(2.55),bl(2.55),bl(5.55),Ml(5.55),16777215)}}let Hl=M.launch;if((h===11||Hl||h>0&&!M.dive&&h%120===0&&!al&&!i.gp&&l!==9&&l!==1)&&!O){for(let W of[-1,1]){let G=W*15;A.quad(q(G,0),q(G+W*1.4,0),q(G+W*1.4,14),q(G,14),1054510),A.quad(q(G,2,-.1),q(G+W*.36,2,-.1),q(G+W*.36,13,-.1),q(G,13,-.1),a)}F[Hl?2:h===11?0:1].quad(q(-16.4,10),q(16.4,10),q(16.4,14),q(-16.4,14),16777215)}}v.mesh($),p.mesh($,j),racingSurface(k.mesh($,J)),racingSurface(Y.mesh($,R())),markBarrier(A.mesh($)),y.mesh($,N),o.mesh($,u)}function R(){return j.userData.road??=Vj(l)}return F.forEach((K,v)=>K.mesh($,D[v])),bj($,l,i,m,D,N,u),m.userData.eventFX=eventWorld($,i,l,L,s,r,m),m.userData.trackFX=makeTrackFX(charge,energized.mesh($,combo),N,u,padRunways($,i,L),chargeRails($,i,L),e?rivalHolograms($,i,l,L):null),m}
+}if(M.pad!==null){let W=M.pad*J6;(M.chargedPad?energized:y).quad(q(W-3,.09),q(W+3,.09),C(W+3,.09),C(W-3,.09),16777215,0,.5)}if(h===11)for(let W=0;W<30;W++)for(let G=-2;G<2;G++)A.quad(q(W-15,.1,G*1.1),q(W-14,.1,G*1.1),q(W-14,.1,(G+1)*1.1),q(W-15,.1,(G+1)*1.1),(W+G)%2?16777215:1054251)}for(let W of[-1,1]){let G=15*W;if(!M.dive&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(b(G,-1.6,G,1.65,h%2?2700624:1516085),b(G,1.65,G+W,1.65,11846877),b(G+W,1.65,G+W,-1.6,2306377),b(G-.05*W,.27,G-.05*W,.53,a),b(G-.05*W,1.23,G-.05*W,1.63,h%5===0?H:15068927),b(G-.55*W,.03,G-1.18*W,.03,h%2?H:16777215),h%10===0&&!M.bridge&&l!==7&&A.quad(q(G,-1),q(G+W*2,-1),q(G+W*2,-410),q(G,-410),2372687)),M.tunnel?(b(G,1.6,G,9,1581115),b(G,9,W*9,14,2896210),b(9*W,14,0,14,1512490),b(G-W*.1,6,G-W*.1,6.4,a),b(W*7,13.94,W*8,13.94,h%4?H:16777215),h%3===0&&A.quad(q(G-.1*W,1),q(G-.1*W,9),q(G-.1*W,9,1),q(G-.1*W,1,1),10283775)):!M.dive&&h%5===0&&!O&&!al&&!i.gp&&l!==9&&l!==1&&(A.quad(q(G,1.6),q(G+W*.5,1.6),q(G+W*1.1,7),q(G+W*.6,7),2107199),A.quad(q(G+W*.56,4),q(G+W*.98,4),q(G+W*1.25,7),q(G+W*.83,7),a)),!M.dive&&Yc(M.turn)>.45&&W*M.turn<0&&h%3===0&&!O){let rl=M.tunnel||M.cave||M.atrium,gl=Ql=>q(W*14.25,Ql),Dl=Ql=>rl?C(W*14.41,Ql):q(W*(M.sand||M.forest?18.6:20.4),Ql,3),Ml=W<0?Dl:gl,bl=W<0?gl:Dl;F[M.turn>0?3:4].quad(Ml(2.55),bl(2.55),bl(5.55),Ml(5.55),16777215)}}let Hl=M.launch;if((h===11||Hl||h>0&&!M.dive&&h%120===0&&!al&&!i.gp&&l!==9&&l!==1)&&!O){for(let W of[-1,1]){let G=W*15;A.quad(q(G,0),q(G+W*1.4,0),q(G+W*1.4,14),q(G,14),1054510),A.quad(q(G,2,-.1),q(G+W*.36,2,-.1),q(G+W*.36,13,-.1),q(G,13,-.1),a)}F[Hl?2:h===11?0:1].quad(q(-16.4,10),q(16.4,10),q(16.4,14),q(-16.4,14),16777215)}}v.mesh($),p.mesh($,j),k.mesh($,J),Y.mesh($,R()),markBarrier(A.mesh($)),y.mesh($,N),o.mesh($,u)}function R(){return j.userData.road??=Vj(l)}return F.forEach((K,v)=>K.mesh($,D[v])),bj($,l,i,m,D,N,u),m.userData.eventFX=eventWorld($,i,l,L,s,r,m),m.userData.trackFX=makeTrackFX(charge,energized.mesh($,combo),N,u,padRunways($,i,L),chargeRails($,i,L),e?rivalHolograms($,i,l,L):null),m}
 // A single shared texture drives luminous strips on both edges of every boost.
 function padRunways(scene,track,point){
   const strips=ce();
@@ -10453,7 +10483,7 @@ function prepareRoad(track){
   const n=track.length;
   for(let j=0;j<n;j++){
     const a=track[j],prev=track[(j+n-1)%n],next=track[(j+1)%n];
-    a.width=(a.width||1)+(track.town?.22:track.coaster?.16:.2);
+    a.width=(a.width||1)+(track.town?.42:track.coaster?.16:.2);
     const curvature=prev.f.angleTo(next.f)*.5;
     const grip=track.polar?.86:a.seaLane?.88:a.sand?.93:1;
     a.limit=a.loop||a.air?36:Math.min(36,Math.max(17,Math.sqrt(41*grip/Math.max(.001,curvature))));
@@ -11169,7 +11199,6 @@ function roadFinish(spa){
     }
     if(!spa){
       ctx.fillStyle="#fff";
-      for(let y=0;y<h;y+=128)ctx.fillRect(0,y,w,2);
       for(let x of [12,65,176,335,446,499])ctx.fillRect(x,0,2,h);
     }
   });
@@ -11702,13 +11731,51 @@ function weatherField(scene,snow,sand=false){
     field.position.copy(camera);xyz.needsUpdate=true;
   };
 }
-function racingSurface(mesh){
-  if(!mesh)return;
-  mesh.name="Racing surface";
-  mesh.geometry.computeVertexNormals();
-  const basic=mesh.material;
-  mesh.material=new za({map:basic.map,side:pi,vertexColors:true,roughness:.74,metalness:.035});
-  basic.dispose();
+// Use the same cross sections on adjoining tiles, including the boundaries
+// between draw batches. Calculate lighting from the road either side of each
+// row, rather than the face normal of either triangle on a twisting surface.
+function roadDeck(track,point){
+  const positions=[],normals=[],uv=[],colours=[],indices=[];
+  const columns=10,n=track.length;
+  let previous=-1;
+  function row(j,left,right){
+    const tile=track[j%n];
+    for(let k=0;k<=columns;k++){
+      const x=3*k-15,t=k/columns;
+      const position=point(j,x);
+      const along=point(j+1,x).sub(point(j-1,x));
+      const normal=tile.right.clone().cross(along).normalize();
+      if(normal.dot(tile.u)<.1)normal.copy(tile.u);
+      positions.push(position.x,position.y,position.z);
+      normals.push(normal.x,normal.y,normal.z);
+      uv.push(t,j/4);
+      colours.push(left.r+(right.r-left.r)*t,left.g+(right.g-left.g)*t,left.b+(right.b-left.b)*t);
+    }
+  }
+  const white=new ol(0xffffff);
+  return {
+    strip(j,colour=white){
+      const [a,b,c,d]=Array.isArray(colour)?colour:[colour,colour,colour,colour];
+      if(previous!==j)row(j,a,b);
+      const start=positions.length/3-columns-1;
+      row(j+1,d,c);previous=j+1;
+      for(let k=0;k<columns;k++){
+        const p=start+k,q=p+columns+1;
+        indices.push(p,p+1,q+1,p,q+1,q);
+      }
+    },
+    mesh(scene,map){
+      if(!indices.length)return;
+      const geometry=new $i();
+      for(const [name,data,size] of [["position",positions,3],["normal",normals,3],["color",colours,3],["uv",uv,2]])
+        geometry.setAttribute(name,new yl(data,size));
+      geometry.setIndex(indices);
+      const material=new za({map,side:pi,vertexColors:true,roughness:.74,metalness:.035});
+      const mesh=new Si(geometry,material);
+      mesh.name="Racing surface";
+      scene.add(mesh);
+    }
+  };
 }
 // Separate cloud deck so the mountains remain stationary in the panorama.
 function ardennesClouds(scene){
@@ -12082,7 +12149,7 @@ if(A&&u==="menu"){
     }
   }
 }
-e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.timesSquare?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.timesSquare?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp||r.town?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:Bt);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){

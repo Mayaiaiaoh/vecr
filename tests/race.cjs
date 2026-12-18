@@ -80,7 +80,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -2781,4 +2781,62 @@ function exerciseMomentum(){
     El.wallSide=0;El.drag=0;N6.KeyS=false;
   }
   console.log("Clean boost carry, frame rates, brake, wall, drag and corner limits passed");
+}
+
+function exerciseRoads(){
+  for(const id of schedule){
+    const track=yc(id),scene=new it(),n=track.length;
+    or(scene,id,track,true);
+    const roads=scene.children.filter(m=>m.name==="Racing surface");
+    assert(roads.length);
+    const rows=new Map();
+    for(const mesh of roads){
+      const {position,normal,uv,color}=mesh.geometry.attributes;
+      assert(mesh.geometry.index&&position.count===normal.count);
+      for(let i=0;i<position.count;i++){
+        const j=Math.round(uv.getY(i)*4)%n,k=Math.round(uv.getX(i)*10);
+        const p=new hi().fromBufferAttribute(position,i),v=new hi().fromBufferAttribute(normal,i);
+        assert(Math.abs(v.length()-1)<1e-5&&v.dot(track[j].u)>.09);
+        const expected=track[j].pos.clone().addScaledVector(track[j].right,(k*3-15)*wc*track[j].width);
+        assert(p.distanceTo(expected)<.002,Je[id][0]+" road position "+j);
+        if(i<11||i>=position.count-11||uv.getY(i-11)!==uv.getY(i)-.25||uv.getY(i+11)!==uv.getY(i)+.25){
+          const key=j*11+k,values=[...p.toArray(),...v.toArray(),color.getX(i),color.getY(i),color.getZ(i)];
+          if(rows.has(key))assert.deepEqual(values,rows.get(key),Je[id][0]+" join "+j);
+          rows.set(key,values);
+        }
+      }
+    }
+    Mm(scene);
+    if(id!==8)continue;
+    for(const lane of [-1,-.75,-.5,0,.5,.75,1]){
+      const edge=j=>{
+        const t=track[(j+n)%n];
+        return t.pos.clone().addScaledVector(t.right,lane*De*t.width);
+      };
+      for(let j=0;j<n;j++){
+        const t=track[j],p=edge(j),a=p.clone().sub(edge(j-1)),b=edge(j+1).sub(p);
+        assert(!t.air&&!t.launch&&t.width>=1.4);
+        assert(b.dot(t.f)>3,"Plymouth folded edge "+j);
+        assert(Math.abs(b.y-a.y)<.16,"Plymouth bump "+j);
+        assert(Math.abs(b.y/b.length())<.16,"Plymouth grade "+j);
+      }
+    }
+    // Sweep the full lap at fixed low, race and boost speeds, one physics tick at a time.
+    for(const speed of [12,24,36])for(const x of [-.8,0,.8]){
+      const car={...El,x,v:speed,heave:0,heaveRate:0,takeoff:0,trim:0};
+      let last;
+      for(let tick=0;tick<=Math.ceil(n*120/speed);tick++){
+        car.s=tick*speed/120;
+        const j=Math.floor(car.s)%n,t=track[j],next=track[(j+1)%n];
+        rideControl(car,t,next,1/120,0);
+        const right=new hi(1,0,0).applyQuaternion(t.q.clone().slerp(next.q,car.s%1));
+        const y=spaPoint(track,car.s).y+right.y*x*De*widthAt(t,next,car.s%1)+car.heave;
+        assert(!car.takeoff&&Number.isFinite(y)&&Math.abs(car.heave)<.14);
+        if(last!=null)assert(Math.abs(y-last)<.5,"Plymouth high-speed step "+t.sector);
+        last=y;
+      }
+    }
+    console.log("Plymouth edge, grade and ride checks passed");
+  }
+  console.log("Road positions, colours and smooth lighting at batch joins passed on all 30 circuits");
 }
