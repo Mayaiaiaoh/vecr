@@ -70,7 +70,9 @@ class Board(unittest.TestCase):
     def test_limits(self):
         for track in range(12, 16):
             self.call("POST", track=track)
-        self.call("GET", track=31, code=404)
+        self.call("POST", track=31, ms=145000)
+        self.assertEqual(self.call(track=31)[0]["ms"], 145000)
+        self.call("GET", track=32, code=404)
         self.call("GET", HTTP_ORIGIN="https://example.org", code=403)
         self.call("POST", HTTP_AUTHORIZATION="", code=401)
         self.call("POST", ms=50, code=400)

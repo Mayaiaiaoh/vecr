@@ -80,7 +80,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -467,9 +467,9 @@ function exercise(){
        for(let j=0;j<qi.length;j+=4)for(let k=j+14;k<qi.length&&k-j<qi.length-14;k+=4)
          assert(qi[j].pos.distanceTo(qi[k].pos)>80,"Baku streets overlap");
      }
-     const landmark={2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
+     const landmark={31:"Falmouth • VASTA",2:"Eifel forest",10:"Monte Carlo marina",11:"São Paulo skyline"};
      assert(previewScene.getObjectByName(landmark[id]??Je[id][1]));
-     assert.equal(qi.some(t=>t.tunnel),id===10);
+     assert.equal(qi.some(t=>t.tunnel),id===10||id===31);
      if(id===10){
        const wall=previewScene.getObjectByName("Monte Carlo façades");
        const trim=previewScene.getObjectByName("Monaco terraces");
@@ -514,13 +514,14 @@ function exercise(){
        assert(timeKey(id).endsWith(".nordschleife"));
        assert(qi.some(t=>t.sector==="Karussell"));
      }
-     qi.forEach((a,j)=>{
-       assert(a.width>=1.38);
-       const b=qi[(j+1)%qi.length];
+     const edges=qi.ribbon||qi;
+     edges.forEach((a,j)=>{
+       assert(a.width>=(qi.ribbon?1.35*falScale/De:1.38));
+       const b=edges[(j+1)%edges.length];
        for(const side of [-1,1]){
          const edge=b.pos.clone().addScaledVector(b.right,side*De*b.width)
            .sub(a.pos).addScaledVector(a.right,-side*De*a.width);
-         assert(edge.dot(a.f)>0,"Folded inside kerb at "+id+"/"+j);
+         assert(edge.dot(a.f||new hi(a.right.z,0,-a.right.x))>0,"Folded inside kerb at "+id+"/"+j);
        }
      });
    }
@@ -687,14 +688,19 @@ function exercise(){
          }
      }
      let before,delta;
-     for(let frame=-45;frame<=72;frame++){
-       El.s=Gc+frame*34/60;
+     // The mapped waterfront bends within this window. Run the whole
+     // approach at its maximum boosted pace and keep the seam checks strict.
+     let offset=-45*34/60;
+     while(offset<=72*34/60){
+       El.s=Gc+offset;
+       const corner=qi.riviera&&Math.min(Math.abs(offset),Math.abs(offset-11))>1.6;
+       offset+=(qi.riviera?roadLimit(qi,El.s,true):34)/60;
        f2(1/60);
        const cam=window.lastCamera;
        if(before){
          const move=cam.position.clone().sub(before.p);
-         assert(cam.quaternion.angleTo(before.q)<.05,"Camera rotation spike on "+Je[id][0]);
-         if(delta)assert(delta.distanceTo(move)<.55,"Camera position spike on "+Je[id][0]);
+         assert(cam.quaternion.angleTo(before.q)<(corner?.13:.05),"Camera rotation spike on "+Je[id][0]);
+         if(delta)assert(delta.distanceTo(move)<(corner?1:.55),"Camera position spike on "+Je[id][0]);
          delta=move;
        }
        before={q:cam.quaternion.clone(),p:cam.position.clone()};
@@ -1437,6 +1443,8 @@ console.log("Contact and exit tests passed")
  localStorage={getItem:key=>settings.get(key)??null,setItem:(key,value)=>settings.set(key,value)};
  const buttons=Array.from({length:swatches+garagePaint.length+2},()=>({}));
  box.querySelectorAll=()=>buttons;
+ // Persist the chosen colour before switching models. Osprey defaults to orange on a fresh profile.
+ settings.set("vecr.paint",String(Uc));
  const paint=Uc,previousModel=le,originalPaint=paintKey();Tr();
  assert.deepEqual(garageOrder.slice(4,6).map(id=>de[id][0]),["Manta","Tatsumaki"]);
  assert.equal(new Set(garageOrder).size,de.length);
@@ -1531,7 +1539,7 @@ for(const id of championshipOrder){
  assert(pl("countDigit").hidden);assert.equal(pl("call").textContent,"GO!");
  ym(.001);assert.equal(_l,"race");onkeyup({code:"Space"});
  let calls=0,last=0,hits=0;
- for(let i=0;i<40000&&_l!=="end";i++){
+ for(let i=0;i<(qi.riviera?85000:40000)&&_l!=="end";i++){
   let road=qi[Pe(Math.floor(El.s))],desired=road.turn*.39;
   let steer=road.turn*1.46*(El.v/24)**2+(desired-El.x)*5-El.dx*.35;
   N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
@@ -1682,7 +1690,7 @@ console.log("Championship points, podium, team continuity, standings and restart
  for(const id of schedule){
    Qi=id;beginTrial();assert.equal(re.length,1);assert(!Ne);assert.equal(El.slot,1);
    beginCountdown();for(let j=0;j<301;j++)ym(.01);
-   for(let i=0;i<20000&&_l==="race";i++){
+   for(let i=0;i<(qi.riviera?35000:20000)&&_l==="race";i++){
      const road=qi[Pe(Math.floor(El.s))],desired=road.turn*.39,steer=road.turn*1.46*(El.v/24)**2+(desired-El.x)*5-El.dx*.35;
      N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
      ym(.012);if(i%360===0){f2(.016);d2()}
@@ -1786,7 +1794,7 @@ console.log("Championship points, podium, team continuity, standings and restart
 function exerciseMenu(){
   assert.equal(pl("tracks").children.length,16);
   assert(!schedule.includes(4));
-  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,1,8,6,10,11,12,13,15,14,2,9");
+  assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,31,8,6,10,11,12,13,15,14,2,9");
   const selected=Qi;
   assert(pageButton.innerHTML.includes("MORE"));pageButton.onclick();
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),schedule.slice(15).join());
@@ -2789,15 +2797,15 @@ function exerciseRoads(){
     or(scene,id,track,true);
     const roads=scene.children.filter(m=>m.name==="Racing surface");
     assert(roads.length);
-    const rows=new Map();
+    const rows=new Map(),surface=track.ribbon||track;
     for(const mesh of roads){
       const {position,normal,uv,color}=mesh.geometry.attributes;
       assert(mesh.geometry.index&&position.count===normal.count);
       for(let i=0;i<position.count;i++){
-        const j=Math.round(uv.getY(i)*4)%n,k=Math.round(uv.getX(i)*10);
+        const j=Math.round(uv.getY(i)*(surface.repeats?surface.length/surface.repeats:4))%surface.length,k=Math.round(uv.getX(i)*10);
         const p=new hi().fromBufferAttribute(position,i),v=new hi().fromBufferAttribute(normal,i);
-        assert(Math.abs(v.length()-1)<1e-5&&v.dot(track[j].u)>.09);
-        const expected=track[j].pos.clone().addScaledVector(track[j].right,(k*3-15)*wc*track[j].width);
+        assert(Math.abs(v.length()-1)<1e-5&&v.dot(surface[j].u)>.09);
+        const expected=track.ribbon?falPoint(surface[j],(k-5)/5):track[j].pos.clone().addScaledVector(track[j].right,(k*3-15)*wc*track[j].width);
         assert(p.distanceTo(expected)<.002,Je[id][0]+" road position "+j);
         if(i<11||i>=position.count-11||uv.getY(i-11)!==uv.getY(i)-.25||uv.getY(i+11)!==uv.getY(i)+.25){
           const key=j*11+k,values=[...p.toArray(),...v.toArray(),color.getX(i),color.getY(i),color.getZ(i)];
@@ -2839,4 +2847,73 @@ function exerciseRoads(){
     console.log("Plymouth edge, grade and ride checks passed");
   }
   console.log("Road positions, colours and smooth lighting at batch joins passed on all 30 circuits");
+}
+
+function exerciseRiviera(){
+  assert(!schedule.includes(1)&&!championshipOrder.includes(1)&&yc(1).polar);
+  assert.equal(championshipOrder[4],31);
+  assert.notEqual(timeKey(1),timeKey(31));
+  assert.notEqual(trialKey(1),trialKey(31));
+  an(true);
+  const legacy=readSeason();
+  const order=championshipOrder.map(id=>id===31?1:id),grid=Array.from({length:16},(_,j)=>j);
+  memorySeason={...legacy,order,circuit:1,round:4,grid,standings:grid,qualifying:grid};
+  const saved=readSeason();
+  assert.equal(resumeCircuit(saved),31);assert(!saved.qualifying);
+  assert.deepEqual(saved.points,legacy.points);assert.deepEqual(saved.order,championshipOrder);
+  memorySeason=null;It();
+  Qi=31;an(false);_l="race";Ym=true;
+  const track=qi,n=track.length;
+  assert.equal(re.length,16);assert.equal(track.ribbon.length,14766);
+  assert.equal(track.zones.length,5);assert.equal(track.step*n,26579.64);
+  assert.equal(falData.buildings.length,5794);
+  const link=falData.buildings.find(b=>b[0]===656533927);
+  assert.equal(link[6],"tunnel");
+  for(const id of [656533924,656533926]){
+    const other=falData.buildings.find(b=>b[0]===id);
+    assert.equal(other[1].filter(([x,z])=>link[1].some(p=>x===p[0]&&z===p[1])).length,2);
+  }
+  for(const m of [6074.76,6078.32,6081.88]){
+    const s=track.toTick(m),a=track.sample(s),t=track[Math.floor(s)];
+    assert(Math.abs(a.m-m)<1e-6&&Math.abs(a.width*De/falScale-2.75)<1e-5);
+    assert(a.bank.every(x=>x===0)&&t.guide===1&&!t.pickup&&!t.lane&&t.pad===null);
+    assert(link[4]-a.pos.y/falScale>4);
+  }
+  let raised=0;
+  for(let j=0;j<n;j++){
+    const a=track[j];
+    if(a.bank.some(k=>k>.15))raised++;
+    const pose=new ni();
+    for(const x of [-.68,0,.68]){
+      falPose(track,pose,j,x);
+      assert(pose.position.distanceTo(falPoint(a,x))<1e-5);
+      assert(Math.abs(pose.quaternion.length()-1)<1e-5);
+    }
+  }
+  assert(raised>50);
+  for(let i=0;i<2;i++){
+    const r=re[i],side=i?-1:1;
+    r.s=track.toTick(17800+20*i);r.oldS=r.s;
+    Object.assign(r,{x:side*falEdge(r),dx:side*2,v:21,strike:-1,nextImpact:0});
+    Fe+=1;barrierContact(r,!!i);
+    assert.equal(Math.sign(r.hedgeHit.key),side);
+    El.s=r.s;f2(.016);
+    const scene=window.lastScene;
+    assert(scene.getObjectsByProperty("name","Hedge debris").some(m=>m.visible));
+  }
+  console.log("Riviera geometry, historic link, player and rival hedge strikes passed");
+  It();Qi=31;an(false);Ym=true;_l="race";
+  const seen=new Set();
+  for(let tick=0;tick<85000&&_l==="race";tick++){
+    const road=qi[Pe(Math.floor(El.s))];seen.add(road.sector);
+    const steer=road.turn*1.46*(El.v/24)**2+(road.turn*.39-El.x)*5-El.dx*.35;
+    N6.ArrowRight=steer>.3;N6.ArrowLeft=steer<-.3;
+    ym(.012);
+    if(tick%400===0){f2(.016);d2()}
+    if(tick%2400===0)console.log("Riviera",Math.round(Fe),road.sector,Math.floor(El.s));
+    for(const car of re)assert(Number.isFinite(car.s+car.x+car.v));
+  }
+  assert(El.done&&El.laps.length===3);
+  assert(seen.has("High Street tunnel")&&seen.has("Swanpool"));
+  console.log("Completed three Riviera laps with 16 racers",El.laps);
 }
