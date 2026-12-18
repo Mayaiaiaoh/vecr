@@ -83,7 +83,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -2972,4 +2972,85 @@ function exerciseRiviera(){
   assert(El.done&&El.laps.length===3);
   assert(seen.has("High Street tunnel")&&seen.has("Swanpool"));
   console.log("Completed three Riviera laps with 16 racers",El.laps);
+}
+
+function exerciseUpgrade(){
+  Qi=31;an(false);Ym=true;_l="count";gridWaiting=true;
+  pl("tourStart").onclick();assert(flyover);
+  for(const t of [0,3,6,8]){
+    flyover.t=t;f2(.016);
+    if(t<8)assert(flyover.t>t);
+  }
+  const tile=qi[qi.zones[0].start];
+  const car={model:El.model,v:20,x:tile.lane.x,energy:100,damage:1};
+  sB(car,tile,.05,false);assert(Math.abs(car.damage-.986)<1e-6);
+  car.x+=nn;sB(car,tile,.05,false);assert(Math.abs(car.damage-.979)<1e-6);
+  car.wallSide=1;sB(car,tile,.05,false);assert(Math.abs(car.damage-.979)<1e-6);
+  assert(!flyover&&gridWaiting);tn();openStudio();assert(studioShot);
+  studioShot.period=3;studioShot.blur=.5;f2(0);
+  assert(ln.still().width>=1920);closeStudio();tn();It();
+  for(const seconds of [900,1800,3600]){
+    Qi=0;endurance={seconds,cue:0};an(false);Ym=true;_l="race";gridWaiting=false;
+    assert(circuitWeather(0,seconds*.29).rain>.5);
+    for(let k=0;k<100;k++)ym(.012);
+    Fe=seconds-.005;recordFrame();ym(.01);
+    assert.equal(highlights.at(-1).t,seconds);
+    assert.deepEqual(finishOrder().map(r=>r.s),re.map(r=>r.s).sort((a,b)=>b-a));
+    assert.equal(_l,"end");assert.equal(Fe,seconds);
+    assert(!El.newBest);assert(re.every(r=>r.done===seconds));
+    pl("watchReplay").onclick();f2(.016);openStudio();assert(!reel.playing);
+    f2(0);closeStudio();assert(reel.playing);pl("leaveReplay").onclick();It();assert(!endurance);
+  }
+  console.log("Grid tour, studio, timed finishes and replay passed");
+}
+
+function exerciseEngines(){
+  const store=new Map();
+  localStorage={getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
+  const levels=[],tones=[];
+  const param=()=>({value:0,setTargetAtTime(v){assert(Number.isFinite(v));this.value=v}});
+  const node=()=>({connect(n){return n},frequency:param(),Q:param(),pan:param(),delayTime:param(),start(){}});
+  const ctx={currentTime:0,sampleRate:44100,destination:node(),createDelay:node,
+    createOscillator(){const o=node();tones.push(o.frequency);return o},
+    createBufferSource:node,createBiquadFilter:node,createStereoPanner:node,
+    createBuffer:(c,n)=>({getChannelData:()=>new Float32Array(n)}),
+    createGain(){const gain=param();levels.push(gain);return {...node(),gain}}};
+  const sound=makeDriveSound(ctx);
+  ft=false;assert(!calmFX);
+  for(const model of garageOrder){
+    le=model;Tr();
+    const stats=de[model].slice(),audio=new Set(),idle=new Set(),boost=new Set();
+    for(const engine of engines){
+      pl("engineFit").onchange({target:{value:engine.id}});
+      assert.equal(fittedEngine(model),engine);
+      assert(enginePicker().includes('value="'+engine.id+'" selected'));
+      const ship=Qr(model,garagePaint[Uc],1);
+      assert.equal(ship.engine,engine);
+      const p=ship.jets[0].plume;
+      driveGlow(ship,.44,0,0,false,.61,false,true);
+      idle.add(p.scale.z);
+      const z=p.scale.z;
+      driveGlow(ship,1,30,0,true,.61,false,true);
+      boost.add(p.scale.z);
+      assert(p.scale.z>z);
+      for(const jet of ship.jets){
+        for(const key of ["color","position"])assert(jet.plume.geometry.attributes[key].array.every(Number.isFinite));
+      }
+      ctx.currentTime+=.1;sound.update();
+      assert(levels[1].value>0);audio.add(tones.map(t=>t.value).join());
+      Vm+=1.4;ctx.currentTime+=1.4;sound.update();assert(levels[1].value>0);
+      ft=true;sound.update();assert.equal(levels[1].value,0);ft=false;
+      Mm(ship.group);
+    }
+    for(const unique of [audio,idle,boost])assert.equal(unique.size,engines.length);
+    assert.deepEqual(de[model],stats);
+  }
+  le=0;Tr();installEngine({target:{value:"grid"}});f2(.016);
+  le=1;Tr();assert.equal(fitted[le].id,"vortex");f2(.016);
+  le=0;Tr();assert.equal(fitted[le].id,"grid");f2(.016);
+  engineLevel=0;sound.update();assert.equal(levels[1].value,0);
+  an(false);assert.equal(El.model,le);f2(.016);assert.equal(window.testShip.engine.id,"grid");
+  localStorage={getItem(){throw Error("disabled")}};
+  assert.equal(fittedEngine(0).id,"factory");
+  console.log("Engine fitting, 75 chassis combinations, pulses, sounds, mute and race handoff passed");
 }
