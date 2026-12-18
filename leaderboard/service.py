@@ -8,6 +8,7 @@ import time
 from contextlib import closing
 from pathlib import Path
 
+MODEL_COUNT = 24
 TRACK_LENGTHS = (960, 1920, 2400, 1920, 960, 1200, 1440, 960, 960, 960, 960, 960, 960, 1440, 960, 960,
                  1440, 1440, 960, 960, 960, 960, 960, 1440, 1440, 960, 960, 1440, 960, 960, 1920, 3120)
 DEFAULT_DB = Path.home() / ".vecr" / "times.sqlite3"
@@ -35,7 +36,7 @@ def valid(data, track, laps=1):
         return False
     ms, model, nick = data["ms"], data["model"], data["nickname"]
     return (isinstance(nick, str) and NICK.fullmatch(nick)
-            and type(model) is int and 0 <= model < 15
+            and type(model) is int and 0 <= model < MODEL_COUNT
             and type(ms) is int and TRACK_LENGTHS[track] * laps * 25 <= ms <= 1_800_000)
 
 

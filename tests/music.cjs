@@ -20,7 +20,7 @@ class Audio {
   play(){this.paused=false;return Promise.resolve()}
 }
 const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
-  tn:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
+  tn:noop,openStudio:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   Li:{createGain:()=>({gain:{},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));

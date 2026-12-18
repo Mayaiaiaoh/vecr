@@ -83,7 +83,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1330,7 +1330,9 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- assert.equal(paintNames.length,20);assert.equal(garagePaint.length,20);
+ assert.equal(paintNames.length,35);assert.equal(garagePaint.length,35);
+ assert.equal(new Set(garagePaint).size,35);assert.equal(new Set(paintNames).size,35);
+ assert.equal(garagePaint[20],"#c50c18");
  assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
  assert(pl("garageBox").innerHTML.includes("Graphite"));
@@ -1473,6 +1475,14 @@ console.log("Contact and exit tests passed")
  buttons[garageOrder.indexOf(previousModel)].onclick();
  bm=1.2;f2(.016);
  const angle=window.lastCamera.position.clone();
+ pl("showPaint").onclick();
+ assert(!pl("garagePaint").hidden&&pl("garageVehicle").hidden);
+ for(let i=21;i<35;i++){
+   buttons[swatches+i].onclick();
+   assert.equal(Uc,i);assert.equal(settings.get("vecr.paint"),garagePaint[i]);
+   assert.equal(garagePage,"Paint");assert(!pl("garagePaint").hidden);
+   assert.equal(JSON.parse(settings.get("vecr.entry.1")).paint,i);
+ }
  buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
  assert(window.lastCamera.position.equals(angle));
@@ -2565,6 +2575,20 @@ function exerciseVehicles(){
     Mm(ship.group);
   }
   console.log("Tatsumaki and Raleigh body roll, recovery and planted wheels on banked roads passed");
+  for(let id=0;id<de.length;id++){
+    for(const index of [21+id%7,28+id%7]){
+      const ship=Qr(id,garagePaint[index],1);
+      let found=false;
+      ship.body.traverse(part=>{
+        const m=part.material;
+        if(m?.name!=="Team lacquer")return;
+        found=true;
+        assert(index<28?m.roughness>.6&&m.metalness<.2:m.roughness<.2&&m.metalness>.8);
+      });
+      assert(found);Mm(ship.group);
+    }
+  }
+  console.log("Satin and polished finishes on every chassis passed");
   for(const i of [18,19]){
     const colour=garagePaint[i];
     assert(polishedMetal(colour));
@@ -2643,6 +2667,13 @@ function exerciseVehicles(){
   let halfWidth=0;
   for(let j=0;j<panels.count;j++)if(panels.getZ(j)>1.5)halfWidth=Math.max(halfWidth,Math.abs(panels.getX(j)));
   assert(halfWidth>.95&&halfWidth<1.04);
+  for(const [z,width] of [[1.62,1.015],[2.98,.958],[3.99,.824],[4.04,.756]]){
+    const corners=new Set();
+    for(let i=0;i<panels.count;i++)if(Math.abs(panels.getZ(i)-z)<1e-5)
+      corners.add([panels.getX(i).toFixed(4),panels.getY(i).toFixed(4)].join(","));
+    assert.equal(corners.size,8);
+    assert.equal(Math.max(...[...corners].map(c=>Number(c.split(",")[0]))),width);
+  }
   Mm(osprey.group);
   assert.deepEqual(de.slice(15).map(m=>m[0]),["Anvil","Jackal","Comet","Dune","Scarlet","Ion","Harrier","Stratos","Herbert"]);
   const previous=le,original=Uc;
@@ -2653,6 +2684,13 @@ function exerciseVehicles(){
   for(const model of [15,16,17,18,19,20,21,22,23]){
     const moto=Qr(model,garagePaint[4],1);
     assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
+    const rider=moto.body.getObjectByName("Bike pilot");
+    assert.equal(!!rider,[16,19,23].includes(model));
+    if(rider){
+      assert(rider.getObjectByName("Pilot Armour")&&rider.getObjectByName("Pilot Leathers"));
+      assert(rider.children.length<=4);
+      assert(rider.children.every(mesh=>mesh.geometry.attributes.position.array.every(Number.isFinite)));
+    }
     for(const wheel of moto.wheels){
       const cap=wheel.roll.getObjectByName("Disc Tinted wheel cover")||wheel.roll.getObjectByName("Rim Tinted wheel cover");
       if([15,18].includes(model)){
@@ -2686,6 +2724,10 @@ function exerciseVehicles(){
     assert(moto.jets.every(j=>j.plume.position.z>3.9&&j.orb.position.y===j.plume.position.y));
     const proxy=distantBody(moto,model,garagePaint[4]);
     assert(proxy.geometry.attributes.position.array.every(Number.isFinite));
+    if(rider){
+      proxy.geometry.computeBoundingBox();
+      assert(proxy.geometry.boundingBox.max.y>ridingPoses[model].head[1]);
+    }
     Mm(moto.group);
     Qi=0;le=model;an(false);beginCountdown();_l="race";Fe=2;Ym=false;
     assert.equal(El.model,model);assert.equal(re.length,16);
@@ -2951,6 +2993,20 @@ function exerciseRiviera(){
   assert.equal(falData.buildings.length,5794);
   // Two of the widest hulls must fit, with clearance, even on High Street.
   const hull=Math.max(...chassisHulls.map(h=>h.span));
+  assert(Math.min(...track.ribbon.map(t=>t.width*De))>3*hull);
+  let peak=0,pace=0;
+  for(let j=0;j<n;j++){
+    const a=track[j],b=track[(j+1)%n];
+    const angle=Math.abs(Math.atan2(a.f.x*b.f.z-a.f.z*b.f.x,a.f.x*b.f.x+a.f.z*b.f.z));
+    peak=Math.max(peak,angle*Math.max(roadLimit(track,j,true),roadLimit(track,j+1,true)));
+    pace+=1/a.limit;
+    assert(a.limit*a.limit-b.limit*b.limit<=21.00001);
+    assert(b.limit*b.limit-a.limit*a.limit<=24.00001);
+  }
+  assert(peak<3.72&&pace<183);
+  assert(track.some(t=>t.limit===36));
+  assert(roadLimit(track,432,true)<3);
+  console.log("Falmouth boosted heading rate",peak,"rad/s, speed-limit lap",pace,"seconds");
   const edge=(j,x)=>falPoint(track.ribbon[(j+track.ribbon.length)%track.ribbon.length],x);
   for(const [i,t] of track.ribbon.entries()){
     assert(t.width*De>2*hull+1);
@@ -3146,6 +3202,60 @@ function exerciseEngines(){
   localStorage={getItem(){throw Error("disabled")}};
   assert.equal(fittedEngine(0).id,"factory");
   console.log("Engine fitting, "+de.length*engines.length+" chassis combinations, pulses, sounds, mute and race handoff passed");
+}
+
+function exerciseDesign(){
+  finishLoad();pl("panel").hidden=true;
+  const storage=new Map();
+  localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  const team=teamIndex;
+  storage.set("vecr.entry.1",JSON.stringify({team:constructorFor().name,model:9,paint:4}));
+  storage.set("vecr.details",JSON.stringify([garagePaint[1],null,null]));
+  loadDetails();startEntry();
+  assert.equal(le,9);assert.equal(Uc,4);assert.equal(details[1],garagePaint[1]);
+  Tr();pl("showPaint").onclick();
+  const change=(id,value)=>pl(id).onchange({target:{value:String(value)}});
+  for(let i=0;i<4;i++){paintPart=i;selectPaint(28+i)}
+  change("paintNumber",72);
+  for(let i=0;i<patterns.length;i++){
+    change("paintPattern",i);
+    const texture=teamPaint(9,garagePaint[Uc],1,"#ffffff");
+    assert.equal(texture.userData.pattern,i);assert(texture.name.endsWith(" 73"));texture.dispose();
+    const rival=teamPaint(9,garagePaint[Uc],3,"#ffffff");
+    assert.equal(rival.userData.pattern,0);assert(rival.name.endsWith(" 03"));rival.dispose();
+  }
+  assert(designStatusText().includes("Saved"));
+  for(let model=0;model<de.length;model++)for(pattern=0;pattern<patterns.length;pattern++){
+    const texture=teamPaint(model,garagePaint[Uc],1,"#ffffff");
+    assert.equal(texture.userData.pattern,pattern);texture.dispose();
+  }
+  pattern=4;
+  const design=currentDesign(),key=paintKey(),skies=new Set();
+  for(let i=0;i<4;i++){
+    change("paintLight",i);f2(.016);
+    assert.equal(window.lastScene.name,"Garage studio");
+    skies.add(window.lastScene.background.getHex());
+    assert.equal(paintKey(),key);assert.equal(storage.get("vecr.light"),String(i));
+  }
+  assert.equal(skies.size,4);
+  pickChassis(19);assert.equal(Uc,20);assert.equal(pattern,0);assert.equal(raceNumber,1);
+  assert(details.slice(1).every(c=>c===null));
+  paintPart=0;selectPaint(21);change("paintPattern",2);
+  chooseTeam((team+1)%8);assert.equal(Uc,20);assert.equal(pattern,0);
+  chooseTeam(team);assert.equal(Uc,21);assert.equal(pattern,2);
+  pickChassis(9);garageFinishes.clear();applyDesign();startEntry();
+  assert.deepEqual(currentDesign(),design);
+  an(true);checkpoint(0);const save=readSeason();assert.equal(save.raceNumber,73);
+  It();applyDesign();restoreSeason(save);assert.deepEqual(currentDesign(),design);
+  It();startDaily({day:"2026-12-18",id:0,model:19});assert.equal(Uc,21);
+  It();assert.deepEqual(currentDesign(),design);
+  localStorage={getItem(){throw Error("blocked")},setItem(){throw Error("blocked")}};
+  pickChassis(10);paintPart=2;selectPaint(28);pickChassis(9);pickChassis(10);
+  assert.equal(details[2],garagePaint[28]);
+  assert(designStatusText().includes("this session"));
+  applyDesign({body:500,parts:["bad"],pattern:999,raceNumber:-1});
+  assert.equal(pattern,0);assert.equal(raceNumber,1);assert.equal(details[1],null);
+  console.log("Design migration, paints, patterns, race numbers, lighting, team switches, season, daily and storage fallback passed");
 }
 
 function exerciseTeams(){

@@ -16,8 +16,8 @@ class Board(unittest.TestCase):
         env.start()
         self.addCleanup(env.stop)
 
-    def call(self, method="GET", track=8, pilot=1, ms=41000, name="Pilot", code=200, **overrides):
-        body = json.dumps({"nickname": name, "ms": ms, "model": 8}).encode()
+    def call(self, method="GET", track=8, pilot=1, ms=41000, name="Pilot", code=200, model=8, **overrides):
+        body = json.dumps({"nickname": name, "ms": ms, "model": model}).encode()
         request = dict(REQUEST_METHOD=method, PATH_INFO=f"/v1/trials/{track}",
                        HTTP_ORIGIN="https://vecr.lol", HTTP_AUTHORIZATION=f"Bearer {pilot:064x}",
                        CONTENT_TYPE="application/json", CONTENT_LENGTH=str(len(body)))
@@ -66,6 +66,16 @@ class Board(unittest.TestCase):
         self.assertEqual(self.call(track=30)[0]["ms"], 73000)
         self.assertEqual(self.call(PATH_INFO="/v1/races/30")[0]["ms"], 201000)
         self.assertEqual(self.call(PATH_INFO="/v1/races/14"), [])
+
+    def test_new_vehicles(self):
+        for route, ms in (("trials", 41000), ("races", 144000)):
+            for model in range(15, 24):
+                rows = self.call("POST", model=model, ms=ms-model, PATH_INFO=f"/v1/{route}/8")
+                self.assertEqual(rows[0]["model"], model)
+
+    def test_invalid_models(self):
+        for model in (-1, 24, True, "19"):
+            self.call("POST", model=model, code=400)
 
     def test_limits(self):
         for track in range(12, 16):
