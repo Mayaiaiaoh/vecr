@@ -83,7 +83,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -3303,4 +3303,48 @@ function exerciseTeams(){
   assert(eye.distanceTo(window.lastCamera.position)<.001);
   releaseJets(pointer);assert(!orbitDrag);
   console.log("Eight constructors, driver pairs, chassis rotation, saved grids, legacy saves and full menu orbit passed");
+}
+
+function exercisePilot(){
+  finishLoad();pl("panel").hidden=true;
+  const prefs=new Map();
+  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)};
+  Tr();pl("showTeam").onclick();
+  const change=(id,value)=>pl(id).onchange({target:{value,checked:value}});
+  pl("driverName").value="Maya";pl("driverName").oninput();
+  change("driverGender","Female");
+  const colours=["#ff0199","#11aabb","#223355","#554433","#aabb77"];
+  Object.keys(pilotColours).forEach((k,i)=>{
+    const field=pl("kit-"+k);field.value=colours[i];field.onchange();
+  });
+  pl("join-BONES").onclick();
+  assert.equal(Pr[0],"Maya");assert.equal(readDriver().gender,"Female");
+  assert.deepEqual(readDriver(),driverProfile);
+  assert.equal(cleanPilotName("<b>"),"b");
+  function inspect(id,number=1){
+    const ship=Qr(id,garagePaint[Uc],number),used=new Set();
+    let count=0;
+    ship.body.traverse(o=>{if(o.isMesh){
+      count+=o.geometry.attributes.position.count;
+      used.add("#"+o.material.color.getHexString());
+    }});
+    Mm(ship.group);return {count,used};
+  }
+  for(let id=0;id<de.length;id++){
+    const rider=[8,11,16,17,18,19,23].includes(id),helmet=rider||id===12||id===13;
+    change("driverVisible",true);change("driverBand",true);
+    const visible=inspect(id);
+    for(const c of colours.slice(0,rider?5:helmet?3:0))assert(visible.used.has(c),de[id][0]+" lacks "+c);
+    change("driverBand",false);
+    assert(!inspect(id).used.has(colours[1]));
+    change("driverVisible",false);
+    const hidden=inspect(id);
+    assert.equal(visible.count>hidden.count,helmet,de[id][0]);
+    assert(!hidden.used.has(colours[0]));
+    if(helmet)assert(inspect(id,2).count>hidden.count,de[id][0]+" teammate");
+  }
+  assert.equal(readDriver().visible,false);
+  pl("resetKit").onclick();assert.equal(readDriver().helmet,null);
+  an(false);assert.equal(El.name,"Maya");
+  console.log("Pilot controls, storage, grid and visibility across all vehicles passed");
 }
