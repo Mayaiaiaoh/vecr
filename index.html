@@ -10385,7 +10385,7 @@ function teamPaint(model,paint,number,stripe){
   const base=new ol(paint),ink=base.g*.68+base.r*.24+base.b*.08>.37?"#10192c":"#f2f7fc";
   const trim=number<=2&&details[2]?details[2]:number%2===0?"#d7faff":["#ff6450","#1b3148","#e99839","#ab83ff","#ff7123","#45e7ef","#d48650","#f36799",
     "#ffce53","#a2f4ff","#ffda7d","#bda3ff","#ffcb5a","#fff0c8","#7fe8ff","#ffd376","#ff8b53","#91fff9","#dc9956","#fff6e9","#ff982b","#ffcd83","#7ee6ff","#efa872"][model];
-  const code=de[model][1],team=constructorFor(number-1).name,no=String(number===1?raceNumber:number).padStart(2,"0");
+  const code=de[model][1],team=constructorFor(number-1).name,no=number===1&&!raceNumber?"":String(number===1?raceNumber:number).padStart(2,"0");
   const style=number<=2?pattern:0;
   const bike=isCycle(model),formula=model===13;
   const scheme=model%4;
@@ -10427,7 +10427,8 @@ function teamPaint(model,paint,number,stripe){
       polygon(edge,[0,971],[512,857],[512,862],[0,976]);
       label(team,270,863,22,ink,90);
     }
-    if(style||number===1&&raceNumber!==1&&(model===9||model===16||model>=18)){
+    if(style&&!no)return;
+    if(style||number===1&&raceNumber>1&&(model===9||model===16||model>=18)){
       const y=model===13?198:bike?612:595;
       rect(239,y-15,34,30,"#101929");rect(239,y-15,34,3,trim);
       label(no,256,y+2,23,"#fff",30);
@@ -10444,7 +10445,7 @@ function teamPaint(model,paint,number,stripe){
       // Keep the factory armour dark with a fine ridge stripe and roof number.
       const line=number<=2&&details[1]?stripe:"#474b52";
       rect(252,0,8,768,line);
-      rect(240,424,32,27,"#10151e");label(no,256,438,20,"#f2f7fc",28);
+      if(no){rect(240,424,32,27,"#10151e");label(no,256,438,20,"#f2f7fc",28)}
       label(code,310,887,14,ink,62);
       return;
     }
@@ -10494,8 +10495,10 @@ function teamPaint(model,paint,number,stripe){
       ctx.restore();
     }
     const y=bike?634:model===13?198:formula?588:600;
-    rect(229,y-22,54,44,"#09172e");rect(229,y-22,54,4,trim);
-    label(no,256,y+3,36,"#f9fcff",49);
+    if(no){
+      rect(229,y-22,54,44,"#09172e");rect(229,y-22,54,4,trim);
+      label(no,256,y+3,36,"#f9fcff",49);
+    }
     label(code,256,y+33,13,ink,52);
     for(const side of [-1,1]){
       const x=256+side*span;
@@ -11679,7 +11682,7 @@ function verdantShells(emit){
     [.82,1.86,.2,.45],[2.14,2.14,.26,.55],[2.92,2.13,.29,.48],[3.61,1.89,.27,.33]]);
   emit("glass",[[-2.86,.54,.5,.025],[-2.37,1.05,.53,.15],[-1.14,1.29,.56,.57],
     [-.38,1.28,.56,.78],[.48,1.25,.58,.81],[1.31,1.13,.6,.68],[2.92,.71,.71,.05]]);
-  emit("paint",[[-.74,.64,1.24,.024],[-.34,.91,1.3,.065],[.53,.94,1.34,.07],
+  emit("paint",[[-.85,.62,1.225,.025],[-.34,.98,1.3,.065],[.53,1.02,1.34,.07],
     [1.29,.85,1.23,.065],[2.87,.57,.74,.064],[3.33,.35,.68,.037]]);
 }
 function verdantSurface(steps,quad){
@@ -12697,6 +12700,11 @@ else if($===12){
     zl(t,new Me(.279,18,10),r(kit.visor??0x112136),0,.919,-.727).scale.set(1.03,.48,1.04);
     if(kit.band!==false)zl(t,new Me(1,18,12),r(kit.stripe??0xdce7eb),0,.908,-.67).scale.set(.07,.29,.29);
   }
+  // Recessed oval grille and polished horseshoe surround.
+  zl(t,new Me(1,24,16),r(a),0,-.057,-4.946).scale.set(.46,.324,.078);
+  J(D,.035,[[-.33,-.337,-4.99],[-.435,-.05,-4.99],[-.32,.166,-4.99],
+    [0,.25,-4.99],[.32,.166,-4.99],[.435,-.05,-4.99],[.33,-.337,-4.99]]);
+  for(let k=-3;k<=3;k++)d(H,k*.094,-.053,-5.024,.015,.49-.038*Math.abs(k),.012);
   // Twin flying buttresses, carved side intakes and outboard lift blades.
   for(const side of [-1,1]){
     const ribbon=(mat,rows)=>s(mat,rows.map(([z,x,...rest])=>[z,x*side,...rest]));
@@ -12705,6 +12713,11 @@ else if($===12){
     ribbon(a,[[-2.21,1.89,.17,.085,.038],[-.12,1.72,.13,.125,.21],[1.45,1.91,.13,.18,.31],[1.83,2.02,.16,.078,.08]]);
     ribbon(primary,[[-1.95,1.78,-.15,.15,.057],[.04,1.79,-.16,.19,.094],[1.38,1.94,-.04,.21,.15],[2.48,1.83,.49,.33,.31],[3.55,1.63,.51,.29,.11]]);
     ribbon(primary,[[.25,1.04,1.1,.085,.045],[1.03,1.09,1.06,.13,.105],[2.54,1.49,.74,.26,.14],[3.55,1.51,.57,.23,.06]]);
+    // Swept window arch curves back under the side intake.
+    seam(D,.038,[[1.23,.67,-1.62],[1.22,1.05,-.89],[.99,1.32,-.15],
+      [1.06,1.31,.71],[1.54,.97,1.42],[1.97,.57,1.64],[2.09,.16,1.5],
+      [2.05,-.067,1.05],[1.96,-.14,.12],[1.93,-.16,-1.34]]);
+    ribbon(a,[[-4.83,.65,-.139,.12,.077],[-4.63,1.08,-.117,.38,.129],[-4.25,1.55,-.058,.245,.109]]);
     seam(a,.098,[[.83,.066,-4.63],[1.37,.14,-4.43],[1.79,.32,-3.91]]);
     seam(j,.045,[[.83,.081,-4.71],[1.4,.16,-4.51],[1.85,.345,-3.94]]);
     seam(f,.034,[[1.78,-.36,-3.76],[1.97,-.39,-3.14],[1.7,-.39,.12],[2.04,-.33,2.19],[1.83,-.28,3.46]]);
@@ -12920,7 +12933,7 @@ q.position.copy(P.position);q.position.z+=.15,t.add(q),k.push({plume:P,orb:q,rim
 coatPanels(t,m,$,"#"+tone.getHexString(),i,primary,$===9?"#fff6df":i%2===0?"#1a2740":$>=8?"#"+new ol(primary).getHexString():l);
 if(($>=15||[4,6,8,9,10,11,12,13,14].includes($)))batchBodywork(t,wing,de[$][1]);
 const rider=ridingPoses[$]&&showPilot?bikePilot(t,$,l,kit):null;
-let A=zl(t,new He(.95,.53),new ji({map:j6(i===1?String(raceNumber).padStart(2,"0"):numberOf(i-1),"#141932","white",190)}),0,.78,3.13);A.rotation.x=-1.29,A.visible=$<4;const stopLamp=new ji({color:0xff140a,transparent:true,opacity:.36,depthWrite:false});
+let A=zl(t,new He(.95,.53),new ji({map:j6(i===1?String(raceNumber).padStart(2,"0"):numberOf(i-1),"#141932","white",190)}),0,.78,3.13);A.rotation.x=-1.29,A.visible=$<4&&(i!==1||raceNumber!==0);const stopLamp=new ji({color:0xff140a,transparent:true,opacity:.36,depthWrite:false});
 for(const jet of k){
   const strip=zl(t,new ti($===14?.93:$>=12?.31:.51,.092,.085),stopLamp,$===14?Math.sign(jet.plume.position.x)*1.04:jet.plume.position.x,$===14?.555:$>=8?.49:.79,3.55);
   if($===25)strip.position.set(jet.plume.position.x,.432,3.61);
@@ -19505,7 +19518,7 @@ function designOptions(){
   const picker=(title,id,values,selected)=>'<label>'+title+'<select id="'+id+'">'+values.map((v,i)=>
     '<option value="'+i+'"'+(i===selected?' selected':'')+'>'+v+'</option>').join("")+'</select></label>';
   return '<div class="designOptions">'+picker("Livery","paintPattern",patterns,pattern)+
-    picker("No.","paintNumber",Array.from({length:99},(_,i)=>String(i+1).padStart(2,"0")),raceNumber-1)+
+    picker("No.","paintNumber",["None",...Array.from({length:99},(_,i)=>String(i+1).padStart(2,"0"))],raceNumber)+
     picker("Lighting","paintLight",garageSkies.map(s=>s.name),garageSky)+'</div>';
 }
 function refreshGarage(){
@@ -19538,7 +19551,7 @@ pl("paintPattern").onchange=event=>{
   pattern=Number(event.target.value);saveDesign();rememberEntry();
 };
 pl("paintNumber").onchange=event=>{
-  raceNumber=Number(event.target.value)+1;saveDesign();rememberEntry();
+  raceNumber=Number(event.target.value);saveDesign();rememberEntry();
 };
 pl("paintLight").onchange=event=>{
   garageSky=Number(event.target.value);
@@ -19564,7 +19577,7 @@ function applyDesign(design){
     details[i]=garagePaint.includes(colour)?colour:null;
   }
   pattern=Number.isInteger(design?.pattern)&&patterns[design.pattern]?design.pattern:0;
-  raceNumber=Number.isInteger(design?.raceNumber)&&design.raceNumber>0&&design.raceNumber<=99?design.raceNumber:1;
+  raceNumber=Number.isInteger(design?.raceNumber)&&design.raceNumber>=0&&design.raceNumber<=99?design.raceNumber:1;
 }
 function saveDesign(){
   const key=designKey(),design=currentDesign();

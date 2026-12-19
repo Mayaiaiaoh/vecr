@@ -3567,7 +3567,16 @@ function exerciseDesign(){
   Tr();pl("showPaint").onclick();
   const change=(id,value)=>pl(id).onchange({target:{value:String(value)}});
   for(let i=0;i<4;i++){paintPart=i;selectPaint(28+i)}
-  change("paintNumber",72);
+  change("paintNumber",0);
+  assert(designOptions().includes('<option value="0" selected>None</option><option value="1">01</option>'));
+  pickChassis(19);pickChassis(9);
+  assert.equal(raceNumber,0);
+  for(const style of [0,1]){
+    change("paintPattern",style);
+    const blank=teamPaint(9,garagePaint[Uc],1,"#ffffff");
+    assert(!/ \d+$/.test(blank.name));blank.dispose();
+  }
+  change("paintNumber",73);
   for(let i=0;i<patterns.length;i++){
     change("paintPattern",i);
     const texture=teamPaint(9,garagePaint[Uc],1,"#ffffff");
