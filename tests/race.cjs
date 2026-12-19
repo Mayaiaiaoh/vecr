@@ -169,7 +169,7 @@ function exerciseGrid(){
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
 }
-const tests='('+(process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -3753,6 +3753,59 @@ function exerciseDesign(){
   applyDesign({body:500,parts:["bad"],pattern:999,raceNumber:-1});
   assert.equal(pattern,0);assert.equal(raceNumber,1);assert.equal(details[1],null);
   console.log("Design migration, paints, patterns, race numbers, lighting, team switches, season, daily and storage fallback passed");
+}
+
+function exerciseTrophies(){
+  finishLoad();pl("panel").hidden=true;
+  const paths=[];
+  window.Path2D=class {constructor(d){paths.push(d)}};
+  for(const t of raceTeams){
+    paintTeam(document.createElement("canvas").getContext("2d"),t.name,256,46,357,65);
+    assert(teamPicker().includes(teamMark(t.name)));
+    assert(teamMark(t.name).includes('d="'+paths.at(-1)+'"'));
+  }
+  assert.equal(new Set(paths).size,8);
+  Tr();pl("showTrophies").onclick();f2(.016);
+  assert.equal(window.lastScene.name,"Trophy Room");
+  assert.equal(featuredAward.rank,0);
+  assert(pl("awardInfo").textContent.includes("top three"));
+  assert.equal(collection().length,32);
+  pilotLog.titles=2;pilotLog.cups=1;
+  schedule.forEach((id,k)=>pilotLog.medals[id]=k%4);
+  const before=JSON.stringify(pilotLog);
+  pl("showVehicle").onclick();f2(.016);
+  assert.equal(window.lastScene.name,"Garage studio");
+  pl("showTrophies").onclick();
+  assert.equal(featuredAward.count,2);
+  for(let i=0;i<32;i++){
+    pl("award"+i).onclick();
+    assert.equal(pl("award"+i)["aria-pressed"],"true");
+    if(i>=2){
+      assert.equal(featuredAward.rank,pilotLog.medals[schedule[i-2]]);
+      assert(pl("awardInfo").textContent.includes(Je[schedule[i-2]][0]));
+    }
+    f2(.016);
+    assert.equal(window.lastScene.name,"Trophy Room");
+    assert(!new t$().setFromObject(window.lastScene).isEmpty());
+  }
+  pl("showTeam").onclick();f2(.016);
+  assert.equal(window.lastScene.name,"Garage studio");
+  assert.equal(JSON.stringify(pilotLog),before);
+  assert.equal(pl("garageRace").textContent,"Race Now");
+  const home=Qi;
+  pl("showTrophies").onclick();pl("awardFilter").onclick();
+  assert(pl("award5").hidden&&!pl("award4").hidden);
+  assert.equal(featuredAward.rank,0);
+  pl("awardFilter").onclick();assert(!pl("award5").hidden);
+  pl("award4").onclick();assert.equal(pl("garageRace").textContent,"Race for Gold");
+  assert.equal(Qi,home);
+  startGarageRace();assert.equal(Qi,schedule[2]);assert(!Oe);
+  creditPilot(1,El,false,0,false);assert(El.reward.includes("Gold medal"));
+  Om();creditPilot(2,El,false,0,false);assert.equal(pilotLog.medals[Qi],3);
+  assert(!El.reward.includes("medal"));
+  It();Tr();pilotLog.medals.fill(3);pl("showTrophies").onclick();
+  assert(pl("awardFilter").disabled);
+  console.log("Eight shared team wordmarks, empty collection, both cups and all 30 medals passed");
 }
 
 function exerciseTeams(){

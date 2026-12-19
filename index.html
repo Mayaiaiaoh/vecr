@@ -345,7 +345,20 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 @media(max-width:800px){#garageBox .garageNav button.garagePick{font-size:11px;letter-spacing:0}}
 #garageBox .swatch.metal{background-image:linear-gradient(125deg,#140f1d99,transparent 26%,#ffffffbc 43%,transparent 52%,#21152080 76%,#ffffff55)}
 #garageBox .swatch.selected{border:2px solid white;box-shadow:inset 0 0 0 2px #121c35}
-#garageBox .garageNav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:4px;flex:none;margin-bottom:8px}
+svg.teamMark{display:inline-block;height:1em;width:auto;max-width:100%;vertical-align:middle}
+#garageBox #teamFit svg.teamMark{height:15px;max-width:80%}
+#garageBox .cups,#garageBox .medals{display:grid;gap:5px;margin:8px 0;grid-template-columns:repeat(2,minmax(0,1fr))}
+#garageBox .medals{grid-template-columns:repeat(auto-fit,minmax(89px,1fr))}
+#garageBox #garageTrophies .medals button{font-size:11px;white-space:normal;overflow-wrap:anywhere;scroll-margin-top:74px}
+#garageBox #garageTrophies .medals button b{display:block;font:700 9px Arial;letter-spacing:.08em;margin-top:2px}
+#garageBox #garageTrophies button{color:var(--medal);border:1px solid #344b63;border-bottom:3px solid var(--medal);background:linear-gradient(150deg,#1b324a,#091728);font:900 italic 13px Arial;padding:4px 0;margin:0;min-height:36px;letter-spacing:0}
+#garageBox #garageTrophies button:is(:hover,[aria-pressed=true]){background:var(--medal);color:#04112a;border-color:white}
+#garageBox .medalTotals{display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font:700 11px Arial;margin:8px 0}
+#garageBox #garageTrophies .medals button[hidden]{display:none}
+#garageBox #garageTrophies #awardFilter{width:100%;min-height:30px;--medal:#a4e9ff;font-size:12px}
+#garageBox #garageRace.targetRace{background:var(--acid);color:#061427}
+#awardInfo{position:sticky;top:0;z-index:1;padding:5px 0;background:#09182c;font:700 13px/1.4 Arial;color:#dcf4ff;min-height:2.8em}
+#garageBox .garageNav{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:4px;flex:none;margin-bottom:8px}
 #garageBox .garageNav button,#garageBox .fitGrid button{margin:0;min-width:0;padding:9px 3px;background:#122642;border:1px solid #37526c;font:900 italic 13px Arial;letter-spacing:.04em}
 #garageBox .garageNav span,#garageBox .fitGrid span{display:block;font:700 10px Arial;letter-spacing:.03em;color:#bcd7ec;margin-top:4px;overflow:hidden;white-space:nowrap;text-overflow:ellipsis}
 #garageBox .garageNav button[aria-pressed=true]{background:var(--acid);color:#091427}
@@ -359,6 +372,10 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 #garageBox #soundCheck{margin:0;width:100%;padding:9px;background:#112744;border:1px solid #52e5ff;color:#aff9ff;font:900 italic 14px Arial;text-transform:uppercase}
 #garageBox #soundCheck[aria-pressed=true]{background:#96ffeb;color:#051325}
 #garageBox #engineFit svg{float:left;width:24%;max-width:70px;height:30px;margin-right:12px;color:var(--tone)}
+#garageBox .garageNav button.garagePick{font-size:clamp(9px,1.28vw,11px);letter-spacing:0;padding-inline:1px}
+@media(max-width:550px) and (orientation:landscape){
+ #garageBox .garageNav{grid-template-columns:repeat(3,minmax(0,1fr))}
+}
 #garageBox .garagePage[hidden]{display:none}
 @media(max-height:600px){
  #garageBox .garageNav button{padding:5px 1px;font-size:11px}
@@ -8390,7 +8407,8 @@ function raceBroadcast(scene,track,id,point,sun,sky){
     ctx.globalAlpha=1;ctx.font="italic 900 72px Arial";ctx.textAlign="center";
     const sweep=(time*1.2+index*.5)%1;
     ctx.fillStyle=color;ctx.fillRect(0,85,512*sweep,5);
-    ctx.fillStyle="#fff";ctx.fillText(title,256,73,357);
+    ctx.fillStyle="#fff";
+    if(entry)paintTeam(ctx,title,256,46,357,65);else ctx.fillText(title,256,73,357);
     ctx.fillStyle=color;
     for(const side of [0,442]){
       for(let k=0;k<3;k++){
@@ -10418,7 +10436,9 @@ function teamPaint(model,paint,number,stripe){
       ctx.closePath();ctx.fill();
     }
     function label(text,x,y,size,color,max){
-      ctx.fillStyle=color;ctx.font="italic 1000 "+size+"px Arial";
+      ctx.fillStyle=color;
+      if(text===team)return paintTeam(ctx,team,x,y,max,size);
+      ctx.font="italic 1000 "+size+"px Arial";
       ctx.textAlign="center";ctx.textBaseline="middle";ctx.fillText(text,x,y,max);
     }
     rect(0,0,512,1024,paint);
@@ -10970,10 +10990,57 @@ const garageSkies=[
 ];
 let garageSky=0;
 try{const id=Number(localStorage.getItem("vecr.light"));if(Number.isInteger(id)&&garageSkies[id])garageSky=id}catch{}
-function showroom(model,paint){
+function awardDisplay(scene,award){
+  const {rank,index,label,count}=award,team=constructorFor();
+  const metal=new za({color:medalColours[rank],metalness:rank ? .78 : .24,roughness:rank ? .23 : .62,side:pi});
+  const slate=new za({color:0x152338,metalness:.48,roughness:.3});
+  const edge=si(rank?team.accent:"#51647a");
+  const base=(y,top,bottom,h,mat)=>zl(scene,new oi(top,bottom,h,64),mat,0,y,0);
+  base(.18,3.2,3.4,.36,slate);base(.4,3.17,3.17,.08,edge);
+  base(.57,2.88,3.15,.28,slate);base(.76,2.46,2.66,.1,metal);
+  zl(scene,new ti(4.9,1.22,2.45),slate,0,1.36,0);
+  const plate=Xe(768,192,ctx=>{
+    ctx.fillStyle="#081020";ctx.fillRect(0,0,768,192);
+    ctx.fillStyle=team.accent;paintTeam(ctx,team.name,384,51,276,64);
+    ctx.textAlign="center";ctx.font="italic 900 52px Arial";ctx.fillStyle=medalColours[rank];
+    ctx.fillText(rank?label.toUpperCase():"UNCLAIMED",384,155,710);
+  });
+  zl(scene,new He(4.8,1.2),new ji({map:plate}),0,1.36,1.23);
+  if(index<2){
+    const wide=index===1?1.17:1;
+    base(2.14,1.02,1.4,.36,metal);base(2.8,.29,.75,1,metal);
+    base(3.35,.61,.61,.14,edge);base(3.78,1.35*wide,.5,.74,metal);
+    base(4.9,1.84*wide,1.35*wide,1.5,metal);
+    zl(scene,new oi(2.25*wide,1.84*wide,1.3,64,1,true),metal,0,6.3,0);
+    for(const [y,r] of [[4.14,1.35],[5.65,1.84],[6.95,2.25]])
+      zl(scene,new H$(r*wide,.08,8,64),metal,0,y,0).rotation.x=Math.PI/2;
+    for(const side of [-1,1]){
+      const points=(index?[[2,6.25],[3,7],[2.7,5.4],[1.4,4.25]]:[[2,6.25],[3.2,6.45],[3,5],[1.32,4.15]]);
+      const curve=new F$(points.map(([x,y])=>new hi(side*x*wide,y,0)));
+      zl(scene,new Ga(curve,30,.145,10,false),metal);
+    }
+  }else{
+    for(const side of [-1,1]){
+      zl(scene,new ti(.82,3.8,.16),edge,side*.85,6.55,-.31).rotation.z=-side*.48;
+      zl(scene,new ti(.13,3.8,.17),slate,side*.85,6.55,-.31).rotation.z=-side*.48;
+    }
+    zl(scene,new oi(2.32,2.32,.44,80),metal,0,4.24,0).rotation.x=Math.PI/2;
+    for(const z of [-.23,.23])zl(scene,new H$(2.06,.09,8,72),metal,0,4.24,z);
+  }
+  const badge=Xe(256,256,ctx=>{
+    ctx.fillStyle="#111c2e";ctx.fillRect(0,0,256,256);
+    ctx.fillStyle=medalColours[rank];ctx.font="italic 900 136px Arial";ctx.textAlign="center";
+    ctx.fillText(!rank?"–":index<2?String(count):"P"+(4-rank),128,174,208);
+  });
+  const cup=index<2;
+  zl(scene,new Ca(0,cup ? .67 : 1.74,64),new ji({map:badge}),0,cup?4.98:4.24,cup?1.65*(index?1.17:1):.24).rotation.x=cup ? .31 : 0;
+  return edge.color;
+}
+function showroom(model,paint,award=null){
   const rig=garageSkies[garageSky];
-  const scene=new it(),cam=new et(-1,1,1,-1,.1,180),ship=Qr(model,paint,1);
-  scene.name="Garage studio";scene.add(ship.group);
+  const scene=new it(),cam=new et(-1,1,1,-1,.1,180),ship=award?null:Qr(model,paint,1);
+  scene.name=award?"Trophy Room":"Garage studio";
+  const rim=award?awardDisplay(scene,award):ship.exhaust;
   // Fixed softboxes reflected in the paint move across the panels as the view turns.
   scene.environment=Xe(512,256,ctx=>{
     const cove=ctx.createLinearGradient(0,0,0,256);
@@ -10989,21 +11056,24 @@ function showroom(model,paint){
   scene.environment.mapping=303;
   scene.environmentIntensity=rig.env;
   scene.background=new ol(rig.floor[2]);
-  // Centre the physical footprint once. Plumes, sprites and invisible parts
-  // must never move the turntable pivot when the model or thrust changes.
-  const bounds=new t$(),vertex=new hi();
-  ship.body.updateMatrixWorld(true);
-  ship.body.traverseVisible(part=>{
-    if(!part.isMesh||part.material.depthWrite===false)return;
-    const positions=part.geometry.attributes.position;
-    for(let i=0;i<positions.count;i++)
-      bounds.expandByPoint(vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld));
-  });
-  const centre=bounds.getCenter(new hi());
-  ship.group.position.set(-centre.x,0,-centre.z);
-  const height=ship.wheels.length?.835:-bounds.min.y+.64;
-  ship.body.position.y=height;
-  if(ship.wheels.length)settleWheels(ship);
+  if(ship){
+    scene.add(ship.group);
+    // Centre the physical footprint once. Plumes, sprites and invisible parts
+    // must never move the turntable pivot when the model or thrust changes.
+    const bounds=new t$(),vertex=new hi();
+    ship.body.updateMatrixWorld(true);
+    ship.body.traverseVisible(part=>{
+      if(!part.isMesh||part.material.depthWrite===false)return;
+      const positions=part.geometry.attributes.position;
+      for(let i=0;i<positions.count;i++)
+        bounds.expandByPoint(vertex.fromBufferAttribute(positions,i).applyMatrix4(part.matrixWorld));
+    });
+    const centre=bounds.getCenter(new hi());
+    ship.group.position.set(-centre.x,0,-centre.z);
+    const height=ship.wheels.length?.835:-bounds.min.y+.64;
+    ship.body.position.y=height;
+    if(ship.wheels.length)settleWheels(ship);
+  }
   const light=(colour,power,x,y,z)=>{
     const lamp=new l6(colour,power);lamp.position.set(x,y,z);scene.add(lamp);
   };
@@ -11021,26 +11091,28 @@ function showroom(model,paint){
     }
   });
   zl(scene,new He(32,32),new ji({map:floor}),0,-.01,0).rotation.x=-Math.PI/2;
-  for(const [radius,thickness,colour] of [[5.68,.035,ship.exhaust],[6.4,.018,0x566b85]]){
+  for(const [radius,thickness,colour] of [[5.68,.035,rim],[6.4,.018,0x566b85]]){
     zl(scene,new Ca(radius,radius+thickness,160),new ji({color:colour}),0,.002,0).rotation.x=-Math.PI/2;
   }
-  if(!ship.wheels.length)ship.shadow.scale.set(.83,.85,1);
-  ship.shadow.position.y=.014;ship.shadow.material.opacity=.96;
-  const focus=new hi(0,0,0);
-  return {scene,model,paint,sky:garageSky,key:paintKey(),engine:ship.engine,hit:(x,y,w,h)=>hitsVehicle(ship,cam,x,y,w,h),draw(renderer,w,h,time,drag){
+  if(ship){
+    if(!ship.wheels.length)ship.shadow.scale.set(.83,.85,1);
+    ship.shadow.position.y=.014;ship.shadow.material.opacity=.96;
+  }
+  const focus=new hi(0,award?3.9:0,0);
+  return {scene,model,paint,sky:garageSky,key:paintKey(),award,engine:ship?.engine??fitted[model],hit:(x,y,w,h)=>!!ship&&hitsVehicle(ship,cam,x,y,w,h),draw(renderer,w,h,time,drag){
     const portrait=w<=h,panel=pl("garageBox").getBoundingClientRect?.();
     const left=portrait?0:panel?.right??Math.min(390,w*.42);
     const bottom=portrait?h-(panel?.top??h*.48):0;
-    const units=Math.max(15.6/Math.max(1,w-left),12/Math.max(1,h-bottom));
+    const units=Math.max((award?10:15.6)/Math.max(1,w-left),(award?10:12)/Math.max(1,h-bottom));
     cam.left=-(w+left)*units/2;cam.right=(w-left)*units/2;
     cam.top=(h-bottom)*units/2;cam.bottom=-(h+bottom)*units/2;
     if(jetPointer!==null){previewBoostEnd=time+.15;previewSoundEnd=time+1.2}
     const run=soundCheckStart===null?null:checkRun(Vm-soundCheckStart);
     const preview=run?run.boost:time<previewBoostEnd;
-    const angle=2.24+drag;
-    cam.position.set(Math.sin(angle)*24,10.5,Math.cos(angle)*24).add(focus);
+    const angle=award?drag+(calmFX?0:.22*Math.sin(time*.75)):2.24+drag;
+    cam.position.set(Math.sin(angle)*24,award?5:10.5,Math.cos(angle)*24).add(focus);
     cam.lookAt(focus);cam.updateProjectionMatrix();
-    driveGlow(ship,preview?1:.44+.055*Math.sin(time*3),run?run.speed*34:0,0,preview,time,preview,true);
+    if(ship)driveGlow(ship,preview?1:.44+.055*Math.sin(time*3),run?run.speed*34:0,0,preview,time,preview,true);
     renderer.render(scene,cam);
   }};
 }
@@ -12532,7 +12604,7 @@ if($===29){
       const badge=new ji({map:Xe(256,72,ctx=>{
         ctx.fillStyle="#fff7df";ctx.fillRect(0,0,256,72);
         ctx.fillStyle="#a40713";ctx.font="italic 900 56px Arial";ctx.textAlign="center";
-        ctx.fillText(constructorFor(i-1).name,128,56,238);
+        paintTeam(ctx,constructorFor(i-1).name,128,36,238,56);
       })});
       for(const side of [-1,1]){
         const mark=zl(t,new He(.686,.209),badge,side*.713,1.231,-2.145);
@@ -15555,11 +15627,12 @@ function fireMenuJets(x,y){
 }
 function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;jetOn=false;pulseAge=1;delete e.userData.timesSquare;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
-if(studio&&(u!=="garage"||studio.model!==le||studio.sky!==garageSky||studio.key!==paintKey()||studio.engine!==fitted[le])){
+const award=u==="garage"&&garagePage==="Trophies"?featuredAward:null;
+if(studio&&(studio.award!==award||u!=="garage"||studio.model!==le||studio.sky!==garageSky||studio.key!==paintKey()||studio.engine!==fitted[le])){
   Mm(studio.scene);studio=null;
 }
 if(u==="garage"){
-  studio??=showroom(le,garagePaint[Uc]);
+  studio??=showroom(le,garagePaint[Uc],award);
   studio.draw(l,s,d,N,p);return;
 }
 // Render straight into the preview to avoid copying fractional viewport edges.
@@ -15811,6 +15884,37 @@ const spectralPaint=new Map([
 const alloyPaint=new Map([...originalAlloys,...newAlloys,...spectralPaint]);
 const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade","Platinum","Gold","Racing Red",...satinPaint.values(),...originalAlloys.values(),"Raptor Green","Laguna",...newAlloys.values(),...spectralPaint.values()];
 // Keep scoring slots in pairs. Team identity and driver names stay fixed when a car changes.
+// Original single-line lettering. SVG and track textures share the same masters.
+// Each entry specifies the advance, pen width, terminals, rake and strokes.
+const teamFaces={
+ ARGYLE:[64,2.25,"square",.24,"M1 10L5 0L9 10M3 6H7 M13 10V0H20V5H13M16 5L21 10 M33 0H27L25 2V8L27 10H33V6H30 M37 0L41 5L45 0M41 5V10 M49 0V10H55 M64 0H58V10H64M58 5H63"],
+ BONES:[49,2.65,"butt",0,"M0 0H6L8 2V3L6 5H1M6 5L8 7V8L6 10H0M1.5 0V10 M14 0H17L19 2V8L17 10H14L12 8V2Z M23 11V0L30 10V-1 M41 0H34V10H41M34 5H39 M50 0H44V5H50V10H44"],
+ DRAKE:[54,2.1,"butt",.48,"M0 0H6L9 3V7L6 10H0M2 3V10 M13 11V0H21L20 5H15L22 11 M25 11L29 0H32L34 11M27 7H33 M38 0V11M46 0L39 5L46 11 M55 0H49M55 5H49V10H55"],
+ CIRIUS:[62,1.55,"round",.12,"M8 0H5A5 5 0 0 0 5 10H8 M14 0V10 M20 10V0H25A3 3 0 0 1 25 6H23L28 10 M34 0V10 M40 0V6A4 4 0 0 0 48 6V0 M62 0H56A2.5 2.5 0 0 0 56 5H59A2.5 2.5 0 0 1 59 10H53"],
+ NOMAD:[61,2,"square",0,"M0 10V0L9 10V0 M13 2L15 0H20L22 2V8L20 10H15L13 8Z M26 10V0L31 6L36 0V10 M40 10L45 0L50 10M44 7H47 M54 0H58L62 4V6L58 10H54Z"],
+ BUDDA:[56,2.55,"round",0,"M0 0V10H5Q11 10 6 5Q10 0 5 0ZM0 5H6 M12 0V6Q12 10 16 10T20 6V0 M25 0V10H28C35 10 35 0 28 0Z M37 0V10H40C47 10 47 0 40 0Z M49 10V4A3.5 3.5 0 0 1 56 4V10M49 6H56"],
+ HOOK:[44,2.8,"butt",.22,"M0 -1V11M8 -1V11M0 5H8 M12 4Q12 0 16 0H17Q20 0 20 4V6Q20 10 16 10T12 6Z M24 4Q24 0 28 0H29Q32 0 32 4V6Q32 10 28 10T24 6Z M36 -1V11M44 -1L37 6H41Q41 10 45 10"],
+ LUCKY:[51,1.95,"round",.34,"M0 0H4M2 0V10H9V8 M12 0V6C12 12 20 12 20 6V0 M31 2C31 -1 23 -1 23 5S30 11 31 8 M34 0H38M36 0V10M43 0L36 6M39 4L43 10 M45 0L49 5L53 0M49 5V10H47M49 10H51"]
+};
+function teamMark(name){
+  const [w,pen,cap,rake,d]=teamFaces[name];
+  return '<svg class="teamMark" role="img" aria-label="'+name+'" viewBox="-2 -2 '+(w+5+rake*10)+' 14"><title>'+name+'</title><path transform="matrix(1 0 '+(-rake)+' 1 '+rake*10+' 0)" fill="none" stroke="currentColor" stroke-width="'+pen+'" stroke-linecap="'+cap+'" stroke-linejoin="'+(cap==="round"?"round":"bevel")+'" d="'+d+'"/></svg>';
+}
+const teamPaths=new Map();
+function paintTeam(ctx,name,x,y,width,height){
+  const [w,pen,cap,rake,d]=teamFaces[name];
+  ctx.save();
+  if(typeof Path2D==="undefined"){
+    ctx.textAlign="center";ctx.textBaseline="middle";ctx.font="900 "+height+"px sans-serif";ctx.fillText(name,x,y,width);
+  }else{
+    if(!teamPaths.has(name))teamPaths.set(name,new Path2D(d));
+    ctx.translate(x,y);ctx.scale(width/(w+5+10*rake),height/14);
+    ctx.transform(1,0,-rake,1,5*rake-w/2,-5);
+    ctx.strokeStyle=ctx.fillStyle;ctx.lineWidth=pen;ctx.lineCap=cap;ctx.lineJoin=cap==="round"?"round":"bevel";
+    ctx.stroke(teamPaths.get(name));
+  }
+  ctx.restore();
+}
 const raceTeams=[
   {name:"ARGYLE",paint:8,accent:"#49edaa",drivers:["ACE","SABLE"]},
   {name:"BONES",paint:9,accent:"#fff4dd",drivers:["NOVA","BLAZE"]},
@@ -16341,7 +16445,7 @@ function bindPilotEditor(){
 }
 function teamPicker(){
   return '<small>Garage / Racing team</small><h2>Team</h2><div class="fitGrid" id="teamFit">'+
-    raceTeams.map((t,i)=>'<button class="garagePick" id="join-'+t.name+'" aria-pressed="'+(teamIndex===i)+'" style="--tone:'+t.accent+'">'+t.name+'<span>You + '+t.drivers[1]+'</span></button>').join("")+
+    raceTeams.map((t,i)=>'<button class="garagePick" id="join-'+t.name+'" aria-pressed="'+(teamIndex===i)+'" style="--tone:'+t.accent+'">'+teamMark(t.name)+'<span>You + '+t.drivers[1]+'</span></button>').join("")+
     '</div><p>Each team remembers your design for this vehicle. Both drivers score in the Championship.</p>';
 }
 function chooseTeam(index){
@@ -18975,7 +19079,15 @@ function creditPilot(place,fastest,last,overall,constructors){
   const p=pilotLog,before=liveries.map(x=>x[1]()),notes=[];
   p.races++;p.teams[le]+=Math.max(0,11-place);p.constructorPoints[teamIndex]+=Math.max(0,11-place);
   if(place===1)p.wins++;
-  if(place<=3){p.podiums++;p.medals[Qi]=Math.max(p.medals[Qi],4-place)}
+  if(place<=3){
+    p.podiums++;
+    const rank=4-place;
+    if(rank>p.medals[Qi]){
+      p.medals[Qi]=rank;
+      notes.push(medalNames[rank]+" medal · "+Je[Qi][0]);
+      if(rank===3&&schedule.every(id=>p.medals[id]===3))notes.push("All circuits gold");
+    }
+  }
   if(fastest===El&&El.laps.length)p.fastest++;
   if(last&&overall===1)p.titles++;
   if(last&&constructors)p.cups++;
@@ -19006,6 +19118,7 @@ function careerMenu(){
   for(const [name,unlocked,,...paint] of liveries)if(unlocked())actions["Wear "+name]=()=>{
     paint.forEach((colour,i)=>{paintPart=i;selectPaint(colour)});paintPart=0;Tr();
   };
+  actions["Trophy Room"]=()=>{Tr();showGaragePage("Trophies")};
   actions.Garage=Tr;actions.Back=It;
   const teams=p.teams.map((points,i)=>({points,i})).filter(t=>t.points).sort((a,b)=>b.points-a.points);
   $n("Pilot career",'<p class="licence">'+rank+' licence · '+team+' '+(d?.count??0)+'/3</p>'+
@@ -19014,7 +19127,7 @@ function careerMenu(){
     rows("Races · wins · podiums",[p.races,p.wins,p.podiums].join(" / "))+rows("Fastest laps",p.fastest)+
     rows("Driver titles · team cups",p.titles+" / "+p.cups)+
     rows("Gold · silver · bronze",[3,2,1].map(n=>p.medals.filter(x=>x===n).length).join(" / "))+
-    '<details><summary>Team points</summary>'+raceTeams.map((t,i)=>rows(t.name,p.constructorPoints[i]+" pts")).join("")+'</details>'+
+    '<details><summary>Team points</summary>'+raceTeams.map((t,i)=>rows(teamMark(t.name),p.constructorPoints[i]+" pts")).join("")+'</details>'+
     '<details><summary>Medals and manufacturer points</summary><p>Best podium per circuit. Your top ten finishes earn 10 to 1 points for your manufacturer.</p>'+
     p.medals.map((v,i)=>v?rows(Je[i][0],["","Bronze","Silver","Gold"][v]):"").join("")+
     teams.map(t=>rows(de[t.i][0],t.points+" pts")).join("")+'</details><details><summary>Team liveries</summary>'+
@@ -19095,7 +19208,7 @@ function qualifyingResult(){
     if(!trial?.qualifying)return;
     qualifiedGrid=order;Ne=trial.pickups;trial=null;Om();
   };
-  const rows=order.map((id,k)=>'<div class="raceRow'+(id?'':' own')+'"><span>'+(k+1)+'</span><div><b>'+Pr[id]+'</b><small>'+constructorFor(id).name+'</small></div><small>'+de[Ha[id]][0]+'</small><strong>'+clockText(trial.times[id])+'</strong></div>').join("");
+  const rows=order.map((id,k)=>'<div class="raceRow'+(id?'':' own')+'"><span>'+(k+1)+'</span><div><b>'+Pr[id]+'</b><small>'+teamMark(constructorFor(id).name)+'</small></div><small>'+de[Ha[id]][0]+'</small><strong>'+clockText(trial.times[id])+'</strong></div>').join("");
   $n(pos===1?"Pole position":"Qualified · P"+pos,
     "<p>"+Je[Qi][0]+" · "+clockText(Fe)+" · Simulated rival laps</p>",
     {["Race from P"+pos]:start,"Main menu":It});
@@ -19587,7 +19700,7 @@ function clockText(time){
 }
 let finishCount=0,finishSpeed=1,exitAfterFinish=false;
 const finishOrder=()=>endurance?runningOrder():re.filter(r=>r.done).sort((a,b)=>a.done-b.done||a.i-b.i);
-const pilotLabel=r=>'<b style="border-left:4px solid '+teamColour(r.i)+';padding-left:4px">'+r.name+'</b><small>#'+numberOf(r.i)+' · '+constructorFor(r.i).name+' · '+de[r.model][0]+'</small>';
+const pilotLabel=r=>'<b style="border-left:4px solid '+teamColour(r.i)+';padding-left:4px">'+r.name+'</b><small>#'+numberOf(r.i)+' · '+teamMark(constructorFor(r.i).name)+' · '+de[r.model][0]+'</small>';
 function podiumPlaces(winners){
   podiumIds=winners.map(r=>r.i);
   pl("winners").innerHTML=[1,0,2].map(k=>'<div><span>P'+(k+1)+'</span>'+
@@ -19714,7 +19827,7 @@ function I2(){
   }
   function constructors(){
     const html=teams.map(({a,b,name,total},k)=>
-      '<div class="raceRow'+(!a.i?' own':'')+'"><span>'+(k+1)+'</span><div><b style="border-left:4px solid '+teamColour(a.i)+';padding-left:4px">'+name+'</b>'+
+      '<div class="raceRow'+(!a.i?' own':'')+'"><span>'+(k+1)+'</span><div><b style="border-left:4px solid '+teamColour(a.i)+';padding-left:4px">'+teamMark(name)+'</b>'+
       '<small>'+a.name+' + '+b.name+' · '+de[a.model][0]+'</small></div><small>+'+(points[rank(a)-1]+points[rank(b)-1])+'</small><strong>'+total+' pts</strong></div>').join("");
     $n("Constructors",html+'<p>Both drivers score. Latest best finish breaks ties.</p>',{[next]:advance,Drivers:()=>board(true),"Race results":()=>board(false),Podium:showPodium,"Main menu":home});
     panel.scrollTop=0;
@@ -19781,11 +19894,71 @@ const garageDescriptions=[
   "Smoked canopy, ribbed hull",
   "Twin-plane hammerhead, exposed ion core"
 ];
-const garagePages=["Vehicle","Paint","Team","Engine"];
+const medalColours=["#798ca4","#ec965d","#dceaff","#ffd05a"];
+const medalNames=["Unclaimed","Bronze","Silver","Gold"];
+let featuredAward=null;
+function collection(){
+  const p=pilotLog;
+  return [
+    {label:"Driver titles",count:p.titles,goal:"Win the drivers’ championship"},
+    {label:"Team cups",count:p.cups,goal:"Win the constructors’ championship"},
+    ...schedule.map(id=>({id,label:Je[id][0],short:trackButtonNames[id]??Je[id][0],rank:p.medals[id],goal:"Finish in the top three"}))
+  ].map((item,index)=>({...item,index,rank:item.rank??(item.count?3:0)}));
+}
+function startGarageRace(){
+  if(garagePage==="Trophies"&&featuredAward.id!==undefined)Qi=featuredAward.id;
+  an(false);
+}
+function openCollection(){
+  const awards=collection(),circuits=awards.slice(2);
+  const totals=medalNames.map((name,rank)=>circuits.filter(a=>a.rank===rank).length);
+  const remaining=circuits.length-totals[3];
+  const race=pl("garageRace");
+  function select(item){
+    featuredAward=item;bm=0;
+    for(const a of awards)pl("award"+a.index).setAttribute("aria-pressed",String(item===a));
+
+    const circuit=item.id!==undefined;
+    const lap=circuit&&circuitBook(item.id).lap;
+    const target=["Finish in the top three","Finish P2 or better","Win the race","Gold secured"][item.rank];
+    pl("awardInfo").textContent=item.label+" · "+(circuit?target:item.count+" earned · "+item.goal)+
+      (lap?" · Best lap "+clockText(lap):"");
+    race.classList.toggle("targetRace",circuit);
+    race.textContent=circuit?(item.rank===3?"Race again":"Race for "+medalNames[item.rank+1]):"Race Now";
+    race.setAttribute("aria-label",race.textContent+(circuit?" · "+item.label:""));
+  }
+  const button=a=>'<button class="garagePick" id="award'+a.index+'" style="--medal:'+medalColours[a.rank]+'" aria-label="'+a.label+' · '+(a.count??medalNames[a.rank])+'">'+
+    (a.index<2?a.label+' <b>'+a.count+'</b>':a.short+'<b>'+(a.rank?medalNames[a.rank]:"—")+'</b>')+'</button>';
+  pl("garageTrophies").innerHTML='<small>Trophy Room · Drag to orbit</small><div class="cups">'+awards.slice(0,2).map(button).join("")+
+    '</div><div class="medalTotals">'+[3,2,1,0].map(rank=>'<b style="color:'+(rank?medalColours[rank]:"#b6c8dc")+'">'+medalNames[rank]+' '+totals[rank]+'</b>').join("")+'</div>'+
+    '<button class="garagePick" id="awardFilter" aria-pressed="false"></button>'+
+    '<div id="awardInfo" aria-live="polite"></div><div class="medals">'+circuits.map(button).join("")+'</div>';
+  const filter=pl("awardFilter");
+  filter.disabled=!remaining;
+  filter.textContent=remaining?"Chase gold · "+remaining+" left":"All circuits gold";
+  let chasing=false;
+  filter.onclick=()=>{
+    chasing=!chasing;
+    filter.setAttribute("aria-pressed",String(chasing));
+    filter.textContent=chasing?"Show all circuits":"Chase gold · "+remaining+" left";
+    for(const a of circuits)pl("award"+a.index).hidden=chasing&&a.rank===3;
+    if(chasing)select(circuits.find(a=>!a.rank)||circuits.find(a=>a.rank<3));
+  };
+  for(const a of awards)pl("award"+a.index).onclick=()=>select(a);
+  select(awards.find(a=>a.rank===3)||awards.find(a=>a.rank)||awards[2]);
+}
+const garagePages=["Vehicle","Paint","Team","Engine","Trophies"];
 let garagePage="Vehicle";
 function showGaragePage(page){
   if(page!=="Engine")stopSoundCheck();
+  if(garagePage==="Trophies")bm=0;
   garagePage=page;
+  if(page==="Trophies")openCollection();
+  else{
+    const race=pl("garageRace");
+    race.textContent="Race Now";race.setAttribute("aria-label","Race Now");
+    race.classList.remove("targetRace");
+  }
   for(const name of garagePages){
     pl("garage"+name).hidden=name!==page;
     pl("show"+name).setAttribute("aria-pressed",String(name===page));
@@ -19793,7 +19966,7 @@ function showGaragePage(page){
   pl("garageOptions").scrollTop=0;
 }
 function garageNav(){
-  const labels=[de[le][0],paintNames[Uc],constructorFor().name,fitted[le].name];
+  const labels=[de[le][0],paintNames[Uc],teamMark(constructorFor().name),fitted[le].name,schedule.filter(id=>pilotLog.medals[id]).length+"/"+schedule.length];
   return '<div class="garageNav" role="group" aria-label="Garage sections">'+garagePages.map((name,i)=>
     '<button class="garagePick" id="show'+name+'" aria-controls="garage'+name+'">'+name+'<span id="'+name.toLowerCase()+'Name">'+labels[i]+'</span></button>').join("")+'</div>';
 }
@@ -19814,16 +19987,17 @@ const selected=paintPart?garagePaint.indexOf(details[paintPart]):Uc;
 stopSoundCheck();previewBoostEnd=previewSoundEnd=-1;
 d$=!1;_l="garage";Ba();pl("shade").hidden=true;
 let $=pl("garageBox"),l=de[le];$.innerHTML=garageNav()+'<div id="garageOptions">'+
+  '<div class="garagePage" id="garageTrophies"></div>'+
   '<div class="garagePage" id="garageTeam">'+pilotEditor()+teamPicker()+'</div>'+
   '<div class="garagePage" id="garageEngine">'+enginePicker()+'</div>'+
   '<div class="garagePage" id="garageVehicle">'+"<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"<br><strong>"+morphInfo(le)+"</strong></p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'</div><div class="garagePage" id="garagePaint"><small>Paint / '+de[le][0]+'</small>'+designOptions()+'<div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div><div class="paintChoice"><span aria-live="polite">'+(paintNames[selected]??"Factory")+(selected<0||paintPart===1||paintPart===3?"":polishedMetal(garagePaint[selected])?" · Polished":satinPaint.has(garagePaint[selected])?" · Satin":paintPart===2?" · Alloy":" · Lacquer")+'</span><button>Reset part</button></div><div class="palette" role="group" aria-label="'+paintParts[paintPart]+' colours">'+
-garagePaint.map((e,t)=>'<button class="swatch '+(paintPart===1||paintPart===3?"":polishedMetal(e)?"metal ":satinPaint.has(e)?"satin ":"")+(spectralPaint.has(e)?(paintNames[t].endsWith("Chrome")?"chrome ":"spectral "):"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'</div><span id="designStatus" role="status">'+designStatusText()+'</span><p>Drag to rotate · Hold to boost <span id="jetSwatch" style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆</span></p></div></div><div class="garageActions"><button>Race Now</button><button class="main">Main menu</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button:not(.garagePick)").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
+garagePaint.map((e,t)=>'<button class="swatch '+(paintPart===1||paintPart===3?"":polishedMetal(e)?"metal ":satinPaint.has(e)?"satin ":"")+(spectralPaint.has(e)?(paintNames[t].endsWith("Chrome")?"chrome ":"spectral "):"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'</div><span id="designStatus" role="status">'+designStatusText()+'</span><p>Drag to rotate · Hold to boost <span id="jetSwatch" style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆</span></p></div></div><div class="garageActions"><button id="garageRace">Race Now</button><button class="main">Main menu</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button:not(.garagePick)").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0){
   pickChassis(garageOrder[t]);
 }
 else if(part<paintParts.length)paintPart=part;
 else if(swatch<garagePaint.length)selectPaint(swatch);
-else if(swatch===garagePaint.length){return an(false)}
+else if(swatch===garagePaint.length)return startGarageRace();
 else if(swatch===garagePaint.length+2){It();return careerMenu()}
 else return It();
 const focused=document.activeElement===e;
