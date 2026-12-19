@@ -2793,17 +2793,14 @@ function exerciseVehicles(){
     assert(ship.wheels.every(w=>w.radius===(model===4?.83*.6:.83)));
     if(model===4){
       for(const wheel of ship.wheels){
-        if(wheel.rear){
-          assert(wheel.drum.material.vertexColors);
-          const pos=wheel.drum.geometry.attributes.position;
-          for(let i=0;i<pos.count;i++){
-            const radius=Math.hypot(pos.getY(i),pos.getZ(i));
-            assert(radius>.14&&radius<.831&&(radius<.26||radius>.48));
-          }
-        }else{
-          assert(wheel.sled&&wheel.hub.getObjectByName("Steering sled"));
-          assert.equal(wheel.roll.children.length,0);
-        }
+        const sled=wheel.hub.getObjectByName(wheel.rear?"Rear sled":"Steering sled");
+        assert(wheel.sled&&sled);
+        assert.equal(wheel.roll.children.length,0);
+        sled.geometry.computeBoundingBox();
+        const {min,max}=sled.geometry.boundingBox;
+        assert(Math.abs(min.y+wheel.radius)<1e-5);
+        assert(wheel.rear?max.z>1.4:min.z< -1.4);
+        assert.equal(wheel.hub.children.filter(c=>c.material===ship.fieldLight).length,wheel.rear?1:3);
       }
       driveGlow(ship,1,32,0,false,1,false,true);
       const cruise=ship.fieldLight.color.b;
@@ -2952,6 +2949,16 @@ function exerciseVehicles(){
   pickChassis(29);assert.equal(garagePaint[Uc],"#202226");
   const shade=Qr(29,garagePaint[Uc],1);
   assert(shade.jets.length===2&&shade.jets.every(j=>Math.abs(j.plume.position.x)===2.06));
+  for(const side of [-1,1]){
+    const blades=[];
+    shadePanels((kind,rows)=>{
+      if(rows[0][0]< -5&&rows[0][1]*side>0&&kind!=="amber")blades.push(rows);
+    });
+    const [lip,wing]=blades;
+    assert.equal(blades.length,2);
+    assert(lip[0][0]<wing[0][0]);
+    assert(wing[2][2]-wing[2][4]>lip[2][2]+lip[2][4],"Open slot between Shade blades");
+  }
   const glow=boost=>{
     driveGlow(shade,1,25,0,boost,(shade.driveTime??0)+.15,true,true);
     return shade.coreGlow.emissiveIntensity;

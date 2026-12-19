@@ -10872,7 +10872,6 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground,streaming=fals
   if(ship.fieldLight){
     const flux=1+.28*flow+.84*opening[0];
     ship.fieldLight.color.setHex(0x58faff).multiplyScalar(flux);
-    for(const wheel of ship.wheels)if(wheel.drum)wheel.drum.material.color.setScalar(flux);
   }
   if(ship.coreGlow)ship.coreGlow.emissiveIntensity=.52+.88*energy+1.85*opening[0];
   const cruise=1.25+flow*(close?.35:.65);
@@ -11501,47 +11500,12 @@ const bikeAxles={
 };
 const jetHeight={11:2.25,15:1.57,16:2.21,17:.03,18:.55,19:2.035,20:.71,21:.18,22:.17,23:1.661,24:.69,27:.48,28:.04};
 const tatsumakiRadius=.83*.60;
-// Front runners pivot with steering. Rear induction drums have a clear air gap
-// between the floating spindle and the segmented outer field.
-const sledStations=[[-1.48,.095,.08],[-1.16,.275,-.235],[-.76,.37,-.402],
+// Steering runners lift at the nose. The fixed rear pair has a longer
+// contact patch and a shallow upsweep behind the axle.
+const frontSled=[[-1.48,.095,.08],[-1.16,.275,-.235],[-.76,.37,-.402],
   [.34,.34,-.402],[.91,.22,-.32],[1.09,.065,-.24]];
-function inductionDrum(){
-  const positions=[],colours=[];
-  function band(x,r,X,R,start,end,steps,hex){
-    const c=new ol(hex);
-    function vertex(offset,radius,theta){
-      positions.push(offset,radius*Math.cos(theta),radius*Math.sin(theta));
-      colours.push(c.r,c.g,c.b);
-    }
-    for(let k=0;k<steps;k++){
-      const a=start+(end-start)*k/steps,b=start+(end-start)*(k+1)/steps;
-      vertex(x,r,a);vertex(X,R,a);vertex(x,r,b);
-      vertex(X,R,a);vertex(X,R,b);vertex(x,r,b);
-    }
-  }
-  const cyan=0x42faff,ice=0xc6ffff,violet=0x8054ff;
-  for(const side of [-1,1]){
-    const x=.39*side;
-    band(x,.68,x,.78,0,2*ri,48,cyan);
-    band(x,.78,.31*side,.83,0,2*ri,48,ice);
-    band(.31*side,.83,.25*side,.83,0,2*ri,48,cyan);
-    band(x,.215,x,.255,0,2*ri,24,ice);
-    for(let k=0;k<16;k++){
-      const a=k*ri/8;
-      band(x,.49,x,.595,a,a+.28,3,k%4?violet:ice);
-    }
-  }
-  band(-.39,.15,.39,.15,0,2*ri,16,cyan);
-  band(-.39,.68,.39,.68,0,2*ri,48,0x123390);
-  for(let k=0;k<24;k++){
-    const a=k*ri/12;
-    band(-.21,.79,.21,.79,a,a+.155,2,k%6?violet:ice);
-  }
-  const geo=new $i();
-  geo.setAttribute("position",new yl(positions,3));
-  geo.setAttribute("color",new yl(colours,3));
-  return geo;
-}
+const rearSled=[[-1.21,.105,-.08],[-.95,.29,-.31],[-.61,.39,-.402],
+  [.63,.38,-.402],[1.19,.29,-.34],[1.48,.12,-.215]];
 // Clockwise from the upper left, looking forward from the chase camera.
 function ospreyRing(z,y,w,h,bevel){
   const x=w-bevel,b=h-bevel;
@@ -11670,8 +11634,17 @@ function shadePanels(emit){
   emit("paint",[[.29,0,1.46,.38,.059],[1.16,0,1.52,.63,.114],[2.07,0,1.32,.58,.143],[2.65,0,1.18,.19,.042]]);
   for(const side of [-1,1]){
     const panel=(kind,rows)=>emit(kind,rows.map(([z,x,y,w,h])=>[z,side*x,y,w,h]));
-    panel("paint",[[-5.26,.54,-.52,.46,.064],[-4.93,1.21,-.48,1.26,.114],[-4.23,1.54,-.43,1.5,.135],[-3.88,2.46,-.38,.52,.06]]);
-    panel("amber",[[-5.07,1.57,-.415,.083,.02],[-4.78,2.43,-.354,.127,.027],[-4.49,2.75,-.32,.038,.021]]);
+    // Double-plane hammerhead. The lower lip projects beyond the painted
+    // leading edge, with a slot opening up towards the swept endplates.
+    panel("frame",[[-5.38,.49,-.608,.445,.031],[-5.12,1.13,-.62,1.09,.051],
+      [-4.69,1.52,-.614,1.406,.067],[-4.29,1.99,-.561,1.015,.048],[-3.94,2.75,-.42,.233,.025]]);
+    panel("paint",[[-5.24,.51,-.503,.468,.051],[-5.03,1.06,-.476,1.031,.079],
+      [-4.69,1.52,-.4,1.29,.101],[-4.28,1.73,-.316,1.31,.077],[-3.93,2.63,-.244,.351,.039]]);
+    panel("paint",[[-4.81,2.65,-.466,.064,.044],[-4.51,2.89,-.417,.095,.16],
+      [-4.22,2.957,-.313,.083,.25],[-3.84,2.932,-.122,.043,.145],[-3.71,2.906,.044,.016,.04]]);
+    panel("frame",[[-4.87,1.34,-.528,.052,.092],[-4.43,1.44,-.458,.063,.145]]);
+    panel("amber",[[-5.157,1.12,-.42,.039,.018],[-5.005,1.95,-.39,.057,.024],
+      [-4.69,2.603,-.335,.052,.022],[-4.48,2.82,-.282,.034,.017]]);
     panel("frame",[[-3.93,.43,-.15,.16,.17],[-2.3,.71,-.04,.31,.38],[-.51,1.04,.06,.47,.46],[1.46,1.18,.043,.36,.36]]);
     panel("paint",[[-3.99,.404,.29,.076,.047],[-2.1,.83,.596,.205,.089],[-.36,1.41,.65,.44,.146],[.69,1.81,.62,.56,.163],[2.76,2.16,.32,.48,.21],[3.55,2.07,.26,.37,.13]]);
     panel("frame",[[.07,1.22,.13,.25,.31],[1.61,1.81,.074,.72,.49],[2.77,2.06,.03,.62,.61],[3.55,2.06,.03,.46,.46]]);
@@ -11900,7 +11873,7 @@ function dishedRim(hub,roll,side,depth,accent){
   disc(r(0xe89e36),face+.033,.052,.022,12);
   batchBodywork(roll,null,"RA-6");
 }
-let drumGeometry,fieldLight;
+let fieldLight;
 function roadWheel(side,span,z,depth,accent){
   const hub=new oe,roll=new oe;
   (axles||t).add(hub);hub.add(roll);hub.position.set(side*span,0,z);
@@ -11911,21 +11884,20 @@ function roadWheel(side,span,z,depth,accent){
   wheels.push({hub,roll,rear:z>0,radius});
   if($===4){
     fieldLight??=new ji({color:0x58faff,toneMapped:false});
-    if(z>0){
-      drumGeometry??=inductionDrum();
-      const drum=zl(roll,drumGeometry,new ji({vertexColors:true,side:pi,toneMapped:false}));
-      drum.name="Induction drum";
-      wheels.at(-1).drum=drum;
-    }else{
-      wheels.at(-1).sled=true;
-      const runner=s(u,sledStations.map(([z,w,y])=>[z,0,y,w,.096]));
-      hub.add(runner);runner.name="Steering sled";
-      const fairing=s(l,[[-1.35,0,.04,.093,.045],[-.75,0,-.24,.31,.11],
-        [-.18,0,-.1,.28,.23],[.24,0,-.13,.25,.2],[.96,0,-.23,.09,.052]]);
-      hub.add(fairing);
-      for(const edge of [-1,1])J(fieldLight,.032,sledStations.map(([z,w,y])=>[edge*w,y,z]),hub);
-      J(fieldLight,.025,[[0,.081,-1.35],[0,-.113,-.75],[0,.139,-.18],[0,.09,.24]],hub);
-    }
+    const rear=z>0,stations=rear?rearSled:frontSled;
+    wheels.at(-1).sled=true;
+    const runner=s(u,stations.map(([dz,w,y])=>[dz,0,y,w,.096]));
+    hub.add(runner);runner.name=rear?"Rear sled":"Steering sled";
+    const fairing=s(l,rear?
+      [[-1.13,0,-.117,.135,.046],[-.69,0,-.232,.31,.127],[-.13,0,-.092,.33,.24],
+       [.38,0,-.122,.32,.218],[1.11,0,-.202,.247,.098],[1.42,0,-.173,.109,.053]]:
+      [[-1.35,0,.04,.093,.045],[-.75,0,-.24,.31,.11],
+       [-.18,0,-.1,.28,.23],[.24,0,-.13,.25,.2],[.96,0,-.23,.09,.052]]);
+    hub.add(fairing);
+    // Keep the rear view quiet. Just one fine strip on the outside edge.
+    for(const edge of rear?[side]:[-1,1])
+      J(fieldLight,rear?.018:.032,stations.map(([dz,w,y])=>[edge*w,y,dz]),hub);
+    if(!rear)J(fieldLight,.025,[[0,.081,-1.35],[0,-.113,-.75],[0,.139,-.18],[0,.09,.24]],hub);
     return;
   }
   if($===10||$===6)return dishedRim(hub,roll,side,depth,accent);
@@ -11954,8 +11926,9 @@ if($===29){
         [z+dz+.09,side*(x+.18),y,.104,h],[z+dz+.206,side*(x+.31),y+.094,.047,h*.54]]);
       blade(a,-.086,.076);blade(0x682600,0,.058);
     }
-    J(u,.087,[[side*.27,-.31,-5.02],[side*.81,-.29,-4.71],[side*1.64,-.35,-4.46]]);
-    J(H,.043,[[side*.56,-.14,-4.33],[side*1.04,-.21,-4.21],[side*1.47,-.34,-4.18]]);
+    J(u,.078,[[side*.235,-.29,-4.86],[side*.62,-.306,-4.69],[side*1.34,-.336,-4.57]]);
+    J(0x682600,.022,[[side*2.83,-.289,-4.49],[side*2.94,-.061,-4.22],[side*2.918,.023,-3.88]]);
+    J(H,.043,[[side*.56,-.14,-4.33],[side*1.04,-.21,-4.21],[side*1.47,-.31,-4.35]]);
     J(0x682600,.033,[[side*.211,.909,-1.59],[side*.34,1.275,-.78],[side*.39,1.47,.27]]);
     J(a,.124,[[side*.83,.09,-.91],[side*1.49,-.23,.24],[side*2.09,-.25,.75]]);
     J(0x682600,.046,[[side*1.87,.585,2.42],[side*2.08,.598,2.71],[side*2.42,.56,2.94]]);
@@ -15323,19 +15296,13 @@ function distantBody(ship,model,colour){
       if(model===4)for(const z of [-2.48,2.19]){
         const x=side*2.56;
         section(x,.42,z-.75,z+.75,.42,colour);
-        const centre=point(x+side*.24,tatsumakiRadius-.83,z);
-        if(z<0){
-          const rail=([dz,w,y],sign)=>point(x+sign*w,centre.y+y,z+dz);
-          for(let k=1;k<sledStations.length;k++){
-            const a=sledStations[k-1],b=sledStations[k];
-            body.quad(rail(a,-1),rail(a,1),rail(b,1),rail(b,-1),0x44eeff);
-          }
-        }else{
-          const edge=(k,r,dx=0)=>point(centre.x-side*dx,centre.y+r*Math.cos(k*ri/6),z+r*Math.sin(k*ri/6));
-          for(let k=0;k<12;k++){
-            body.quad(edge(k,.5),edge(k+1,.5),edge(k+1,.31),edge(k,.31),0x4ffaff);
-            body.quad(edge(k,.5),edge(k+1,.5),edge(k+1,.5,.48),edge(k,.5,.48),k%2?0x765aff:0x4ffaff);
-          }
+        const stations=z>0?rearSled:frontSled;
+        const rail=([dz,w,y],sign)=>point(x+sign*w,tatsumakiRadius-.83+y,z+dz);
+        for(let k=1;k<stations.length;k++){
+          const a=stations[k-1],b=stations[k];
+          body.quad(rail(a,-1),rail(a,1),rail(b,1),rail(b,-1),0x111924);
+          const p=rail(a,side),q=rail(b,side);
+          body.quad(p,q,point(q.x,q.y+.085,q.z),point(p.x,p.y+.085,p.z),0x58faff);
         }
         body.quad(point(side,.54,z*.38),point(side,.77,z*.38),point(x,.32,z),point(x,.1,z),colour);
       }
@@ -15624,9 +15591,7 @@ const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   for(const wheel of b.wheels){
     if(!y&&!wheel.sled&&(u==="race"||u==="demo"||u==="replay")){
-      // Limit the scan rate so the digital segments do not strobe at speed.
-      const rate=wheel.drum?(calmFX?0:Math.min(2.1,O.v*.08)):O.v*r.step/(wheel.radius*Bt);
-      wheel.roll.rotation.x-=rate*v;
+      wheel.roll.rotation.x-=O.v*r.step*v/(wheel.radius*Bt);
     }
     if(!wheel.rear)wheel.hub.rotation.y=-(O.model===11?.095:.19)*(O.i?O.dx:L);
   }
@@ -17005,7 +16970,7 @@ function makeDriveSound(ctx){
     const swell=.5+.5*Math.sin(ctx.currentTime*cadence*5);
     const induction=model===4;
     const note=induction?(94+speed*266+boost*63)*engine.pitch:rpm*resonance;
-    // Two closely spaced magnetic tones move together on the rear drums.
+    // Two closely spaced magnetic tones move together with the induction sleds.
     mix(signature,note,((induction?.026:.008)+.023*load+.006*boost)*(1-depth*swell));
     tune(reflections.gain,tile.cave?.47:covered?.31:enclosed?.2:0,.12);
     tune(wet.gain,enclosed?(cockpit?.24:.38):tile.grandstand?.074:.012,.11);
@@ -19789,7 +19754,7 @@ const garageDescriptions=[
   "Light fins for quick turns",
   "Long nose, compact pods",
   "Forked neon rails",
-  "Wide stance, exposed axles",
+  "Four induction sleds",
   "Swept, upturned wingtips",
   "Split wings, twin jets",
   "Carbon fins, high top speed",
@@ -19814,7 +19779,7 @@ const garageDescriptions=[
   "Carbon dart, swept gold wings",
   "Split prow, single turbine",
   "Smoked canopy, ribbed hull",
-  "Hammerhead, exposed ion core"
+  "Twin-plane hammerhead, exposed ion core"
 ];
 const garagePages=["Vehicle","Paint","Team","Engine"];
 let garagePage="Vehicle";
