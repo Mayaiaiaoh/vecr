@@ -2630,6 +2630,13 @@ function exerciseVehicles(){
   {
     const truck=Qr(8,garagePaint[conceptPaint[8]],1);
     assert.equal(de[8][0],"Sundog");assert.equal(garagePaint[conceptPaint[8]],"#202226");
+    const panels=[];
+    sundogPanels((kind,points)=>panels.push(...points));
+    assert.equal(Math.min(...panels.map(p=>p[2])),sundogZ(-4.73));
+    for(const side of [-1,1]){
+      assert(panels.some(([x,y,z])=>x===side*.35&&y===-.18&&z===sundogZ(-4.52)));
+      assert(panels.some(([x,y,z])=>x===side*2.03&&y<-.4&&z<sundogZ(-4.04)));
+    }
     assert.equal(truck.wheels.length,6);
     assert.equal(truck.wheels.filter(w=>w.rear).length,4);
     assert(truck.wheels.every(w=>w.rear?w.radius===1.26:w.radius===.83));
@@ -2749,6 +2756,26 @@ function exerciseVehicles(){
     const ship=Qr(model,garagePaint[0],1);
     assert.equal(ship.wheels.length,4);
     assert(ship.wheels.every(w=>w.radius===(model===4?.83*.6:.83)));
+    if(model===4){
+      for(const wheel of ship.wheels){
+        if(wheel.rear){
+          assert(wheel.drum.material.vertexColors);
+          const pos=wheel.drum.geometry.attributes.position;
+          for(let i=0;i<pos.count;i++){
+            const radius=Math.hypot(pos.getY(i),pos.getZ(i));
+            assert(radius>.14&&radius<.831&&(radius<.26||radius>.48));
+          }
+        }else{
+          assert(wheel.sled&&wheel.hub.getObjectByName("Steering sled"));
+          assert.equal(wheel.roll.children.length,0);
+        }
+      }
+      driveGlow(ship,1,32,0,false,1,false,true);
+      const cruise=ship.fieldLight.color.b;
+      driveGlow(ship,1,32,0,true,1.1,false,true);
+      assert(ship.fieldLight.color.b>cruise);
+      assert(distantBody(ship,4,garagePaint[0]).geometry.attributes.position.array.every(Number.isFinite));
+    }
     const roadUp=new hi(0,1,0);
     ship.group.rotation.set(.18,.7,-.41);
     roadUp.applyQuaternion(ship.group.quaternion);
@@ -3197,6 +3224,24 @@ function sampleDuelRaces(){
 }
 
 function exerciseMomentum(){
+  for(const hz of [30,60,120]){
+    const car={v:26,x:0,s:Gc-.1,model:0},road={width:1};
+    const offset=(2*chassisHulls[0].span+.4)/De;
+    const rival={v:36,x:offset,s:.1,model:0};
+    assert(closeRush(car,road,rival)>0);
+    rival.x=-offset;assert(closeRush(car,road,rival)<0);
+    rival.phase=true;assert.equal(closeRush(car,road,rival),0);
+    rival.phase=false;
+    for(let k=0;k<hz/10;k++)passingPressure(car,[car,rival],road,Cc,1/hz);
+    assert(car.airPulse<-.6);assert.equal(car.x,0);
+    for(let k=0;k<hz;k++)passingPressure(car,[car],road,Cc,1/hz);
+    assert(Math.abs(car.airPulse)<.001);
+    speedLens(car,0,false);car.v=37;
+    for(let k=0;k<hz/2;k++)speedLens(car,1/hz,true);
+    assert(Math.abs(car.lensSpeed-16.18)<.06);
+    car.v=20;assert(speedLens(car,1/hz,true)>14);
+    assert.equal(speedLens(car,0,false),20*.34);
+  }
   for(const hz of [30,60,120]){
     const car={v:34},dt=1/hz;
     momentumLoss(car,dt,true,28,36,8*dt,false);
