@@ -2719,7 +2719,7 @@ function exerciseVehicles(){
     const moto=Qr(model,garagePaint[4],1);
     assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
     const rider=moto.body.getObjectByName("Bike pilot");
-    assert.equal(!!rider,[11,16,17,19,23].includes(model));
+    assert.equal(!!rider,[11,16,17,18,19,20,23].includes(model));
     if(rider){
       assert(rider.getObjectByName("Pilot Armour")&&rider.getObjectByName("Pilot Leathers"));
       assert(rider.children.length<=4);
@@ -3397,7 +3397,7 @@ function exercisePilot(){
     Mm(ship.group);return {count,used};
   }
   for(let id=0;id<de.length;id++){
-    const rider=[11,16,17,19,23].includes(id),helmet=rider||id===12||id===13;
+    const rider=[11,16,17,18,19,20,23].includes(id),helmet=rider||id===12||id===13;
     change("driverVisible",true);change("driverBand",true);
     const visible=inspect(id);
     for(const c of colours.slice(0,rider?5:helmet?3:0))assert(visible.used.has(c),de[id][0]+" lacks "+c);
@@ -3417,7 +3417,7 @@ function exercisePilot(){
 
 function exerciseContact(){
   finishLoad();Qi=0;le=11;an(false);beginCountdown();_l="race";Fe=3;
-  for(const model of [11,16,17,19,23]){
+  for(const model of [11,16,17,18,19,20,23]){
     const ship=Qr(model,garagePaint[2],1),rider=ship.body.getObjectByName("Bike pilot");
     const visor=rider.children.find(m=>m.material.name==="Visor");
     for(const mesh of rider.children){
