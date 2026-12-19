@@ -2695,11 +2695,11 @@ function exerciseVehicles(){
   assert.equal(garagePaint[Uc],"#c50c18");
   pickChassis(20);assert.equal(garagePaint[Uc],"#f4f0e4");
   pickChassis(previous);assert.equal(Uc,original);
-  for(const model of [15,16,17,18,19,20,21,22,23]){
+  for(const model of [11,15,16,17,18,19,20,21,22,23]){
     const moto=Qr(model,garagePaint[4],1);
     assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
     const rider=moto.body.getObjectByName("Bike pilot");
-    assert.equal(!!rider,[16,19,23].includes(model));
+    assert.equal(!!rider,[11,16,19,23].includes(model));
     if(rider){
       assert(rider.getObjectByName("Pilot Armour")&&rider.getObjectByName("Pilot Leathers"));
       assert(rider.children.length<=4);
@@ -2730,6 +2730,19 @@ function exerciseVehicles(){
       assert(wake.getW(0)>0&&wake.getW(wake.count/2)===0);
       world.remove(moto.group);Mm(world);
     }
+    if(model===11){
+      const [front,rear]=moto.wheels;
+      assert(front.radius>1.25&&rear.radius>front.radius);
+      assert(front.roll.getObjectByName("Vesper rim Light strips"));
+      assert(moto.jets.every(j=>j.plume.position.y-.244>rear.radius*2-.83));
+      assert.equal(garagePaint[conceptPaint[11]],"#202226");
+      assert.equal(driveColours[11],0xff1429);
+      for(const roll of [-.36,.36]){
+        moto.body.rotation.z=roll;moto.body.position.y=.835;
+        settleWheels(moto);moto.group.updateMatrixWorld(true);
+        for(const wheel of moto.wheels)assert(Math.abs(wheel.hub.getWorldPosition(new hi()).y-wheel.radius-.005)<1e-6);
+      }
+    }
     if(model===19){
       const [front,rear]=moto.wheels;
       assert(front.radius>rear.radius&&rear.hub.position.z-front.hub.position.z>6.3);
@@ -2752,7 +2765,7 @@ function exerciseVehicles(){
     assert(window.testShip.body.matrixWorld.elements.every(Number.isFinite));
     It();
   }
-  console.log("Osprey tail profile and nine new race starts passed");
+  console.log("Osprey tail profile and ten race starts including Vesper passed");
   const skylance=Qr(6,garagePaint[0],1);
   skylance.body.traverse(part=>{
     if(part.geometry?.type==="CylinderGeometry"&&part.position.x===0&&part.position.z===.28)
@@ -3326,6 +3339,11 @@ function exercisePilot(){
   Tr();pl("showTeam").onclick();
   const change=(id,value)=>pl(id).onchange({target:{value,checked:value}});
   pl("driverName").value="Maya";pl("driverName").oninput();
+  assert.equal(readDriver().visible,true);
+  assert.equal(pl("driverVisible").checked,true);
+  assert(pilotEditor().includes('id="driverVisible" checked'));
+  prefs.set(profileKey,JSON.stringify({name:"Ace"}));
+  assert.equal(readDriver().visible,true);
   assert(!pilotEditor().includes("driverGender"));
   assert.equal(pilotKits.length,8);
   for(let k=0;k<pilotKits.length;k++){
