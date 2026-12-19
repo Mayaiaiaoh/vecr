@@ -84,7 +84,65 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+function exerciseMorph(){
+  finishLoad();Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=3;Ne=true;
+  const keyE={code:"KeyE",target:{tagName:"BODY"}};
+  Ne=true;El.energy=39;onkeydown(keyE);assert(!El.morph);
+  El.energy=60;onkeydown(keyE);onkeydown({...keyE,repeat:true});
+  assert(El.morph);stepMorph(El,.1);assert(El.energy<60);
+  onkeydown(keyE);assert(!El.morph);
+  onkeydown(keyE);assert(!El.morph);
+  const guard=pl("protect");guard.dataset.k="KeyE";br(guard,false);
+  Fe+=2;guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
+  assert(El.morph);toggleMorph();Ne=false;H2(3.01);
+  Ne=true;t2();
+  assert.equal(morphSpecs.length,de.length);
+  assert.equal(new Set(morphSpecs.map(s=>s[0])).size,30);
+  const scene=new it(),ship=Qr(0,garagePaint[0],1),paint=pr(scene,qi,[ship]);
+  for(let id=0;id<16;id++){
+    El.item=id;paint([],[El],Fe,false);
+    const mesh=ship.body.getObjectByName("Projection · "+Gm[id]);
+    assert(mesh?.visible&&mesh.children.length);
+    const angle=mesh.rotation.y;paint([],[El],Fe+.1,false);assert.notEqual(angle,mesh.rotation.y);
+  }
+  for(let model=0;model<de.length;model++){
+    t2();El.model=model;El.energy=100;El.s=15;re[1].s=22;
+    toggleMorph();assert.equal(El.morph.type,morphSpecs[model][1]);
+    Fe+=.4;stepMorph(El,.02);paint([],[El],Fe,false);
+    assert(El.energy<100);
+    if(El.morph.type==="guns")assert(G$.some(f=>f.owner===El));
+    if(El.morph.type==="guard")assert(blocked(El));
+    if(El.morph.type==="grip")assert(traction(El)>1);
+    El.energy=20;stepMorph(El,.02);assert.equal(El.morph,null);
+  }
+  t2();El.energy=95;bankCharge(El,50);assert.equal(El.bank,30);
+  me=0;energyBoost(El,.5,true);assert.equal(El.energy,100);assert(Math.abs(El.bank-19.2)<.001);
+  morphMode=2;toggleMorph();assert.equal(El.morph.type,"speed");
+  t2();Ne=false;toggleMorph();assert(!El.morph);bankCharge(El,12);assert.equal(El.bank,0);
+  Ne=true;morphMode=0;toggleMorph();assert(!El.morph);morphMode=1;
+  for(let count=1;count<=3;count++){
+    t2();Fe=2+(count-1)*16;El.s=40;El.x=0;
+    for(const r of re.slice(1))r.s=8;
+    collectItem(El,0);assert.equal(El.mines,count);zm(El);
+    assert.equal(G$.length,1);
+    for(let j=1;j<count;j++){
+      Fe+=.2;El.s+=4;El.x+=.1;H2(.01);
+      assert.equal(G$.length,j+1);assert.equal(G$[j].x,El.x);assert(G$[j].s>G$[j-1].s);
+    }
+    assert.equal(El.pendingMines,0);
+  }
+  const rain=surfaceTrails(scene,qi,8);
+  Object.assign(El,{s:10,v:25,dx:0,x:0});
+  rain([El],0,false,1);rain([El],.04,false,1);
+  for(const name of ["Rain spray","Rain droplets"]){
+    const layer=scene.getObjectByName(name);
+    assert(layer.visible&&layer.geometry.drawRange.count>0);
+    assert(layer.geometry.attributes.position.array.every(Number.isFinite));
+  }
+  rain([El],.08,false,0);assert(!scene.getObjectByName("Rain spray").visible);
+  console.log("30 Morph profiles, reserve, race-only, 16 projections, sequential mines and wet wake passed");
+}
+const tests='('+(process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -305,7 +363,7 @@ function exercise(){
    const [label,km]=pl("description").textContent.split("   /   ");
    assert.equal(label,location.replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL"));
    assert(pl("loadCourse").textContent.includes(km));
-   assert(button.innerHTML.includes(Je[id][0]));
+   assert(button.innerHTML.includes(trackButtonNames[id]??Je[id][0]));
    assert(!pl("loadCourse").textContent.includes("NaN"));
    const road=scene=>scene.children.find(o=>o.geometry?.attributes.position.count>qi.length*24).geometry.attributes;
    for(const attr of ["position","color"])assert.deepEqual(road(boot.scene)[attr].array,road(preview.scene)[attr].array);
@@ -1770,16 +1828,7 @@ console.log("Championship points, podium, team continuity, standings and restart
  assert.equal(El.slot,1);assert.equal(re.length,16);
  console.log("Optional single and championship qualifying, full lap, pole, save and next grid passed");
  _l="race";gridWaiting=false;
- const keyE={code:"KeyE",target:{tagName:"BODY"}};
- El.energy=39;onkeydown(keyE);assert(!El.shield);
- El.energy=60;onkeydown(keyE);onkeydown({...keyE,repeat:true});
- assert.equal(El.energy,40);assert.equal(El.shield,3);assert(blocked(El));
- a2({type:0,owner:re[2]},El);assert.equal(El.energy,40);
- const guard=pl("protect");guard.dataset.k="KeyE";br(guard,false);
- Ne=false;H2(3.01);assert.equal(El.shield,0);
- Fe=7;onkeydown(keyE);assert(!El.shield);
- Fe=8;guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
- assert.equal(El.energy,20);assert.equal(El.shield,3);
+ Ne=false;
  const car=shield=>({v:21,x:.9,dx:2,shield,energy:100});
  const hit=car(0),protectedCar=car(3);
  barrierContact(hit,true);barrierContact(protectedCar,true);
@@ -1799,7 +1848,7 @@ console.log("Championship points, podium, team continuity, standings and restart
  const line=guardCar.guardLine;chaser.x=-.4;raceRival(guardCar,qi[straight],straight,.01);
  assert.equal(guardCar.guardLine,line);
  chaser.s=24;raceRival(guardCar,qi[straight],straight,.01);assert.equal(guardCar.guardUntil,0);
- console.log("Energy shield inputs, damage, cooldown and AI space checks passed");
+ console.log("Shield damage and AI space checks passed");
  const roadMesh={material:{}},shadow=shadowField([roadMesh],8);
  const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>"};
  roadMesh.material.onBeforeCompile(shader);
@@ -1896,7 +1945,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,18);
+      assert.equal(markup.split("<select ").length-1,19);
+      assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
       assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="Countdown voice"><option >Off</option><option selected>On</option>'));
@@ -1918,7 +1968,7 @@ function exerciseMenu(){
   panel.querySelectorAll=key=>key==="select"?Array.from(panel.innerHTML.matchAll(/<select aria-label="([^"]+)"/g),m=>selectors[m[1]]={}):[];
   panel.children.findLast(b=>b.textContent==="Race setup").onclick();
   assert.equal(_l,"pause");
-  for(const key of ["Class","Pickups","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
+  for(const key of ["Class","Pickups","Morph","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
   const focus=selectors["Depth of field"];
   assert(focus&&!depthOfField);
   focus.selectedIndex=1;focus.onchange();assert(depthOfField);
