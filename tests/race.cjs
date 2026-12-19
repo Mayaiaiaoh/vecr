@@ -2695,24 +2695,24 @@ function exerciseVehicles(){
   Mm(osprey.group);
   assert.deepEqual(de.slice(15).map(m=>m[0]),["Anvil","Jackal","Comet","Dune","Scarlet","Ion","Harrier","Stratos","Herbert"]);
   const previous=le,original=Uc;
-  pickChassis(18);pickChassis(19);
+  pickChassis(16);assert.equal(garagePaint[Uc],"#c50c18");
+  pickChassis(18);assert.equal(garagePaint[Uc],"#46536a");pickChassis(19);
   assert.equal(garagePaint[Uc],"#c50c18");
-  pickChassis(20);assert.equal(garagePaint[Uc],"#f4f0e4");
+  pickChassis(20);assert.equal(garagePaint[Uc],"#202226");
   pickChassis(previous);assert.equal(Uc,original);
   for(const model of [11,15,16,17,18,19,20,21,22,23]){
     const moto=Qr(model,garagePaint[4],1);
     assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
     const rider=moto.body.getObjectByName("Bike pilot");
-    assert.equal(!!rider,[11,16,17,18,19,23].includes(model));
+    assert.equal(!!rider,[11,16,17,19,23].includes(model));
     if(rider){
       assert(rider.getObjectByName("Pilot Armour")&&rider.getObjectByName("Pilot Leathers"));
-      // Dune has a separate alloy helmet finish.
-      assert(rider.children.length<=(model===18?5:4));
+      assert(rider.children.length<=4);
       assert(rider.children.every(mesh=>mesh.geometry.attributes.position.array.every(Number.isFinite)));
     }
     for(const wheel of moto.wheels){
       const cap=wheel.roll.getObjectByName("Disc Tinted wheel cover")||wheel.roll.getObjectByName("Rim Tinted wheel cover");
-      if([15,18].includes(model)){
+      if(model===15){
         assert(cap?.material.transparent&&!cap.material.depthWrite);
         assert(cap.material.opacity>.3&&cap.material.opacity<.65);
         const paint=moto.body.children.find(m=>m.material?.name==="Team lacquer");
@@ -2723,6 +2723,15 @@ function exerciseVehicles(){
         assert(disc&&!disc.material.transparent&&disc.material.opacity===1);
         assert(disc.material.color.equals(new ol(garagePaint[4])));
       }
+    }
+    if([16,18,20].includes(model)){
+      const [front,rear]=moto.wheels;
+      const hull=chassisHulls[model].vertices;
+      assert(hull[1]/Bt>=front.radius-front.hub.position.z-1e-6);
+      assert(-hull[7]/Bt>=rear.radius+rear.hub.position.z-1e-6);
+      assert.equal(!!front.roll.getObjectByName("Disc Jackal enamel"),model===16);
+      assert(moto.body.children.some(m=>m.material?.name==="Team lacquer"));
+      assert(moto.jets.every(j=>j.plume.position.y>rear.radius*2-.83||Math.abs(j.plume.position.x)>.74));
     }
     const single=model===21||model===22;
     assert.equal(moto.jets.length,single?1:2);
@@ -3373,7 +3382,7 @@ function exercisePilot(){
     Mm(ship.group);return {count,used};
   }
   for(let id=0;id<de.length;id++){
-    const rider=[11,16,17,18,19,23].includes(id),helmet=rider||id===12||id===13;
+    const rider=[11,16,17,19,23].includes(id),helmet=rider||id===12||id===13;
     change("driverVisible",true);change("driverBand",true);
     const visible=inspect(id);
     for(const c of colours.slice(0,rider?5:helmet?3:0))assert(visible.used.has(c),de[id][0]+" lacks "+c);
@@ -3393,7 +3402,7 @@ function exercisePilot(){
 
 function exerciseContact(){
   finishLoad();Qi=0;le=11;an(false);beginCountdown();_l="race";Fe=3;
-  for(const model of [11,16,17,18,19,23]){
+  for(const model of [11,16,17,19,23]){
     const ship=Qr(model,garagePaint[2],1),rider=ship.body.getObjectByName("Bike pilot");
     const visor=rider.children.find(m=>m.material.name==="Visor");
     for(const mesh of rider.children){
