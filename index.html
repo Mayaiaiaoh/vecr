@@ -16200,8 +16200,8 @@ function duelStrength(id){
 }
 // Only reduce deceleration above cruise. Never restore lost speed or extend
 // boost thrust, energy use, effects or the higher corner speed limit.
-const momentumSeconds=3.2;
-function momentumLoss(car,dt,boosted,cruise,limit,loss,interrupted){
+const boostSpeed=35,momentumSeconds=4.2;
+function momentumLoss(car,dt,boosted,cruise,limit,loss,interrupted,turn=0){
   if(interrupted||car.wallSide||car.jammed||(car.drag>0&&!blocked(car))){
     car.momentum=0;
     return loss;
@@ -16213,12 +16213,19 @@ function momentumLoss(car,dt,boosted,cruise,limit,loss,interrupted){
   const left=car.momentum;
   if(!left)return loss;
   const excess=car.v-cruise;
-  if(excess<=0||car.v>limit+.001){
+  if(excess<=0||limit<=cruise){
     car.momentum=0;
     return loss;
   }
+  // Reward steady lane placement. A balanced turn has little lateral drift,
+  // while a hard correction or running wide spends the remaining time faster.
+  const drift=Math.max(0,Math.abs(car.dx||0)-.5);
+  const wide=Math.max(0,-(car.x||0)*turn);
+  const scrub=Math.min(1.5,.8*drift+1.5*wide);
+  const next=car.momentum=Math.max(0,left-dt*(1+scrub));
+  // Slow normally to a bend's cap, preserving only the time still left on exit.
+  if(car.v>limit+.001)return loss;
   // Smoothstep the remaining excess, sampled as a ratio for variable frame rates.
-  const next=car.momentum=Math.max(0,left-dt);
   const ratio=next/left;
   const retained=ratio*ratio*(3*momentumSeconds-2*next)/(3*momentumSeconds-2*left);
   return Math.min(loss,excess*(1-retained));
@@ -16325,14 +16332,14 @@ function raceRival(r,road,k,dt){
   const pace=[-3.35,-.67,.58,1.47][ma]-(1-skill)*3.5;
   const curveCost=(tight**3)*(1.1/grip+1.2*(1-skill));
   const cruise=spec[2]+4.4+pace+(draft?1.4*(style.tow??1):0);
-  let goal=(boosted?34+pace*.45:cruise)+fa(r.energy)-curveCost-cornerLoss(r,road);
+  let goal=(boosted?boostSpeed+pace*.45:cruise)+fa(r.energy)-curveCost-cornerLoss(r,road);
   const cap=roadLimit(qi,r.s,boosted);
   goal=Math.min(cap,(goal+gradeSpeed(road))*(qi.spa?.70:1));
   if(boxed)goal=Math.min(goal,Math.max(0,leader.v+(gap-1.75)*1.45));
   const acceleration=boosted?24:spec[4]*dynamics(r).launch*(1.24-.66*Math.min(1,r.v/cruise)**2);
   r.driving=goal>=r.v-.18;
   const loss=dt*(r.v>road.limit?13*(style.brake??1):10);
-  const slowdown=momentumLoss(r,dt,boosted,goal,cap,loss,boxed||road.seaLane);
+  const slowdown=momentumLoss(r,dt,boosted,goal,cap,loss,boxed||road.seaLane,road.turn);
   r.v+=h$(goal-r.v,-slowdown,dt*acceleration*powerFactor(r.energy));
 }
 // A brief steering + brake input rotates the craft. Earn the exit only by
@@ -16697,10 +16704,10 @@ energyBoost(c,$,boostHeld&&H&&!fin,boostLimit);
 const I=Yr(),boosting=H&&thrustBoost()>0,cap=boosting?boostLimit:roadLimit(qi,n);
 const corner=cornerLoss(c,f),scale=qi.spa?.70:1;
 const cruise=(I-corner)*scale;
-const goal=H?Math.min(cap,boosting?(34+fa(c.energy)+gradeSpeed(f)-corner)*scale:cruise):0;
+const goal=H?Math.min(cap,boosting?(boostSpeed+fa(c.energy)+gradeSpeed(f)-corner)*scale:cruise):0;
 const acceleration=boosting?24:de[le][4]*dynamics(c).launch*(1.24-.66*Re(1,r/I)**2);
 const loss=$*(a?(Math.abs(c.slide)>.2?17:26):H?(r>f.limit?13:8):2.8+.008*r*r);
-const slowdown=momentumLoss(c,$,boosting,cruise,cap,loss,a||fin||f.seaLane);
+const slowdown=momentumLoss(c,$,boosting,cruise,cap,loss,a||fin||f.seaLane,B);
 c.v+=h$(goal-r,-slowdown,$*acceleration*powerFactor(c.energy));
 c.dx+=((t*(a?2.55:de[le][3])+fin*.77+.44*c.slide)*steeringMotion*(qi.spa?.72:1)-B*1.46*(r/24)**2-c.dx)*Re(1,$*(a?10:f.seaLane?3.65:f.sand?5:5.9*dynamics(c).response*traction(c)*h$(de[le][3]/2.2,.81,1.19)));
 if(fin)c.v=Math.max(0,Math.min(r,c.v)-$*Math.abs(fin)*(3+.24*c.v));
@@ -17435,6 +17442,7 @@ function trackIcon(id){
 }
 // The circuit picker has its own order, independent of championship rounds.
 var qr="",st=schedule[0];
+const trackButtonNames={8:"Plymouth",15:"Fuji",31:"Falmouth"};
 const trackButtons=[],trackIcons=new Map(),pageButton=document.createElement("button");
 let menuPage=-1,menuSelection;
 for(let slot=0;slot<15;slot++){
@@ -17455,7 +17463,7 @@ function showCoursePage(page){
   menuPages[page].forEach((id,slot)=>{
     const button=trackButtons[slot];
     if(!trackIcons.has(id))trackIcons.set(id,trackIcon(id));
-    button.innerHTML=trackIcons.get(id)+"<span><b>"+Je[id][0]+"</b></span>";
+    button.innerHTML=trackIcons.get(id)+"<span><b>"+(trackButtonNames[id]??Je[id][0])+"</b></span>";
     const colour=id===31?"#ffd34d":["#ff9274","#77ebff","#cb94ff","#ffcb56",null,"#32e9ff","#79ff7a","#ff6393","#49ffd4","#ffff00"][id];
     button.style.setProperty("--track",colour??("#"+Je[id][3].toString(16).padStart(6,"0")));
     button.dataset.n=id;button.setAttribute("aria-pressed",String(id===Qi));

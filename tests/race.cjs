@@ -1821,6 +1821,11 @@ function exerciseMenu(){
   assert.equal(pl("tracks").children.length,16);
   assert(!schedule.includes(4));
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,31,8,6,10,11,12,13,15,14,2,9");
+  for(const [id,name] of [[8,"Plymouth"],[15,"Fuji"],[31,"Falmouth"]]){
+    const button=trackButtons.find(b=>+b.dataset.n===id);
+    assert(button.innerHTML.includes("<b>"+name+"</b>"),name);
+    assert(Je[id][0].startsWith(name+" "));
+  }
   const selected=Qi;
   assert(pageButton.innerHTML.includes("MORE"));pageButton.onclick();
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),schedule.slice(15).join());
@@ -2925,15 +2930,30 @@ function exerciseMomentum(){
   for(const hz of [30,60,120]){
     const car={v:34},dt=1/hz;
     momentumLoss(car,dt,true,28,36,8*dt,false);
-    for(let i=1;i<=4*hz;i++){
+    for(let i=1;i<=5*hz;i++){
       const old=car.v;
       car.v-=Math.min(car.v-28,momentumLoss(car,dt,false,28,36,8*dt,false));
       assert(car.v<=old&&car.v>=28);
       if(i===hz)assert(car.v>32);
-      if(i===1.6*hz)assert(Math.abs(car.v-31)<1e-6);
+      if(i===2.1*hz)assert(Math.abs(car.v-31)<1e-6);
     }
     assert.equal(car.v,28);assert.equal(car.momentum,0);
   }
+  // Check line quality at the same speed and bend, mirrored in both directions.
+  for(const side of [-1,1]){
+    const run=(x,dx)=>{
+      const car={v:35,momentum:momentumSeconds,x:x*side,dx:dx*side};
+      for(let k=0;k<120;k++)car.v-=momentumLoss(car,1/60,false,28,36,8/60,false,side*.6);
+      return car.v;
+    };
+    const clean=run(.35,.12);
+    assert(clean>31.5&&run(-.65,.12)<clean-1&&run(.35,1.6)<clean-1);
+  }
+  const bend={v:35,momentum:momentumSeconds};
+  assert.equal(momentumLoss(bend,.1,false,28,34,1,false),1);
+  assert(bend.momentum>4&&bend.momentum<momentumSeconds);
+  bend.v=34;
+  assert(momentumLoss(bend,.1,false,28,34,1,false)<1);
   // Drive an isolated straight to measure actual speed after releasing B.
   Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=2;Ym=true;turboAuto=false;
   re=[El];El.s=11;El.x=0;El.energy=88;El.v=28;
@@ -2944,7 +2964,7 @@ function exerciseMomentum(){
   N6.KeyB=true;
   for(let i=0;i<35;i++)ym(.01);
   const peak=El.v,reserve=El.energy;
-  assert(peak>33);
+  assert(peak>35&&peak<=36);
   N6.KeyB=false;
   let expected=reserve;
   for(let i=0;i<100;i++){
@@ -2952,9 +2972,11 @@ function exerciseMomentum(){
     ym(.01);
   }
   assert(Math.abs(El.energy-expected)<1e-6,"Only normal running energy after boost");
-  assert(!El.burst&&El.v>peak-2);
+  assert(!El.burst&&El.v>peak-1.2);
   const after=El.v;
   for(let i=0;i<240;i++)ym(.01);
+  assert(El.v>Yr()+.3);
+  for(let i=0;i<100;i++)ym(.01);
   assert(Math.abs(El.v-Yr())<.01);
   console.log("Peak / after one second / cruise",peak,after,El.v);
   for(const cause of ["brake","drag","wall","corner"]){
