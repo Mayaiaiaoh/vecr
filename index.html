@@ -426,39 +426,62 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 .raceRow.own{background:#c8ff2b15;box-shadow:inset 2px 0 var(--acid)}
 .raceRow strong{text-align:right}
 .raceRow small{letter-spacing:0}
-#panel[aria-label="Records"]{width:min(94vw,570px);border-top:3px solid #ffdc80;background:radial-gradient(ellipse at top right,#19345b,transparent 70%),#060f22;scrollbar-width:none;box-shadow:0 12px 80px #020713ba;max-height:94dvh}
-#panel[aria-label="Records"] h2{font:italic 1000 clamp(25px,5vh,44px)/1 Arial;text-transform:uppercase;letter-spacing:-.05em;margin:0 0 5px;text-shadow:0 1px #a2c5e4,0 2px #789ab9,0 3px #314867,0 6px 9px #010818}
-.recordCircuit{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#abd1ed;font:bold 12px/1.25 Arial;text-transform:uppercase;letter-spacing:.065em}
-.recordCircuit small{white-space:nowrap;font-size:10px;color:#92abc7}
-.recordTabs{display:flex;gap:4px;margin:14px 0 10px}
-#panel .recordTabs button{flex:1;min-width:0;margin:0;padding:10px 3px;font:900 italic clamp(12px,3vw,16px) Arial;color:#c6daed;background:#162842;border-bottom:2px solid #42648a;text-transform:uppercase}
-#panel .recordTabs button[aria-selected=true]{color:#07142a;background:var(--acid);border-color:#8aad1c}
-#recordRanks ol{display:grid;gap:5px;list-style:none;margin:0 0 12px;padding:0}
-#recordRanks li{position:relative;display:grid;grid-template-columns:1.65em 1fr auto;align-items:center;gap:.42em;padding:.38em .58em;background:linear-gradient(110deg,#213d60,#0d203d 75%);border-left:3px solid #6586ac;font:italic 1000 clamp(14px,min(4vw,3.5vh),24px)/1.1 Arial;color:#eff8ff;text-shadow:0 1px #7999be,0 2px #28486d,0 3px #162942,0 4px 4px #0009}
-#recordRanks b{color:#b4cce5;font-size:1.12em}
-#recordRanks strong{letter-spacing:.055em}
-#recordRanks time{font:900 1.04em/1.12 ui-monospace,monospace;letter-spacing:-.055em;white-space:nowrap}
-#recordRanks li:nth-child(2){border-color:#dae8ff}
-#recordRanks li:nth-child(3){border-color:#e39868}
-#recordRanks li.vacant{color:#829bb9;text-shadow:none}
-#recordRanks li.champion{isolation:isolate;overflow:hidden;min-height:3.6em;border-color:#ffe590;background:linear-gradient(112deg,#653913,#35200d 52%,#50320f);box-shadow:inset 0 1px #ffeb9c88,inset 0 -1px #b97a32;color:#fff2bb;text-shadow:0 1px #ffc45d,0 2px #c8882d,0 3px #8c4e16,0 4px #53270b,0 6px 6px #180b00}
-#recordRanks .champion b{color:#ffdc78;font-size:1.38em;text-align:center}
-#recordRanks .champion svg{display:block;margin:0 auto 2px;width:1.06em;height:.67em;fill:currentColor;filter:drop-shadow(0 2px #8c4e16)}
-#recordRanks .champion time{font-size:1.27em}
-#recordRanks .champion small{display:block;font:900 clamp(9px,1.5vh,12px)/1.35 Arial;text-transform:uppercase;letter-spacing:.06em;color:#ffde85;text-shadow:none;margin-bottom:.35em}
-#recordRanks .champion:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 35%,#fff6ce44 48%,transparent 61%);transform:translateX(110%);animation:recordGlint 1.35s ease-out}
-@keyframes recordGlint{from{transform:translateX(-110%)}}
-@media(prefers-reduced-motion:reduce){#recordRanks .champion:before{animation:none}}
-#panel[aria-label="Records"]>button{display:block;width:100%;max-width:100%;margin:0;padding:10px;color:#e2f5ff;background:#163553}
+/* The podium stays visible behind the lettering. */
+body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726}
+#panel[aria-label="Records"]{
+  width:min(96vw,870px);max-height:96dvh;padding:clamp(10px,2.2vh,24px) 2vw;
+  background:linear-gradient(100deg,#030b1c55,#05112a38);border:0;scrollbar-width:none;
+  backdrop-filter:blur(5px);-webkit-backdrop-filter:blur(5px);text-shadow:0 2px 5px #020919
+}
+#panel[aria-label="Records"] h2{font:italic 1000 clamp(27px,5.4vh,52px)/1 Arial;text-transform:uppercase;letter-spacing:-.05em;margin:0 0 6px;text-shadow:0 1px #b3d9ff,0 3px #426698,0 6px 8px #010818}
+.recordCircuit{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#e3f6ff;font:bold 13px/1.25 Arial;text-transform:uppercase;letter-spacing:.065em}
+.recordCircuit small{white-space:nowrap;font-size:10px}
+.recordTabs{display:flex;gap:4px;margin:1.6vh 0 1vh}
+#panel .recordTabs button,#panel[aria-label="Records"]>button{margin:0;padding:10px 3px;font:900 italic clamp(12px,3vw,16px) Arial;color:#e7f4ff;background:#03142a73;text-shadow:0 1px 3px black;text-transform:uppercase}
+#panel .recordTabs button{flex:1;min-width:0;border-bottom:2px solid #c7eaff50}
+#panel .recordTabs button[aria-selected=true]{color:var(--acid);border-color:currentColor}
+#panel[aria-label="Records"]>button{display:block;width:100%;max-width:100%}
+#recordRanks ol{display:grid;list-style:none;margin:0 0 1vh;padding:0}
+#recordRanks li{
+  display:grid;align-items:center;grid-template-columns:1.25em 1fr auto 108px;gap:.4em;
+  padding:.35em .2em .43em;border-bottom:1px solid #e5faff35;
+  font:1000 clamp(18px,min(4.65vw,5.2vh),40px)/1.08 "Arial Black",Arial,sans-serif;
+  color:var(--metal);--metal:var(--fourth);--edge:color-mix(in srgb,var(--metal) 44%,#090512)
+}
+#recordRanks li:first-child{--metal:#ffcf47;--edge:#804106;font-size:clamp(20px,min(5.05vw,5.7vh),44px)}
+#recordRanks li:nth-child(2){--metal:#e5f2ff;--edge:#4f6380}
+#recordRanks li:nth-child(3){--metal:#ffa474;--edge:#713117}
+#recordRanks li:nth-child(5){--metal:var(--fifth)}
+#recordRanks li.vacant{--metal:#b4c6db;opacity:.72}
+#recordRanks b{text-align:center;font-size:.72em;text-shadow:0 2px 0 #17202e,0 3px 6px #000}
+#recordRanks svg{display:block;margin:auto;width:1.05em;height:.65em;fill:currentColor;filter:drop-shadow(0 2px #81440b)}
+#recordRanks strong,#recordRanks .clock{
+  position:relative;white-space:nowrap;font-weight:1000;letter-spacing:-.035em;
+  -webkit-text-stroke:.025em currentColor;
+  text-shadow:-.03em .03em var(--edge),-.06em .06em var(--edge),-.09em .09em var(--edge),-.12em .12em var(--edge),-.14em .15em .02em #080718,-.14em .2em .18em #000
+}
+#recordRanks .clock{font-variant-numeric:tabular-nums;letter-spacing:-.045em}
+#recordRanks [data-face]::after{
+  content:attr(data-face);position:absolute;left:0;bottom:0;text-shadow:none;
+  background:linear-gradient(#fff 0%,currentColor 41%,var(--edge) 51%,currentColor 59%,currentColor 86%,#fff);
+  background-clip:text;-webkit-background-clip:text;-webkit-text-fill-color:transparent;-webkit-text-stroke:0
+}
+#recordRanks small,#recordRanks .stamp{display:block;font:900 clamp(10px,1.55vh,14px)/1.25 Arial;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 1px 2px #000;-webkit-text-stroke:0}
+#recordRanks small{margin-bottom:.18em}
+#recordRanks .stamp{text-align:right;white-space:nowrap}
+@media(max-width:600px) and (orientation:portrait){
+ #recordRanks li{grid-template-columns:1.25em 1fr auto;gap:.18em .4em;font-size:5.85vw;padding:.48em .16em}
+ #recordRanks li:first-child{font-size:6.25vw}
+ #recordRanks .stamp{grid-column:2/-1;padding-top:.3em}
+}
 @media(max-height:510px){
- #panel[aria-label="Records"]{padding:8px 14px}
- #panel[aria-label="Records"] h2{font-size:22px}
+ #panel[aria-label="Records"]{padding:5px 2vw}
+ #panel[aria-label="Records"] h2{font-size:21px;margin-bottom:2px}
  .recordCircuit{font-size:11px}
- .recordTabs{margin:6px 0}
- #panel .recordTabs button,#panel[aria-label="Records"]>button{padding:6px}
- #recordRanks ol{gap:3px;margin-bottom:6px}
- #recordRanks li{font-size:clamp(13px,4.2vh,18px);padding:.27em .55em}
- #recordRanks li.champion{min-height:2.9em}
+ .recordTabs{margin:4px 0}
+ #panel .recordTabs button,#panel[aria-label="Records"]>button{padding:5px}
+ #recordRanks li{padding:.26em .2em .36em;grid-template-columns:1.25em 1fr auto 82px;font-size:min(4.6vw,6.25vh)}
+ #recordRanks li:first-child{font-size:min(5vw,6.8vh)}
 }
 .roundSummary p,.tie{font-size:13px}
 @media(max-height:470px){
@@ -688,6 +711,34 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
  #timingTower.finishBoard{top:34%;max-height:49vh;max-height:49dvh}
  #timingTower.finishBoard footer button{font-size:10px}
 }
+/* Full results grow from the same left edge as the live timing tower. */
+#timingTower.finishBoard{overflow-x:hidden;scrollbar-width:none}
+#timingTower.finishBoard::-webkit-scrollbar{width:0;height:0}
+#timingTower.expanded{
+  top:max(2dvh,env(safe-area-inset-top));transform:translate(0,0);
+  width:min(540px,55vw);max-height:81dvh;z-index:8;background:#041125e6;
+  font-size:clamp(12px,1.5vw,16px);border:1px solid #b3e5ff44;
+  box-shadow:0 12px 36px #01081780;backdrop-filter:blur(8px)
+}
+#timingTower.expanded header,#timingTower.expanded article{
+  display:grid;grid-template-columns:2em minmax(0,1fr) 6em 6.3em;align-items:center;
+  gap:.45em;padding:.52em .75em
+}
+#timingTower.expanded header{color:#dbfaff;letter-spacing:.025em}
+#timingTower.expanded header span:nth-last-child(-n+2),#timingTower article>strong{text-align:right}
+#timingTower.expanded article{border-bottom:1px solid #aed1ff28}
+#timingTower.expanded article>b{font-style:italic;font-size:1.18em}
+#timingTower.expanded article:not(.own):nth-of-type(1)>b{color:#ffd567}
+#timingTower.expanded article:not(.own):nth-of-type(2)>b{color:#d4e8ff}
+#timingTower.expanded article:not(.own):nth-of-type(3)>b{color:#ffa573}
+#timingTower.expanded small{display:block;font-size:.8em;letter-spacing:0;margin-top:3px;opacity:.85}
+#timingTower.expanded article span>*{display:block;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#timingTower.expanded .purple{padding:3px;border-radius:3px}
+#timingTower.expanded .roundSummary{display:block;padding:1em;color:#c0d9f4}
+#timingTower.expanded .roundSummary p{margin:5px 0;line-height:1.5;font-size:.92em}
+#timingTower.expanded footer button{padding:11px 4px}
+@media(max-height:510px){#timingTower.expanded{max-height:76dvh;width:min(58vw,440px)}}
+@media(max-width:610px){#timingTower.expanded{width:96vw;max-height:72dvh}}
 @media(prefers-reduced-motion:reduce){#timingTower{transition:none}}
 /* Keep the clock centred when the compact HUD switches to a second row. */
 @media(max-width:650px),(orientation:portrait){
@@ -16147,7 +16198,7 @@ function runningOrder(){
 function hideRaceBoard(){
   tower.until=0;
   const board=pl("timingTower");
-  board.classList.remove("show");board.inert=true;
+  board.classList.remove("show");board.classList.remove("expanded");board.inert=true;
   pl("viewBoard").setAttribute("aria-expanded","false");
 }
 function expireRaceBoard(){
@@ -16181,6 +16232,8 @@ function timingTower(open=false){
   const count=compact&&!podium?Math.min(order.length,5):order.length;
   const start=h$(pos-2,0,order.length-count);
   const scroll=panel.classList.contains("show")&&panel.classList.contains("finishBoard")?panel.scrollTop:0;
+  panel.classList.remove("expanded");
+  panel.setAttribute("aria-label",podium?"Race results":"Race intervals");
   panel.classList.toggle("finishBoard",podium);
   panel.tabIndex=podium?0:-1;panel.inert=false;
   const quickest=order.filter(r=>r.laps.length).sort((a,b)=>Math.min(...a.laps)-Math.min(...b.laps))[0];
@@ -19011,19 +19064,26 @@ function saveBests(id,book){
 function circuitBook(id){
   if(circuitBooks.has(id))return circuitBooks.get(id);
   const book={lap:null,race:null,top:{lap:[],race:[]}};
-  function retain(type,time,tag){
+  function retain(type,time,tag,date){
     if(!Number.isFinite(time)||time<=0)return;
     const rows=book.top[type];
-    if(!rows.some(row=>row.time===time))rows.push({time,tag:validTag(tag)?tag:""});
+    // The summary time can precede its dated top-five row.
+    let entry=rows.find(row=>row.time===time);
+    if(!entry){entry={time,tag:""};rows.push(entry)}
+    if(!entry.tag&&validTag(tag))entry.tag=tag;
+    if(!entry.date&&typeof date==="string"&&/^\d{4}-\d{2}-\d{2}$/.test(date)){
+      const day=new Date(date+"T00:00:00Z");
+      if(Number.isFinite(day.getTime())&&day.toISOString().startsWith(date))entry.date=date;
+    }
     if(!book[type]||time<book[type])book[type]=time;
   }
   try{
     const data=JSON.parse(localStorage.getItem(timeKey(id)))||{};
     for(const type of ["lap","race"]){
       if(Array.isArray(data[type])){
-        for(const row of data[type])retain(type,row?.time,row?.tag);
+        for(const row of data[type])retain(type,row?.time,row?.tag,row?.date);
       }else retain(type,data[type],data[type+"Tag"]);
-      if(Array.isArray(data.top?.[type]))for(const row of data.top[type])retain(type,row?.time,row?.tag);
+      if(Array.isArray(data.top?.[type]))for(const row of data.top[type])retain(type,row?.time,row?.tag,row?.date);
     }
     const legacy=[];
     if(id!==0&&id!==6&&id!==4)for(let grid=1;grid<=8;grid++)for(let level=0;level<3;level++)for(const items of [true,false]){
@@ -19049,7 +19109,10 @@ function logTime(type,time){
   if(!Number.isFinite(time)||time<=0)return false;
   const book=circuitBook(Qi),rows=book.top[type];
   if(rows.some(row=>row.time===time)||rows.length===5&&time>=rows[4].time)return false;
-  const result={time,tag:""};
+  // Keep the local calendar day even if the device later changes time zone.
+  const now=new Date();
+  const date=[now.getFullYear(),now.getMonth()+1,now.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+  const result={time,tag:"",date};
   rows.push(result);rows.sort((a,b)=>a.time-b.time);rows.splice(5);
   (El.placedTimes??=[]).push(result);
   // Only a new first place replaces the best-time ghost and earns a record call.
@@ -19075,17 +19138,25 @@ function recordRanks(id,type){
     const row=rows[i],leader=i===0&&row;
     const title=leader?'<small>'+(lap?'Fastest lap':'Race record')+'</small>':'';
     const crown=leader?'<svg aria-hidden="true" viewBox="0 0 36 22"><path d="M2 3l9 7L18 0l7 10 9-7-4 13H6zm4 15h24v3H6z"/></svg>':'';
+    const name=row?recordHolder(row.tag):"—",clock=row?clockText(row.time):"—";
+    const stamp=row?.date?'<time class="stamp" datetime="'+row.date+'">'+recordDay.format(new Date(row.date+"T00:00:00Z"))+'</time>':
+      '<span class="stamp">'+(row?'—':'')+'</span>';
     return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+String(i+1).padStart(2,"0")+'</b>'+
-      '<strong>'+title+(row?recordHolder(row.tag):'—')+'</strong>'+
-      (row?'<time datetime="PT'+row.time.toFixed(3)+'S">'+clockText(row.time)+'</time>':'<span>—</span>')+'</li>';
+      '<strong data-face="'+name+'">'+title+name+'</strong>'+
+      (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock" data-face="'+clock+'">'+clock+'</time>':'<span>—</span>')+stamp+'</li>';
   }).join("")+'</ol>';
 }
+const recordDay=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
 function recordTables(id){
+  // Draw once per opening so colours remain distinct and stable across both tabs.
+  const hues=["#61f7ff","#ff79df","#9cff76","#bfa2ff","#ff788f","#73baff"];
+  const pick=()=>hues.splice(Math.floor(Math.random()*hues.length),1)[0];
+  const accents="--fourth:"+pick()+";--fifth:"+pick();
   return '<div class="recordCircuit">'+Je[id][0]+'<small>'+(temporaryRecords?"This tab":"This device")+'</small></div>'+
     '<div class="recordTabs" role="tablist" aria-label="Record type">'+
     '<button id="lapTab" role="tab" aria-controls="recordRanks" aria-selected="true">Laps</button>'+
     '<button id="raceTab" role="tab" aria-controls="recordRanks" aria-selected="false" tabindex="-1">Race times</button></div>'+
-    '<div id="recordRanks" role="tabpanel" aria-labelledby="lapTab">'+recordRanks(id,"lap")+'</div>';
+    '<div id="recordRanks" style="'+accents+'" role="tabpanel" aria-labelledby="lapTab">'+recordRanks(id,"lap")+'</div>';
 }
 function bindRecordTabs(id){
   const tabs=[pl("lapTab"),pl("raceTab")],ranks=pl("recordRanks");
@@ -19235,6 +19306,24 @@ function I2(){
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
   tower.details=()=>board(false);
+  function expandResults(summary){
+    const bar=pl("timingTower");
+    const scroll=bar.scrollTop;
+    if(!panel.hidden)showPodium();
+    bar.classList.add("expanded");
+    bar.innerHTML='<header><span>#</span><span>Race results</span><span>Best lap</span><span>'+(endurance?"Distance":"Time")+'</span></header>'+
+      order.map((r,k)=>{
+        const gap=endurance?r.laps.length+" laps":k?"+"+(r.done-order[0].done).toFixed(3):"Leader";
+        const lap=r.laps.length?clockText(Math.min(...r.laps)):"—";
+        return '<article class="'+(!r.i?"own":r.i===1?"mate":"")+'"><b>'+(k+1)+'</b><span>'+pilot(r)+'</span>'+
+          '<em class="'+(r===fastest&&r.laps.length?"purple":"")+'">'+lap+'</em>'+
+          '<strong>'+(endurance?distanceLabel(r):clockText(r.done))+'<small>'+gap+'</small></strong></article>';
+      }).join("")+summary+
+      '<footer><button type="button">Hide board</button><button type="button" id="compactResults">Compact</button></footer>';
+    bar.querySelector("button").onclick=hideRaceBoard;
+    pl("compactResults").onclick=()=>timingTower(true);
+    bar.scrollTop=scroll;
+  }
   let firstPodium=true;
   function showPodium(){
     // Respect an explicit M dismissal during the finish sequence.
@@ -19272,27 +19361,27 @@ function I2(){
     panel.scrollTop=0;
   }
   function board(series){
-    hideRaceBoard();
-    stage.hidden=true;pl("shade").hidden=false;
-    const items=series?leaders:order;
-    let html='<div class="roundSummary"><small>'+round+Je[Qi][0]+'</small><p>Grid P'+El.slot+' · Finish P'+ca+' · '+clockText(Fe)+
+    let html='<section class="roundSummary"><small>'+round+Je[Qi][0]+'</small><p>Grid P'+El.slot+' · Finish P'+ca+' · '+clockText(Fe)+
       (best?" · New best":"")+'<br>Best race '+recordText(circuitBook(Qi),"race")+' · Best lap '+recordText(circuitBook(Qi),"lap")+
       '<br>Your fastest lap '+clockText(Math.min(...Vr))+'<br>Field fastest · '+fastest.name+' '+clockText(Math.min(...fastest.laps))+
       (Oe&&rank(fastest)<=10?" · +1 pt":"")+
       (Oe&&rivalId>1?"<br>Season rival · "+Pr[rivalId]+" · "+pilotStyle[1+(rivalId-1)%7].name+
         " · "+(u6[0]===u6[rivalId]?"Level on points":Math.abs(u6[0]-u6[rivalId])+" pts "+(u6[0]>u6[rivalId]?"ahead":"behind")):"")+
-      (Ne?'<br>'+El.uses+' pickups used · '+El.converted+' converted · '+El.hits+' hits':'')+'</p></div>';
+      (Ne?'<br>'+El.uses+' pickups used · '+El.converted+' converted · '+El.hits+' hits':'')+'</p></section>';
     if(endurance)html='<p>Endurance · '+endurance.seconds/60+' minutes · '+Je[Qi][0]+'</p>';
-    html+=items.map((r,k)=>{
+    if(!series)return expandResults(html);
+    hideRaceBoard();
+    stage.hidden=true;pl("shade").hidden=false;
+    html+=leaders.map((r,k)=>{
       const change=old.length?old.indexOf(r.i)-k:0;
       const move=change>0?'▲'+change:change<0?'▼'+(-change):'–';
       return '<div class="raceRow'+(r.i?'':' own')+'"><span>'+(k+1)+'</span><div>'+pilot(r)+'</div><small>'+
-        (endurance?r.laps.length+' laps':series?move+' · P'+rank(r)+' +'+points[rank(r)-1]:k?'+'+(r.done-order[0].done).toFixed(3):'Leader')+
-        '</small><strong>'+(endurance?distanceLabel(r):series?u6[r.i]+' pts':clockText(r.done))+'</strong></div>';
+        (move+' · P'+rank(r)+' +'+points[rank(r)-1])+
+        '</small><strong>'+(u6[r.i]+' pts')+'</strong></div>';
     }).join("");
-    if(series)html+='<p class="tie">Movement · Round finish and points · Season total<br>Top ten score 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Fastest lap earns one extra point for a top-ten finisher.<br>Ties decided by latest finish</p>';
-    $n(series?"Series standings":"Race results",html,{[next]:advance,
-      ...(Oe?{Constructors:constructors,[series?"Race results":"Standings"]:()=>board(!series)}:{}),Podium:showPodium,"Main menu":home});
+    html+='<p class="tie">Movement · Round finish and points · Season total<br>Top ten score 25, 18, 15, 12, 10, 8, 6, 4, 2, 1. Fastest lap earns one extra point for a top-ten finisher.<br>Ties decided by latest finish</p>';
+    $n("Series standings",html,{[next]:advance,
+      Constructors:constructors,"Race results":()=>board(false),Podium:showPodium,"Main menu":home});
     panel.scrollTop=0;
   }
   showPodium();

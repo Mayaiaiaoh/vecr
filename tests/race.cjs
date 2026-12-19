@@ -1423,8 +1423,8 @@ console.log("Contact and exit tests passed")
   assert(bar.classList.contains("show"));
   bar.querySelector("button").onclick();d2();assert(!bar.classList.contains("show"));
   pl("viewBoard").onclick();assert(pl("panel").hidden);
-  pl("fullResults").onclick();assert(pl("panel").innerHTML.includes("Race results"));
-  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+  pl("fullResults").onclick();assert(pl("panel").hidden&&pl("timingTower").innerHTML.includes("Race results"));
+  pl("compactResults").onclick();
   assert(bar.classList.contains("show"));
   pl("viewBoard").onclick();assert(!bar.classList.contains("show"));
   assert(re.every(r=>r.done));assert.equal(u6[0],26);It();
@@ -1660,8 +1660,8 @@ for(const id of championshipOrder){
  pl("panel").children.findLast(b=>b.textContent==="Constructors").onclick();
  assert.equal(pl("panel").innerHTML.match(/class="raceRow/g).length,8);
  pl("panel").children.findLast(b=>b.textContent==="Race results").onclick();
- assert(pl("panel").innerHTML.includes("Field fastest"));
- pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+ assert(pl("panel").hidden&&pl("timingTower").innerHTML.includes("Field fastest"));
+ pl("compactResults").onclick();
  assert(!pl("ceremony").hidden);
  console.log(Je[id][0],El.done.toFixed(1),"seconds, place",ca,"exits",calls,"contacts",hits)
  pl("advance").onclick()
@@ -1681,7 +1681,7 @@ console.log("Championship points, podium, team continuity, standings and restart
   for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
   Fe=El.done;I2();assert.equal(pl("advance").textContent,"Race again")
   assert(u6.every(score=>!score));pl("fullResults").onclick();
-  assert(pl("panel").innerHTML.includes("Race results"));
+  assert(pl("panel").hidden&&pl("timingTower").innerHTML.includes("Race results"));
   console.log("Standings tie-break and single race passed")
 }
 {
@@ -2206,6 +2206,15 @@ function exerciseEvents(){
  circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"0042");assert.equal(circuitBook(Qi).raceTag,"MAYA");
  assert(pl("records").innerHTML.includes('Best lap: <strong class="holder">0042</strong>'));
  assert(pl("records").innerHTML.includes('Best race: <strong class="holder">MAYA</strong>'));
+ const today=new Date();
+ const day=[today.getFullYear(),today.getMonth()+1,today.getDate()].map(n=>String(n).padStart(2,"0")).join("-");
+ assert.equal(circuitBook(Qi).top.lap[0].date,day);
+ assert.equal(circuitBook(Qi).top.lap[1].date,day);
+ assert.equal(circuitBook(Qi).top.lap[2].date,undefined);
+ assert.equal(circuitBook(Qi).top.race[0].date,day);
+ assert.equal((recordRanks(Qi,"lap").match(/class="stamp" datetime=/g)||[]).length,2);
+ const colours=recordTables(Qi).match(/--fourth:(#[a-f0-9]+);--fifth:(#[a-f0-9]+)/);
+ assert(colours&&colours[1]!==colours[2]);
  assert.equal((recordTables(Qi).match(/role="tab"/g)||[]).length,2);
  assert.equal((recordRanks(Qi,"lap").match(/<li /g)||[]).length,5);
  assert.equal((recordRanks(Qi,"race").match(/class="vacant"/g)||[]).length,3);
@@ -2221,6 +2230,7 @@ function exerciseEvents(){
  podiumRecord();assert(!entry.hidden);
  tag.value="TOP5";tag.oninput();submit();circuitBooks.clear();
  const top=circuitBook(Qi).top.race;
+ assert(top.every(row=>row.date===day));
  assert.equal(top.map(row=>row.time).join(),"120,121,122,123,124");
  assert.equal(top.map(row=>row.tag).join(),"MAYA,TOP5,TOP5,TOP5,TOP5");
  assert.equal(circuitBook(Qi).raceTag,"MAYA");
@@ -2329,8 +2339,10 @@ function exerciseEvents(){
  finishBoard.scrollTop=100;timingTower();assert.equal(finishBoard.scrollTop,100);
  pl("viewBoard").onclick();assert(!visibleBoard()&&finishBoard.inert);
  pl("viewBoard").onclick();assert(visibleBoard()&&pl("panel").hidden&&finishBoard.scrollTop===0);
- pl("fullResults").onclick();assert(!visibleBoard()&&pl("panel").innerHTML.includes("Race results"));
- pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+ pl("fullResults").onclick();assert(visibleBoard()&&pl("panel").hidden&&finishBoard.classList.contains("expanded"));
+ assert.equal(finishBoard.innerHTML.match(/<article /g).length,re.length);
+ assert(finishBoard.innerHTML.includes("Best lap")&&finishBoard.innerHTML.includes("Field fastest"));
+ pl("compactResults").onclick();
  pl("viewBoard").onclick();assert(!visibleBoard());
  toggleBoard(false,"INPUT");assert(!visibleBoard());
  toggleBoard();assert(visibleBoard());
