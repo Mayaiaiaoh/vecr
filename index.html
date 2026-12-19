@@ -9481,39 +9481,6 @@ function eventWorld(scene,track,id,point,sun,sky,dome){
   if(id===5)effects.push(reefTunnel(scene,track,point,dome));
   return (...args)=>{for(const effect of effects)effect(...args)};
 }
-// Two thin, pulsing ribbons follow the rival's line through banked corners.
-function towWake(scene,ship){
-  const geometry=new $i(),pos=new Ei(new Float32Array(2*16*6*3),3);
-  geometry.setAttribute("position",pos);
-  const alpha=new Ei(new Float32Array(pos.count*4),4);
-  geometry.setAttribute("color",alpha);
-  const mesh=new Si(geometry,new ji({side:pi,transparent:true,blending:ge,depthWrite:false,vertexColors:true,forceSinglePass:true}));
-  scene.add(mesh);mesh.name="Slipstream";mesh.frustumCulled=false;mesh.visible=false;
-  const p=new hi();
-  return (car,time,racing)=>{
-    const lead=car.draftTarget;
-    mesh.visible=!!(racing&&lead&&!lead.done&&car.draftTime>0&&lead.s>car.s+.7);
-    if(!mesh.visible)return;
-    const ready=car.draftTime>=.6;
-    mesh.material.color.setHex(ready?0x9aff78:0x56dcff);
-    mesh.material.opacity=(calmFX?.14:.25)*Math.min(1,car.draftTime*4);
-    // Keep the draft cue alongside the following racer, clear of the road.
-    ship.body.updateWorldMatrix(true,false);
-    let n=0;
-    for(const side of [-1,1])for(let k=0;k<16;k++){
-      for(const v of [0,1,2,2,1,3]){
-        const t=(k+(v>>1))/16;
-        const pulse=calmFX?0:.1*Math.sin(15*t-time*8+side);
-        const x=side*(3.3+.5*t+pulse+(v%2)*.18*Math.sin(Math.PI*t));
-        p.set(x,1.1+.4*t+pulse,-5+7*t).applyMatrix4(ship.body.matrixWorld);
-        const wave=calmFX?.55:.42+.58*Math.pow(.5+.5*Math.cos(19*t-time*12),3);
-        alpha.setXYZW(n,1,1,1,wave*(ready?1.65:1));
-        pos.setXYZ(n++,p.x,p.y,p.z);
-      }
-    }
-    alpha.needsUpdate=pos.needsUpdate=true;
-  };
-}
 function draftPass(car,dt,thrust,steer){
   car.draftCooldown=Math.max(0,(car.draftCooldown||0)-dt);
   const clear=()=>{car.draftTime=0;car.draftTarget=null};
@@ -12994,22 +12961,48 @@ function damageFX(scene,ships,track){
       const ship=ships[r.i];
       const dirt=track&&!r.i&&show&&wm>=3?Math.min(6,Math.floor(Math.max(0,r.s-11)*2/track.length)):0;
       scuff(copies[r.i],Math.min(5,Math.ceil((r.damage||0)*5)),r.strikeSide,dirt);
-      if(!show||!ship.group.visible||!ship.body.visible)continue;
-      const age=time-r.strike;
+      if(!show||(!ship.group.visible&&r.i)||!ship.body.visible)continue;
+      // Each pair emits once, even though both racers take damage. The
+      // recorded contact follows the track frame through banks and replays.
+      const hit=r.contactFX,age=time-r.strike;
+      const elapsed=hit?time-hit.time:-1;
+      const collision=elapsed>=0&&elapsed<hit.life;
       const emit=(field,x,y,z)=>{
         v.set(x,y,z).applyQuaternion(ship.group.quaternion).add(ship.group.position);
         field.pos.setXYZ(field.n++,v.x,v.y,v.z);
       };
-      if(age>=0&&age<.33)for(let j=0;j<(wm>1?24:10);j++){
-        const a=age*(1+j%7*.15),speed=7+r.v*.6+j*.75;
-        const height=.64+a*(2+j%8)-14*a*a;
-        const x=r.strikeSide*(1.65-a*(j%5)),y=Math.abs(height)*(height<0?.34:1);
-        emit(sparks,x,y,a*speed);
+      const wall=!collision&&r.carStrike!==r.strike&&age>=0&&age<.33;
+      const strength=collision?hit.strength:1;
+      const limit=calmFX?5:wm>1?24:10;
+      const total=collision?Math.round(2+(limit-2)*strength):wall?limit:0;
+      for(let j=0;j<total;j++){
+        const t=collision?elapsed:age;
+        const life=collision?hit.life*(1-.055*(j%7)):.33;
+        if(t>=life)continue;
+        const fade=1-t/life;
+        let x,y,z,tx,ty,tz;
+        if(collision){
+          const angle=j*2.39996+hit.seed;
+          const spread=(.28+.72*strength)*(3+j%6);
+          const vx=Math.cos(angle)*spread,vy=(.4+strength)*(1.8+j%7);
+          const vz=5+Math.min(22,r.v*.52)+Math.sin(angle)*spread+j%4;
+          // Let chips fan away from the seam, fall and skip off the road.
+          const h=hit.y+t*(vy-23*t);
+          x=hit.x+(hit.lane-r.x)*hit.span+t*vx;
+          y=h<0?-.29*h:h;z=hit.z+t*vz;
+          const trail=(.008+.026*strength)*fade;
+          tx=x+vx*trail;ty=y+(vy-46*t)*trail*(h<0?-.29:1);tz=z+vz*trail;
+        }else{
+          const a=t*(1+j%7*.15),speed=7+r.v*.6+j*.75;
+          const height=.64+a*(2+j%8)-14*a*a;
+          x=r.strikeSide*(1.65-a*(j%5));y=Math.abs(height)*(height<0?.34:1);z=a*speed;
+          tx=x+r.strikeSide*.065;ty=y+.03*(j%5-2);tz=z+.55+.038*speed;
+        }
+        emit(sparks,x,y,z);
         if(wm<2||calmFX)continue;
         hot.copy(v);
-        tail.set(x+r.strikeSide*.065,y+.03*(j%5-2),a*speed+.55+.038*speed).applyQuaternion(ship.group.quaternion).add(ship.group.position);
-        wide.set(.028,.045,0).applyQuaternion(ship.group.quaternion);
-        const fade=1-age/.33;
+        tail.set(tx,ty,tz).applyQuaternion(ship.group.quaternion).add(ship.group.position);
+        wide.set(.028,.045,0).multiplyScalar(.55+.75*strength).applyQuaternion(ship.group.quaternion);
         for(const code of [0,1,2,2,1,3]){
           const tip=code<2;
           v.copy(tip?hot:tail).addScaledVector(wide,(code%2?1:-1)*(tip?1:.19));
@@ -14356,7 +14349,7 @@ function frameBudget(scale,prior){
   if(scale<=.83)return prior===2&&scale<.79?2:1;
   return scale<.94&&prior?1:0;
 }
-function Mr($){let cockpit,mapRenderer,ghost,lighting,spray,rostrum,damage,wake;let l=makeRenderer($),i=new te(65,1,.18,4200),e=new it,t,a,H,c=[],n,m,r,s,d,f=0,B=0,j=0;const optics=radiancePass(l);
+function Mr($){let cockpit,mapRenderer,ghost,lighting,spray,rostrum,damage;let l=makeRenderer($),i=new te(65,1,.18,4200),e=new it,t,a,H,c=[],n,m,r,s,d,f=0,B=0,j=0;const optics=radiancePass(l);
 let pulseAge=1,jetOn=false;
 let studio,world,density=1,scale=1,elapsed=0,frames=0;
 // Three floors the buffer size but rounds the viewport. Use the actual
@@ -14393,7 +14386,7 @@ function fireMenuJets(x,y){
   menuJetEnd=Vm+.25;
   return true;
 }
-function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;jetOn=false;pulseAge=1;delete e.userData.timesSquare;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);wake=towWake(e,c[0]);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
+function I(F,u,N,L,J,R,K){menuJetEnd=-1;cameraMove=null;jetOn=false;pulseAge=1;delete e.userData.timesSquare;delete e.userData.vegas;delete e.userData.riverFlow;delete e.userData.sandWind;delete e.userData.wheel;t&&(Mm(t.scene),t=null),a=Je[F][3],Mm(e),r=u,m=or(e,F,u,R);let v=new Float32Array(126),p=new $i;p.setAttribute("position",new Ei(v,3)),n=new a$(p,new Ce({color:16759108,size:.16,blending:ge,depthWrite:!1})),n.frustumCulled=!1,e.add(n),c=J.map((k,Y)=>{let A=Qr(K[Y],Y?k:garagePaint[L],Y+1);A.livery=new ol(Y?k:garagePaint[L]);if(Y)A.far=distantBody(A,K[Y],k);A.padArcs=padArcs(A.group);if(e.add(A.group),F===5){let y=new $i;y.setAttribute("position",new Ei(new Float32Array(432),3));let o=new a$(y,new Ce({size:.31,color:15466495,transparent:!0,opacity:.78,depthWrite:!1}));o.frustumCulled=!1,A.group.add(o),A.wash=o}return A}),H=pr(e,r,c);rostrum=buildRostrum(e,r);lighting=raceLighting(e,c,a);spray=surfaceTrails(e,r,F);damage=damageFX(e,c,r);e.userData.wear=raceWear(e,r);cockpit=cockpitShell(e,N);world=radianceWorld(l,e,m,r,F,c);ghost=makeGhost(e,r,El.ghostRun)}function Z(F,u,N){optics.release();density=N;scale=1;effectsBudget=0;elapsed=frames=0;s=F;d=u;sizeRaceCanvas();i.aspect=F/u}function D(F,u,N,L,J,R,K,v,p,k,Y,A){adapt(v,u);
 if(u!=="menu")menuJetEnd=-1;
 if(studio&&(u!=="garage"||studio.model!==le||studio.sky!==garageSky||studio.key!==paintKey()||studio.engine!==fitted[le])){
   Mm(studio.scene);studio=null;
@@ -14588,7 +14581,7 @@ ghost(El.ghostRun&&ghostVisible()&&(u==="race"||u==="pause"));rostrum(u==="end",
 }
 if(flyover&&u==="count")gridTour(i,r,P,v);
 if(studioShot)photoPose(i,P);
-if(n.visible=!y&&K>0,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),wake(M,N,u==="race"),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,fireMenuJets,
+if(n.visible=!y&&K>0&&M.carStrike!==M.strike,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,fireMenuJets,
   still(){
     const canvas=document.createElement("canvas");
     const pixels=wm<3?1920:2560,ratio=pixels/Math.max(s,d);
@@ -15578,6 +15571,27 @@ function closeRush(car,road,rival){
   }
   return side*Math.min(1,car.v/26);
 }
+// Cached mono impacts. A short noise transient excites uneven metal
+// resonances, with a falling bass note and secondary knocks on harder hits.
+function impactSample(ctx,grade){
+  const force=grade/4,rate=ctx.sampleRate;
+  const buffer=ctx.createBuffer(1,Math.ceil(rate*(.115+.33*force)),rate);
+  const data=buffer.getChannelData(0),tau=2*Math.PI;
+  let seed=847+grade,low=0;
+  for(let i=0;i<data.length;i++){
+    const t=i/rate;
+    seed=(Math.imul(seed,1664525)+1013904223)>>>0;
+    const noise=seed/2147483648-1;
+    low+=(noise-low)*(1-Math.exp(-tau*2450/rate));
+    const hit=Math.exp(-t*105)+force*(.53*Math.exp(-Math.abs(t-.034)*215)+.24*Math.exp(-Math.abs(t-.089)*155));
+    const crunch=hit*low+.24*(noise-low)*Math.exp(-t*32);
+    const thump=Math.sin(tau*((77-force*28)*t+1.35*(1-Math.exp(-t*62))))*Math.exp(-t*(32-19*force));
+    const clang=(Math.sin(tau*421*t)+.62*Math.sin(tau*737*t)+.33*Math.sin(tau*1289*t))*Math.exp(-t*(45-29*force));
+    const envelope=Math.min(1,t*1800,(data.length-i)/(rate*.014));
+    data[i]=envelope*Math.tanh(1.65*crunch+(.16+.62*force)*thump+.19*clang);
+  }
+  return buffer;
+}
 function makeDriveSound(ctx){
   const bus=ctx.createGain(),master=ctx.createGain(),wet=ctx.createGain();
   master.gain.value=wet.gain.value=0;
@@ -15699,7 +15713,25 @@ function makeDriveSound(ctx){
     const pressure=near*Math.min(1,Math.abs(closing)/8);
     mix(rush,600+near*1500-pressure*890+Math.abs(slip)*920,.12*near+.17*pressure+.115*Math.abs(slip));
   }
-  return {update,quiet};
+  const impacts=new Map();
+  let lastHit=-1,lastForce=0;
+  function impact(force,side,distance=0){
+    if(ft||!engineLevel||_l!=="race"||distance>=42)return;
+    const now=ctx.currentTime,level=force*(1-distance/42)**2;
+    if(now-lastHit<.055&&level<=lastForce+.15)return;
+    lastHit=now;lastForce=level;
+    const grade=Math.round(force*4);
+    if(!impacts.has(grade))impacts.set(grade,impactSample(ctx,grade));
+    const source=ctx.createBufferSource(),gain=ctx.createGain(),stereo=ctx.createStereoPanner?.();
+    source.buffer=impacts.get(grade);
+    if(source.playbackRate)source.playbackRate.value=1.05-.1*force+.035*Math.sin(now*73);
+    gain.gain.value=(.08+.56*force)*(1-distance/42)**2;
+    source.connect(gain);
+    if(stereo){stereo.pan.value=h$(side,-.85,.85);gain.connect(stereo);stereo.connect(bus)}
+    else gain.connect(bus);
+    source.start(now);
+  }
+  return {update,quiet,impact};
 }
 function _m(){
   if(ft||!window.AudioContext)return;
@@ -16177,6 +16209,25 @@ function prepareHull(r){
   const k=Math.floor(r.s);
   r.roadSpan=De*(qi.riviera?qi.sample(r.s).width:widthAt(qi[Pe(k)],qi[Pe(k+1)],r.s-k));
 }
+// Project the opposing hull faces onto the collision normal and tangent.
+// Using their overlap keeps the burst at the nose or flank of the actual hit.
+function contactBurst(a,b,nx,nz,z,strength){
+  const dx=b.x*b.roadSpan-a.x*a.roadSpan;
+  function face(points,xOffset,zOffset,sign){
+    let peak=-Infinity,lo=Infinity,hi=-Infinity;
+    for(let i=0;i<points.length;i+=2){
+      const x=points[i]+xOffset,y=points[i+1]+zOffset;
+      const n=sign*(nx*x+nz*y),t=nx*y-nz*x;
+      if(n>peak+.01){peak=n;lo=hi=t}
+      else if(n>=peak-.01){lo=Math.min(lo,t);hi=Math.max(hi,t)}
+    }
+    return {n:sign*peak,lo,hi};
+  }
+  const A=face(a.corners,0,0,1),B=face(b.corners,dx,z,-1);
+  const normal=(A.n+B.n)*.5,tangent=(Math.max(A.lo,B.lo)+Math.min(A.hi,B.hi))*.5;
+  return {time:Fe,strength,life:.115+.235*strength,seed:Fe*13+b.i,
+    x:nx*normal-nz*tangent,y:.76,z:-(nz*normal+nx*tangent),lane:a.x,span:a.roadSpan};
+}
 // Sweep relative travel along each hull edge normal, so even a boosted
 // nose cannot skip through a slower craft between physics updates.
 function hullContact(a,b,ds,dt){
@@ -16278,9 +16329,15 @@ function hullContact(a,b,ds,dt){
     if(severity>.065)recordImpact(r,r===a?side:-side,.085*severity);
     if(severity>.55){r.jet=0;r.burst=false;if(!r.i)me=0}
   }
-  if(!a.i||!b.i){
-    if(impact>.45)xe=Math.max(xe,.095);
-    gi(80,.07,.012+.038*impact,"triangle");
+  const player=!a.i||!b.i;
+  a.carStrike=b.carStrike=Fe;
+  a.contactFX=contactBurst(a,b,nx,nz,z+nz*(depth+.001),impact);
+  if(player&&impact>.45)xe=Math.max(xe,.095);
+  if(driveSound&&_l==="race"){
+    const gap=a.s-El.s;
+    const lateral=a.x*a.roadSpan-El.x*El.roadSpan+a.contactFX.x;
+    const distance=player?0:Math.hypot((gap-Math.round(gap/Gc)*Gc)*step,lateral);
+    driveSound.impact(impact,player?a.contactFX.x/3:lateral/9,distance);
   }
   return true;
 }
@@ -16305,7 +16362,7 @@ function barrierContact(r,ai){
   const side=Math.sign(r.x),impact=Math.min(1,Math.abs(r.dx)/2.3);
   r.x=side*((qi.riviera?falEdge(r):Cc)-.015);
   r.dx=-side*(.18+.44*impact);r.skidUntil=0;
-  r.takeoff=0;r.jet=0;r.momentum=0;
+  r.takeoff=0;r.jet=0;r.momentum=0;r.carStrike=null;
   if(!ai){
     r.apex=r.cut=0;r.blockExit=Fe+.8;
     r.wallSide=side;r.wallUntil=Fe+.18;me=0;r.burst=false;
@@ -17262,7 +17319,7 @@ function recordFrame(force=false){
   const cars=re.map(r=>({
     i:r.i,model:r.model,s:r.s,x:r.x,v:r.v,dx:r.dx,slide:r.slide,noseYaw:r.noseYaw,lean:r.lean,takeoff:r.takeoff,trim:r.trim,heave:r.heave,foreLoad:r.foreLoad||0,sideLoad:r.sideLoad||0,
     power:r.power,flare:r.flare,driving:r.driving,jet:r.jet,energy:r.energy,
-    strike:r.strike,strikeSide:r.strikeSide,hedgeHit:r.hedgeHit,damage:r.damage,shield:r.shield,
+    strike:r.strike,strikeSide:r.strikeSide,carStrike:r.carStrike,contactFX:r.contactFX,hedgeHit:r.hedgeHit,damage:r.damage,shield:r.shield,
     phase:r.phase,charging:r.charging,coverage:r.coverage,done:r.done
   }));
   highlights.push({t,cars,steer:Wc,boost:thrustBoost()});

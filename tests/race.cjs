@@ -3,6 +3,7 @@
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
+assert(!html.includes("towWake("));
 assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
@@ -2036,11 +2037,8 @@ function exerciseEvents(){
  beginKnockout();_l="race";Fe=20;knockoutTick();
  assert.equal(ca,16);assert.equal(_l,"trialResult");It();
  assert(!knockout);
- const scene=new it(),ship=Qr(le,"#fa7540",1),wake=towWake(scene,ship);
- El.draftTarget=re[1];El.draftTime=.7;El.s=15;re[1].s=19;
- wake(El,0,true);const mesh=scene.getObjectByName("Slipstream");
- assert(mesh.visible&&mesh.geometry.attributes.position.array.every(Number.isFinite));
- wake(El,1,false);assert(!mesh.visible);
+ const scene=new it(),ship=Qr(le,"#fa7540",1);
+ assert(!scene.getObjectByName("Slipstream"));
  const damage=damageFX(scene,[ship]);
  El.damage=.86;El.strikeSide=1;damage([El],.2,true);
  assert(!scene.getObjectByName("Hull discharge"));
@@ -3415,6 +3413,62 @@ function exerciseContact(){
     Mm(ship.group);
   }
   for(const tile of qi)Object.assign(tile,{turn:0,width:1,pad:null,lane:null,pickup:null,air:0,limit:35});
+  {
+    const scene=new it(),ships=[1,2].map(i=>Qr(11,garagePaint[2],i));
+    const draw=damageFX(scene,ships),sparks=scene.getObjectByName("Impact sparks");
+    const streaks=scene.getObjectByName("Impact streaks"),quality=wm;
+    const plays=[],param=()=>({value:0,setTargetAtTime(){}});
+    const node=()=>({gain:param(),frequency:param(),pan:param(),Q:param(),delayTime:param(),playbackRate:param(),
+      connect(n){this.next=n;return n},start(){if(this.buffer&&!this.loop)plays.push(this)}});
+    const ctx={sampleRate:44100,currentTime:1,destination:node(),createGain:node,createDelay:node,
+      createBufferSource:node,createOscillator:node,createBiquadFilter:node,createStereoPanner:node,
+      createBuffer(c,n){const data=new Float32Array(n);return {getChannelData:()=>data}}};
+    wm=3;ft=false;engineLevel=1;driveSound=makeDriveSound(ctx);
+    function crash(speed,side){
+      ctx.currentTime+=1;Fe+=1;
+      Wm();re=re.slice(0,2);
+      const [a,b]=re;
+      for(const r of re)Object.assign(r,{s:50,oldS:50,x:0,oldX:0,model:11,v:20,dx:0});
+      b.x=b.oldX=side*(2*chassisHulls[11].span-.02)/De;
+      a.dx=side*speed;a.oldX=-a.dx/60;
+      const before=plays.length;
+      resolveTraffic(1/60);
+      assert.equal(plays.length,before+1);
+      assert(side*a.contactFX.x>0);
+      draw(re,Fe,true);
+      const count=sparks.geometry.drawRange.count;
+      assert(count>0&&count<=24&&streaks.geometry.drawRange.count===count*6);
+      assert(side*sparks.geometry.attributes.position.getX(0)>0);
+      draw(re,Fe+.05,true);
+      assert(streaks.geometry.attributes.position.array.every(Number.isFinite));
+      const sound=plays.at(-1),data=sound.buffer.getChannelData(0);
+      assert(data.every(Number.isFinite)&&data.some(v=>Math.abs(v)>.05));
+      assert(sound.next.next.pan.value*side>0);
+      const hit=a.contactFX;
+      a.x=0;b.x=side*(2*chassisHulls[11].span-.02)/De;
+      ctx.currentTime+=.1;Fe+=.1;resolveTraffic(1/60);
+      assert.equal(plays.length,before+1);assert.equal(a.contactFX,hit);
+      draw(re,Fe+.5,true);assert(!sparks.visible&&!streaks.visible);
+      return [count,hit.life,sound.next.gain.value,data.length];
+    }
+    const soft=crash(.35,-1),hard=crash(2.2,1);
+    assert(hard.every((v,i)=>v>soft[i]));
+    ctx.currentTime+=1;ft=true;driveSound.impact(1,0);ft=false;
+    driveSound.impact(1,0,80);assert.equal(plays.length,2);
+    _l="pause";driveSound.impact(1,0);assert.equal(plays.length,2);_l="race";
+    // A centred rear-end hit throws sparks from the nose, not both doors.
+    Wm();re=re.slice(0,2);Fe+=1;ctx.currentTime+=1;
+    const [rear,front]=re;
+    for(const car of re)Object.assign(car,{model:11,s:50,oldS:50,v:16,x:0,oldX:0,dx:0});
+    rear.v=35;front.s+=9/qi.step;front.oldS=front.s;rear.s+=3/qi.step;
+    resolveTraffic(1/60);
+    assert(rear.contactFX.z< -3&&Math.abs(rear.contactFX.x)<.01);
+    assert.equal(plays.length,3);
+    draw(re,Fe+.04,true);assert(sparks.visible);
+    draw(re,Fe+.04,false);assert(!sparks.visible&&!streaks.visible);
+    driveSound=undefined;wm=quality;Mm(scene);for(const ship of ships)Mm(ship.group);
+    console.log("Contact burst, force scaling, impact panning, cooldown and mute passed",soft,hard);
+  }
   function hit(side,hz,shield=0,phase=0){
     const dt=1/hz;
     Wm();re=re.slice(0,2);
