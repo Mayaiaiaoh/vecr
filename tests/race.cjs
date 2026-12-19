@@ -83,7 +83,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1468,7 +1468,9 @@ console.log("Contact and exit tests passed")
  }
  for(const [slot,model] of [[4,5],[5,4],[8,10],[10,11],[11,8]]){
    buttons[slot].onclick();f2(.016);
-   assert.equal(le,model);assert.equal(paintKey(),originalPaint);
+   assert.equal(le,model);
+   if(model===8||model===11)assert.equal(garagePaint[Uc],"#202226");
+   else assert.equal(paintKey(),originalPaint);
    assert(box.innerHTML.includes('class="active">'+de[model][0]+"</button>"));
    assert(box.innerHTML.includes((slot+1)+" of "+de.length));
  }
@@ -2699,10 +2701,11 @@ function exerciseVehicles(){
     const moto=Qr(model,garagePaint[4],1);
     assert.equal(moto.wheels.length,[17,21,22].includes(model)?0:2);
     const rider=moto.body.getObjectByName("Bike pilot");
-    assert.equal(!!rider,[11,16,19,23].includes(model));
+    assert.equal(!!rider,[11,16,17,18,19,23].includes(model));
     if(rider){
       assert(rider.getObjectByName("Pilot Armour")&&rider.getObjectByName("Pilot Leathers"));
-      assert(rider.children.length<=4);
+      // Dune has a separate alloy helmet finish.
+      assert(rider.children.length<=(model===18?5:4));
       assert(rider.children.every(mesh=>mesh.geometry.attributes.position.array.every(Number.isFinite)));
     }
     for(const wheel of moto.wheels){
@@ -3384,4 +3387,80 @@ function exercisePilot(){
   pl("resetKit").onclick();assert.equal(readDriver().helmet,null);
   an(false);assert.equal(El.name,"Maya");
   console.log("Pilot controls, storage, grid and visibility across all vehicles passed");
+}
+
+function exerciseContact(){
+  finishLoad();Qi=0;le=11;an(false);beginCountdown();_l="race";Fe=3;
+  for(const model of [11,16,17,18,19,23]){
+    const ship=Qr(model,garagePaint[2],1),rider=ship.body.getObjectByName("Bike pilot");
+    const visor=rider.children.find(m=>m.material.name==="Visor");
+    for(const mesh of rider.children){
+      assert.equal(mesh.morphTargetInfluences.length,3);
+      for(const key of ["position","normal"])for(const target of mesh.geometry.morphAttributes[key]){
+        assert.equal(target.count,mesh.geometry.attributes.position.count);
+        assert(target.array.every(Number.isFinite));
+      }
+    }
+    const eye=()=>visor.getVertexPosition(0,new hi());
+    const neutral=eye();
+    for(const side of [-1,1]){
+      ship.rider(side,0);assert((eye().x-neutral.x)*side>.4);
+      ship.rider(side,1);assert(eye().y<neutral.y-.2&&eye().z<neutral.z-.1);
+    }
+    driveGlow(ship,1,25,0,false,0,true,true);
+    for(let j=1;j<=20;j++)driveGlow(ship,1,25,0,true,j/60,true,true);
+    assert(ship.tuck>.95&&eye().y<neutral.y-.2);
+    for(let j=21;j<=80;j++)driveGlow(ship,1,25,0,false,j/60,true,true);
+    assert(eye().distanceTo(neutral)<.01);
+    Mm(ship.group);
+  }
+  for(const tile of qi)Object.assign(tile,{turn:0,width:1,pad:null,lane:null,pickup:null,air:0,limit:35});
+  function hit(side,hz,shield=0,phase=0){
+    const dt=1/hz;
+    Wm();re=re.slice(0,2);
+    const [a,b]=re;
+    for(const car of re)Object.assign(car,{s:50,oldS:50,x:0,oldX:0,v:20,model:11,energy:20,dx:0});
+    b.x=b.oldX=side*(2*chassisHulls[11].span-.04)/De;
+    b.shield=shield;b.phase=phase;
+    a.dx=side*2;a.oldX=-a.dx*dt;
+    const start=b.x;
+    resolveTraffic(dt);
+    if(phase){assert.equal(b.dx,0);assert.equal(b.energy,20);return}
+    assert(side*b.dx>0&&a.energy<20&&b.energy<20);
+    re=[b];
+    for(let k=0;k<Math.round(hz*.2);k++){
+      Fe+=dt;raceRival(b,qi[50],50,dt);b.x+=b.dx*dt;
+    }
+    const travel=side*(b.x-start)*De;
+    for(let k=0;k<hz;k++){
+      Fe+=dt;raceRival(b,qi[50],50,dt);b.x+=b.dx*dt;
+    }
+    assert(Math.abs(b.x)<.14,"Rival failed to regain control");
+    return travel;
+  }
+  for(const side of [-1,1]){
+    const distances=[30,60,120].map(hz=>hit(side,hz));
+    assert(Math.min(...distances)>2);
+    assert(Math.max(...distances)-Math.min(...distances)<.55);
+    assert(hit(side,60,1)<distances[1]*.7);
+    hit(side,60,0,1);
+    console.log("Lateral displacement after 200ms",distances);
+  }
+  // Close a two-unit gap using the real steering input, then let go.
+  // The rival must keep moving after contact without continued pressure.
+  Ym=false;N6.KeyW=true;
+  for(const model of [11,8,1,16])for(const side of [-1,1]){
+    le=model;Ha[0]=Ha[1]=model;Wm();re=re.slice(0,2);Fe=10;me=0;
+    const [a,b]=re;
+    for(const car of re)Object.assign(car,{s:50,x:0,v:22,energy:20});
+    a.x=-side*(2*chassisHulls[model].span+2)/De;
+    N6.ArrowLeft=side<0;N6.ArrowRight=side>0;
+    for(let k=0;k<60&&!a.rubUntil[1];k++)ym(1/60);
+    assert(a.rubUntil[1]>0,"Missed sideswipe "+de[model][0]);
+    N6.ArrowLeft=N6.ArrowRight=false;
+    const start=b.x;
+    for(let k=0;k<12;k++)ym(1/60);
+    assert(side*(b.x-start)*De>1,"Rival held its line "+de[model][0]);
+  }
+  console.log("Rider lean, boost tuck, sideswipes, recovery, shields and phase passed");
 }

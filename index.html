@@ -10534,6 +10534,11 @@ function driveGlow(ship,power,speed,flare,boost,time,close,ground,streaming=fals
   const dt=Math.max(0,Math.min(.15,time-(ship.driveTime??time)));
   ship.driveTime=time;
   const target=boost&&lit?1:0;
+  if(ship.rider){
+    const tuck=ship.tuck??0;
+    ship.tuck=tuck+(target-tuck)*(1-Math.exp(-dt*(target?11:6)));
+    ship.rider(ship.riderLean||0,ship.tuck);
+  }
   // Fast actuator attack and slower bleed-down, independent of frame rate.
   const opening=ship.flaps.morphTargetInfluences;
   opening[0]+=(target-opening[0])*(1-Math.exp(-dt*(target?19:10)));
@@ -11013,62 +11018,112 @@ const ridingPoses={
       elbow:[.91,1.93,-.46],grip:[.89,2.07,-1.45],knee:[1.02,1.08,-.32],boot:[1.02,.34,1.09]},
   16:{hip:[0,1.81,.85],chest:[0,2.56,-.52],head:[0,3.01,-1.09],
       elbow:[.94,1.98,-.52],grip:[.94,2.09,-1.48],knee:[.99,1.19,-.42],boot:[.98,.51,.74]},
+  17:{hip:[0,1.16,1.18],chest:[0,1.86,.05],head:[0,2.15,-.48],
+      elbow:[.78,1.32,.07],grip:[.82,1.06,-.69],knee:[.73,.44,.37],boot:[.79,.15,1.39]},
+  18:{hip:[0,1.28,1.84],chest:[0,2.02,.98],head:[0,2.34,.51],
+      elbow:[.69,1.61,.87],grip:[.63,1.64,.19],knee:[.78,.72,.88],boot:[.79,-.12,1.27]},
   19:{hip:[0,1.34,1.28],chest:[0,2.65,1.37],head:[0,3.27,1.13],
       elbow:[.86,2.14,1.31],grip:[.94,2.71,.56],knee:[.87,1.69,.13],boot:[.96,.49,-.68]},
   23:{hip:[0,2.07,.84],chest:[0,3.28,-.04],head:[0,3.89,-.43],
       elbow:[.98,2.62,-.42],grip:[1.05,2.816,-1.405],knee:[.98,1.23,-.31],boot:[1.01,.48,.61]}
 };
-function bikePilot(body,pose,colour,kit){
+function bikePilot(body,model,colour,kit){
+  const pose=ridingPoses[model],defaults=bikeKitDefaults(model);
+  const helmetColour=kit.helmet??defaults.helmet,armourColour=kit.armour??defaults.armour??colour;
   const pilot=new oe();pilot.name="Bike pilot";body.add(pilot);
-  const suit=new za({name:"Leathers",color:kit.suit??0x192237,roughness:.63,metalness:.1});
-  const pads=new za({name:"Armour",color:kit.armour??colour,roughness:.29,metalness:.42});
+  const suit=new za({name:"Leathers",color:kit.suit??defaults.suit??0x192237,roughness:.63,metalness:.1});
+  const pads=new za({name:"Armour",color:armourColour,roughness:.29,metalness:.42});
   const piping=new za({name:"Reflectors",color:0xdce7eb,roughness:.3,metalness:.46});
-  const glass=new za({name:"Visor",color:kit.visor??0x124564,metalness:.78,roughness:.12});
+  const glass=new za({name:"Visor",color:kit.visor??defaults.visor??0x124564,metalness:.78,roughness:.12});
+  const helmet=helmetColour&&helmetColour!==armourColour?new za({name:"Helmet",color:helmetColour,roughness:.22,metalness:.4}):pads;
+  const stripe=kit.stripe&&kit.stripe!=="#dce7eb"?new za({name:"Stripe",color:kit.stripe}):piping;
+  // Pose the same indexed parts four times at build time. Only three blend
+  // weights change on the GPU during a race, with no per-frame mesh rebuild.
+  let cursor=0;
+  function part(mat,shape,x,y,z){
+    const mesh=pilot.children[cursor++]||zl(pilot,shape(),mat,x,y,z);
+    mesh.position.set(x,y,z);
+    return mesh;
+  }
   function oval(mat,[x,y,z],w,h,d,pitch=0){
-    const mesh=zl(pilot,new Me(1,14,10),mat,x,y,z);
+    const mesh=part(mat,()=>new Me(1,14,10),x,y,z);
     mesh.scale.set(w,h,d);mesh.rotation.x=pitch;return mesh;
   }
   const mix=(a,b,k)=>a.map((v,i)=>v+(b[i]-v)*k);
   function link(mat,a,b,base,tip){
     const axis=new hi(...b).sub(new hi(...a));
-    const mesh=zl(pilot,new oi(tip,base,axis.length(),12),mat,...mix(a,b,.5));
+    const mesh=part(mat,()=>new oi(tip,base,1,12),...mix(a,b,.5));
+    mesh.scale.y=axis.length();
     mesh.quaternion.setFromUnitVectors(new hi(0,1,0),axis.normalize());
   }
-  const {hip,chest,head}=pose;
-  oval(suit,hip,.52,.34,.43);
-  const back=Math.atan2(chest[2]-hip[2],chest[1]-hip[1]);
-  const middle=mix(hip,chest,.56);
-  oval(suit,middle,.51,.93,.345,back);
-  oval(pads,mix(hip,chest,.8),.585,.48,.365,back);
-  oval(suit,[0,middle[1]-.28*Math.sin(back),middle[2]+.28*Math.cos(back)],.285,.602,.16,back);
-  link(suit,chest,head,.26,.23);
-  const [,y,z]=head;
-  const shell=kit.helmet?new za({name:"Helmet",color:kit.helmet,roughness:.22,metalness:.4}):pads;
-  oval(shell,head,.445,.477,.495,.1);
-  if(kit.band!==false)oval(kit.stripe?new za({name:"Stripe",color:kit.stripe}):piping,[0,y+.012,z],.098,.483,.503,.1);
-  oval(suit,[0,y-.02,z-.142],.453,.314,.421,.14);
-  oval(glass,[0,y+.01,z-.195],.451,.238,.401,.14);
-  oval(shell,[0,y-.26,z-.225],.365,.153,.324,.23);
-  for(const side of [-1,1]){
-    const pt=([x,y,z])=>[x*side,y,z];
-    const elbow=pt(pose.elbow),hand=pt(pose.grip),knee=pt(pose.knee),ankle=pt(pose.boot);
-    const shoulder=[side*.49,chest[1]-.05,chest[2]],thigh=[side*.34,hip[1],hip[2]];
-    // Reflective V on the spine protector stays readable from chase view.
-    const patch=(x,d)=>[x*side,middle[1]+d*Math.cos(back)-.441*Math.sin(back),
-      middle[2]+d*Math.sin(back)+.441*Math.cos(back)];
-    link(piping,patch(0,.02),patch(.218,.195),.04,.032);
-    oval(piping,[side*.44,y,z-.04],.026,.085,.085);
-    link(suit,shoulder,elbow,.224,.171);oval(pads,shoulder,.24,.254,.264);
-    oval(suit,elbow,.187,.198,.2);link(suit,elbow,hand,.17,.116);
-    link(piping,mix(elbow,hand,.64),mix(elbow,hand,.74),.151,.145);
-    oval(suit,hand,.192,.149,.168);oval(pads,[hand[0],hand[1]+.101,hand[2]],.13,.067,.112);
-    link(suit,thigh,knee,.289,.214);oval(pads,knee,.245,.26,.226);
-    link(suit,knee,ankle,.212,.16);
-    link(piping,mix(knee,ankle,.38),mix(knee,ankle,.46),.216,.212);
-    oval(suit,[ankle[0],ankle[1]-.06,ankle[2]-.128],.19,.185,.376,.11);
-    link(suit,[side*.45,ankle[1]-.213,ankle[2]], [side*1.15,ankle[1]-.213,ankle[2]],.056,.056);
+  function poseParts(lean,tuck){
+    cursor=0;
+    const upright=model===19,low=model===18;
+    const hip=pose.hip,chest=pose.chest.slice(),head=pose.head.slice();
+    const drop=upright?.25:low?.13:.245,reach=upright?.56:low?.12:.18;
+    chest[0]=lean*.32;chest[1]-=drop*tuck+.05*Math.abs(lean);chest[2]-=reach*tuck;
+    head[0]=lean*.48;head[1]-=(drop+.09)*tuck+.08*Math.abs(lean);head[2]-=(reach+.06)*tuck;
+    oval(suit,hip,.52,.34,.43);
+    const back=Math.atan2(chest[2]-hip[2],chest[1]-hip[1]);
+    const middle=mix(hip,chest,.56);
+    const length=Math.hypot(...chest.map((v,k)=>v-hip[k]));
+    const spine=oval(suit,middle,.51,length*.58,.345,back);
+    spine.quaternion.setFromUnitVectors(new hi(0,1,0),new hi(...chest).sub(new hi(...hip)).normalize());
+    oval(pads,mix(hip,chest,.8),.585,.48,.365,back);
+    oval(suit,[middle[0],middle[1]-.28*Math.sin(back),middle[2]+.28*Math.cos(back)],.285,.602,.16,back);
+    link(suit,chest,head,.26,.23);
+    const [hx,y,z]=head;
+    oval(helmet,head,.445,.477,.495,.1);
+    if(kit.band!==false)oval(stripe,[hx,y+.012,z],.098,.483,.503,.1);
+    oval(suit,[hx,y-.02,z-.142],.453,.314,.421,.14);
+    oval(glass,[hx,y+.01,z-.195],.451,.238,.401,.14);
+    oval(helmet,[hx,y-.26,z-.225],.365,.153,.324,.23);
+    for(const side of [-1,1]){
+      const pt=([x,y,z])=>[x*side,y,z];
+      const elbow=pt(pose.elbow),hand=pt(pose.grip),knee=pt(pose.knee),ankle=pt(pose.boot);
+      elbow[0]+=.15*lean;elbow[1]-=drop*tuck*.65;elbow[2]-=reach*tuck*.45;
+      knee[0]+=side*Math.max(0,side*lean)*.18;
+      const shoulder=[chest[0]+side*.49,chest[1]-.05-side*lean*.091,chest[2]],thigh=[side*.34,hip[1],hip[2]];
+      // Reflective V on the spine protector stays readable from chase view.
+      const patch=(x,d)=>[middle[0]+x*side,middle[1]+d*Math.cos(back)-.441*Math.sin(back),
+        middle[2]+d*Math.sin(back)+.441*Math.cos(back)];
+      link(piping,patch(0,.02),patch(.218,.195),.04,.032);
+      oval(piping,[hx+side*.44,y,z-.04],.026,.085,.085);
+      link(suit,shoulder,elbow,.224,.171);oval(pads,shoulder,.24,.254,.264);
+      oval(suit,elbow,.187,.198,.2);link(suit,elbow,hand,.17,.116);
+      link(piping,mix(elbow,hand,.64),mix(elbow,hand,.74),.151,.145);
+      oval(suit,hand,.192,.149,.168);oval(pads,[hand[0],hand[1]+.101,hand[2]],.13,.067,.112);
+      link(suit,thigh,knee,.289,.214);oval(pads,knee,.245,.26,.226);
+      link(suit,knee,ankle,.212,.16);
+      link(piping,mix(knee,ankle,.38),mix(knee,ankle,.46),.216,.212);
+      oval(suit,[ankle[0],ankle[1]-.06,ankle[2]-.128],.19,.185,.376,.11);
+      link(suit,[side*.45,ankle[1]-.213,ankle[2]], [side*1.15,ankle[1]-.213,ankle[2]],.056,.056);
+    }
+    for(const mesh of pilot.children){
+      mesh.updateMatrix();
+      const g=mesh.geometry,targets=g.morphAttributes;
+      const transformed=new $i();
+      for(const key of ["position","normal"])transformed.setAttribute(key,g.attributes[key].clone());
+      transformed.applyMatrix4(mesh.matrix);
+      for(const key of ["position","normal"])(targets[key]??=[]).push(transformed.attributes[key]);
+      transformed.dispose();
+    }
+  }
+  poseParts(-1,0);poseParts(1,0);poseParts(0,1);poseParts(0,0);
+  for(const mesh of pilot.children){
+    // Bake the neutral transforms into the base vertices before batching.
+    const g=mesh.geometry;
+    for(const key of ["position","normal"])g.setAttribute(key,g.morphAttributes[key].pop());
+    mesh.position.set(0,0,0);mesh.quaternion.identity();mesh.scale.setScalar(1);
+    mesh.updateMorphTargets();
   }
   batchBodywork(pilot,null,"Pilot");
+  return (lean,tuck)=>{
+    for(const mesh of pilot.children){
+      const weights=mesh.morphTargetInfluences;
+      weights[0]=Math.max(0,-lean);weights[1]=Math.max(0,lean);weights[2]=tuck;
+    }
+  };
 }
 const bikeAxles={
   11:[[-3.48,1.31],[3.46,1.38]],
@@ -11558,13 +11613,6 @@ if($===11||$>=15){
           R(0,.72,z,size,length,mat);
         for(const z of [-1.8,-1.17,-.28,.33])ring(a,0,.72,z,1.012,.044);
         oval(u,0,1.01,1.97,.54,.34,.74);
-        if(showPilot){
-          oval(kit.suit??a,0,1.65,1.27,.53,.43,.91,.61);
-          oval(kit.armour??black,0,1.92,1.34,.5,.32,.71,.61);
-          oval(kit.helmet??H,0,2.28,.56,.41,.45,.43);
-          oval(kit.visor??n,0,2.23,.35,.421,.254,.342);
-          if(kit.band!==false)oval(kit.stripe??0xdce7eb,0,2.29,.56,.09,.46,.44);
-        }
         for(const side of [-1,1]){
           J(H,.166,[[side*.45,.82,-3.33],[side*.59,.8,-2.46],[side*.52,.58,-1.78]]);
           J(a,.13,[[side*.43,.42,3.13],[side*.57,.11,2.08],[side*.48,.33,.79]]);
@@ -11577,12 +11625,6 @@ if($===11||$>=15){
           pivot(bronze,side*1.01,.69,-.73,.24,.114);
           pivot(u,side*1.09,.69,-.73,.157,.062);
           R(side*.19,1.824,-1.54,.183,.38,a);R(side*.19,1.824,-1.755,.132,.068,j);
-          if(showPilot){
-            J(kit.suit??a,.197,[[side*.38,1.98,.99],[side*.69,1.61,.87],[side*.63,1.64,.19]]);
-            J(kit.suit??black,.239,[[side*.32,1.18,1.81],[side*.71,.72,.88],[side*.78,-.19,1.27]]);
-            oval(a,side*.79,-.19,1.15,.215,.19,.371);
-            pivot(kit.armour??H,side*.87,.71,.92,.19,.1);
-          }
           R(side*.77,.37,2.71,.32,1.39,a);
           for(const z of [2.29,2.76,3.13])ring(bronze,side*.77,.37,z,.322,.043);
         }
@@ -11691,14 +11733,6 @@ if($===11||$>=15){
     shell(primary,[[1.13,.74,.45,.12],[2.18,.96,.62,.4],[3.74,.89,.32,.13]]);
     oval(u,0,.81,1.15,.52,.31,.93);
     // Rider in a racing tuck. The boots fold back to the pegs below the saddle.
-    if(showPilot){
-      oval(kit.suit??a,0,1.19,1.17,.5,.39,.54);
-      oval(kit.armour??primary,0,1.57,.5,.56,.44,.91,.44);
-      oval(kit.suit??u,0,1.92,.59,.39,.23,.63,.44);
-      oval(kit.helmet??primary,0,2.08,-.45,.43,.47,.49,.22);
-      oval(kit.visor??n,0,2.03,-.68,.443,.28,.33,.24);
-      if(kit.band!==false)oval(kit.stripe??0xdce7eb,0,2.09,-.45,.09,.48,.5,.22);
-    }
     for(const side of [-1,1]){
       R(side*.71,.17,-2.58,.29,2.54,primary);
       R(side*.71,.17,-3.87,.2,.07,a);
@@ -11707,16 +11741,6 @@ if($===11||$>=15){
       R(side*.59,.03,1.365,.6,.07,u);
       ring(H,side*.59,.03,1.325,.545,.043);
       ring(a,side*.59,.03,1.321,.414,.07);
-      if(showPilot){
-        J(kit.suit??u,.25,[[side*.31,1.2,1.24],[side*.64,.89,.57],[side*.73,.44,.37]]);
-        J(kit.suit??a,.18,[[side*.73,.44,.37],[side*.81,.17,.83],[side*.79,.09,1.39]]);
-        oval(u,side*.79,.08,1.23,.21,.18,.39);
-        oval(kit.armour??primary,side*.69,.46,.36,.23,.26,.25);
-        oval(kit.armour??primary,side*.46,1.8,.04,.22,.26,.28);
-        J(kit.suit??a,.153,[[side*.46,1.81,.04],[side*.78,1.32,.07],[side*.82,1.06,-.69]]);
-        oval(H,side*.78,1.32,.07,.16,.17,.18);
-        oval(u,side*.82,1.06,-.69,.18,.14,.22);
-      }
       d(H,side*.8,1.02,-.74,.45,.072,.09);
     }
   }
@@ -12105,7 +12129,7 @@ q.position.copy(P.position);q.position.z+=.15,t.add(q),k.push({plume:P,orb:q,rim
 
 coatPanels(t,m,$,"#"+tone.getHexString(),i,primary,$===9?"#fff6df":i%2===0?"#1a2740":$>=8?"#"+new ol(primary).getHexString():l);
 if(($>=15||[4,6,8,9,10,11,13,14].includes($)))batchBodywork(t,wing,de[$][1]);
-if(ridingPoses[$]&&showPilot)bikePilot(t,ridingPoses[$],l,kit);
+const rider=ridingPoses[$]&&showPilot?bikePilot(t,$,l,kit):null;
 let A=zl(t,new He(.95,.53),new ji({map:j6(i===1?String(raceNumber).padStart(2,"0"):numberOf(i-1),"#141932","white",190)}),0,.78,3.13);A.rotation.x=-1.29,A.visible=$<4;const stopLamp=new ji({color:0xff140a,transparent:true,opacity:.36,depthWrite:false});
 for(const jet of k){
   const strip=zl(t,new ti($===14?.93:$>=12?.31:.51,.092,.085),stopLamp,$===14?Math.sign(jet.plume.position.x)*1.04:jet.plume.position.x,$===14?.555:$>=8?.49:.79,3.55);
@@ -12117,7 +12141,7 @@ for(const jet of k){
   if($===9){strip.scale.x=.78;strip.position.set(jet.plume.position.x,.568,4.065)}
   strip.name="Brake lamp";
 }
-let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,engine:fitted[$],exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:singleJet?1:$>=8?.68:1,wheels,axles,hoverFans,jets:k,flaps:nozzleFlaps(t,k,$),shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){if($===3)return solaraSand(true);return[0,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
+let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);return o.rotation.x=-ri/2,{group:e,body:t,rider,engine:fitted[$],exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:singleJet?1:$>=8?.68:1,wheels,axles,hoverFans,jets:k,flaps:nozzleFlaps(t,k,$),shadow:y,pool:o,stopLamp,wing}}function Mm($){let l=new Set;if($.environment){l.add($.environment);$.environment=null}$.traverse(i=>{if(i.isDirectionalLight)l.add(i);i.geometry&&!i.isSprite&&l.add(i.geometry),i.material&&(l.add(i.material),i.material.map&&l.add(i.material.map),i.material.roughnessMap&&l.add(i.material.roughnessMap),i.material.bumpMap&&l.add(i.material.bumpMap))}),l.forEach(i=>i.dispose()),$.clear()}function Pj($){if($===3)return solaraSand(true);return[0,4,6].includes($)?Xe(1024,1024,(l,i,e)=>{function t(a,...H){l.fillStyle=a,l.fillRect(...H)}if(t($===6?"#705943":$===4?"#02000a":"#373745",0,0,i,e),$===4){for(let a=0;a<i;a+=64)t("#241455",a,0,2,e),t("#241455",0,a,i,2);for(let a of[22,88,936,1002])l.shadowBlur=36,l.shadowColor=a<500?"#00efff":"#fa00c9",t(l.shadowColor,a-6,0,12,e),t("white",a-2,0,4,e);return}for(let a=0;a<34e3;a++)t(a%2?"#ffffff17":"#10040218",Math.random()*i,Math.random()*e,2,4);if($===6){for(let a=0;a<78;a++){l.beginPath();for(let H=0;H<=i;H+=6)l.lineTo(H,14*a+10*Kl(H*.023+a*.03)+7*Wl(H*.045+a*.09));l.strokeStyle="#8c471527",l.lineWidth=2,l.stroke()}for(let a of[160,250,468,558,772,862])t("#883b1822",a-8,0,16,e)}else{for(let a of[502,518])t("#f8b941",a,0,6,e);for(let a of[28,996])t("#e4e2ce",a,0,6,e);for(let a of[260,764])for(let H=0;H<e;H+=256)t("#eeeee4",a,H,9,124)}vr(l,i,e)}):null}function hr($,l,i,e,t){let a=8+t()**3*175,H;for(let[c,n,m]of[[1.4,-7,0],[1.18,1.8,16768920],[.93,4,14465149],[.71,a*.76,4217175],[.5,a*.92,4554829],[.01,a,6325305]]){let r=Array.from({length:8},(s,d)=>new hi(l+e*c*Wl(d*ri/4),n,i+e*c*Kl(d*ri/4)));if(H)for(let s=0;s<8;s++){let d=(s+1)%8;$.quad(H[s],H[d],r[d],r[s],new ol(m).multiplyScalar(.83+.25*Wl(s*.78)))}H=r}}function Yj($,l,coasts,azure,track){$.position.y=-.055,$.geometry.dispose(),$.geometry=new He(9500,9500),$.material.dispose();let i={value:0};
 const shoreMap=Xe(azure?1024:1,azure?1024:1,(ctx,w,h)=>{
   ctx.fillStyle="black";ctx.fillRect(0,0,w,h);
   ctx.globalCompositeOperation="lighten";
@@ -14434,7 +14458,7 @@ if(b.wheels.length){
     const stiff=O.model===12||O.model===13;
     const amount=y?0:calmFX?.5:1;
     b.body.rotation.x=(O.foreLoad||0)*amount*(stiff?.017:.032);
-    b.body.rotation.z=(O.model===11||O.model>=15)?-O.lean*amount*.82:(O.sideLoad||0)*amount*(stiff?.023:.046);
+    b.body.rotation.z=(O.model===11||O.model>=15)?-(O.i&&ridingPoses[O.model]?(O.sideLoad||0)*.3:O.lean)*amount*.82:(O.sideLoad||0)*amount*(stiff?.023:.046);
     settleWheels(b);
   }
 }else if(!y&&!Dl){
@@ -14448,6 +14472,8 @@ if(b.far){
 }
 if(far){b.pool.visible=false;b.shadow.visible=false;b.padArcs(O,false);if(b.wash)b.wash.visible=false}
 else{
+  // Follow the corner load even when the rider is holding a steady lane.
+  if(b.rider)b.riderLean=y||u==="end"?0:h$((O.i?0:O.lean*2.15)+(O.sideLoad||0)*(O.i?1.06:.53),-1,1)*(calmFX?.6:1);
   const fault=!calmFX&&O.damage>.5?O.damage*.52*Math.max(0,Math.sin(N*14+O.i))**4:0;
   if(y&&jetPointer!==null)menuJetEnd=N+.22;
   if(y&&N<menuJetEnd){
@@ -14972,10 +14998,13 @@ function startEntry(){
   restoreDesign({body:entry.paint,parts:details.slice(1)});
   Ha=Um();Wm();
 }
+function bikeKitDefaults(le){
+  if(le===17||le===18)return {helmet:le===17?"#ff961e":"#475674",stripe:"#dce7eb",
+    visor:"#15435c",suit:"#151c31",armour:le===17?"#ff961e":"#10121a"};
+  return {};
+}
 function kitDefaults(){
-  const factory={17:"#ff961e",18:"#475674"};
-  if(factory[le])return {helmet:factory[le],stripe:"#dce7eb",visor:"#15435c",
-    suit:le===17||le===18?"#151c31":"#14192a",armour:le===17?factory[17]:le===18?"#10121a":garagePaint[Uc]};
+  if(le===17||le===18)return bikeKitDefaults(le);
   return {helmet:le===12?"#ffc338":le===13?"#f5b531":garagePaint[Uc],
     stripe:le===13?details[1]??"#f3efe1":"#dce7eb",visor:[12,13].includes(le)?"#15435c":"#124564",
     suit:"#192237",armour:garagePaint[Uc]};
@@ -15020,7 +15049,7 @@ function bindPilotEditor(){
       pl("kit-"+k).value=colour;
       preview.style.setProperty("--"+k,colour);
     }
-    const hint=!p.visible?"Pilot hidden":(ridingPoses[le]||[17,18].includes(le))?"Full rider":[12,13].includes(le)?"Helmet only":"No visible pilot on this vehicle";
+    const hint=!p.visible?"Pilot hidden":ridingPoses[le]?"Full rider":[12,13].includes(le)?"Helmet only":"No visible pilot on this vehicle";
     pl("profileStatus").textContent=hint+" · "+(profileStored?"Auto-save across teams":"Session only");
   }
   const name=pl("driverName");
@@ -15158,7 +15187,7 @@ function timingTower(open=false){
     hide.onclick=hideRaceBoard;
   }
 }
-function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];reel=null;surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,team:constructorFor(l).name,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,noseYaw:0,lean:0,leanRate:0,bend:0,apex:0,cut:0,blockExit:0,trim:0,heave:0,heaveRate:0,chain:0,rubUntil:new Float64Array(Pr.length),wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();
+function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];reel=null;surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,team:constructorFor(l).name,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,noseYaw:0,lean:0,leanRate:0,sideLoad:0,skidUntil:0,bend:0,apex:0,cut:0,blockExit:0,trim:0,heave:0,heaveRate:0,chain:0,rubUntil:new Float64Array(Pr.length),wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();
 // Cache circuit bounds independently of the timing tower and the live racers.
 const hudBounds=new WeakMap();
 function hudMapFrame(track,w,h,controls){
@@ -16060,7 +16089,11 @@ function raceRival(r,road,k,dt){
   const response=(road.seaLane?4:road.sand?5.5:7)*dynamics(r).response*traction(r)*(style.precision??1);
   const limit=spec[3]*(.72+.22*skill);
   const desired=h$((h$(target,-.74,.74)-r.x)*response,-limit,limit);
-  r.dx+=(desired-r.dx)*Math.min(1,dt*response*2);
+  // A hit carries the rival off line before the autopilot regains grip.
+  // Ramp steering authority back in while the barriers still constrain motion.
+  const recovery=h$(((r.skidUntil||0)-Fe)/.27,0,1);
+  const authority=1-.87*recovery;
+  r.dx+=(desired*authority-r.dx)*Math.min(1,dt*response*2*authority);
   if(draft&&!r.charging)r.energy=Math.min(100,r.energy+.203*r.v*dt);
   const runOut=endurance?(endurance.seconds-Fe)*Math.max(10,r.v):11+(trial?.qualifying?1:3)*Gc-r.s;
   const straight=Math.abs(exit)<(style.guard?.39:.48)&&Math.abs(ahead(26).turn)<.62;
@@ -16124,8 +16157,8 @@ const chassisHulls=[
  [5.1,3.8,3.34,.15,0],[4.1,3.8,3.8,.15,-.3],[6.3,3.8,3.2,.12,-.4],
  [5.7,3.7,3.35,1.65,1],[4.42,3.8,3.32,.32,2.48],[3.7,3.7,3.91,.15,0],
  [5.17,3.8,3.74,.27,2.5],[6.5,3.7,3.08,.1,-1.8],
- [4.63,4.08,1.5,.25,-1],[4.96,4.1,1.31,.28,-2.4],
- [4.5,3.91,2.19,1.77,2.6],[5.55,4.84,1.5,.2,-1.4],
+ [4.73,3.64,2.52,.35,3.21],[4.96,4.1,1.31,.28,-2.4],
+ [4.5,3.91,2.19,1.77,2.6],[4.94,4.84,1.12,.86,1.6],
  [5.67,4.04,2.31,2.1,3],[6.18,4.04,2.31,2.1,3],[4.54,3.8,2.58,1.65,2.76],
  [4.26,4.23,1,.38,-1.5],[3.95,3.93,1.12,.32,-1.94],[4.96,3.9,1.24,.76,1.52],
  [4.98,4.26,1.16,.44,-1.92],[4.45,4.63,1.16,.46,-2.56],[4.51,4.55,1.14,.46,-2.92],
@@ -16135,7 +16168,7 @@ const chassisHulls=[
 }));
 function prepareHull(r){
   const hull=chassisHulls[r.model],p=r.corners??=new Float64Array(12);
-  const yaw=(r.i?r.dx*.088+r.slide*.19:(r.hullYaw??r.noseYaw))*(r.model===4||r.model===6||r.model===10||r.model===12||r.model===13?.45:1);
+  const yaw=(r.i?r.dx*.088+r.slide*.19:(r.hullYaw??r.noseYaw))*(r.model===4||r.model===6||r.model===8||r.model===10||r.model===12||r.model===13?.45:1);
   const sin=Math.sin(yaw),cos=Math.cos(yaw);
   for(let i=0;i<12;i+=2){
     const x=hull.vertices[i],z=hull.vertices[i+1];
@@ -16184,35 +16217,52 @@ function hullContact(a,b,ds,dt){
   // other racer at a wall. Never roll back past the previous timing sample.
   const shift=nx*(depth+.001);
   const ax=a.x*a.roadSpan,bx=b.x*b.roadSpan;
-  const boundA=(qi.riviera?falEdge(a):Cc)*a.roadSpan,boundB=(qi.riviera?falEdge(b):Cc)*b.roadSpan;
+  const edgeA=qi.riviera?falEdge(a):Cc,edgeB=qi.riviera?falEdge(b):Cc;
+  const boundA=edgeA*a.roadSpan,boundB=edgeB*b.roadSpan;
   const left=h$(ax-shift*.5,-boundA,boundA);
   const right=h$(bx+shift+left-ax,-boundB,boundB);
-  a.x=h$(ax+right-bx-shift,-boundA,boundA)/a.roadSpan;
-  b.x=right/b.roadSpan;
+  // Clamp in lane coordinates so rounding at the rail cannot trigger a
+  // second impact on the next step.
+  a.x=h$((ax+right-bx-shift)/a.roadSpan,-edgeA,edgeA);
+  b.x=h$(right/b.roadSpan,-edgeB,edgeB);
   const back=nz>=0?a:b,front=nz>=0?b:a;
   const separation=Math.abs(nz)*(depth+.001)/step;
   const retreat=Math.min(separation*.8,Math.max(0,back.s-back.oldS)*(qi.riviera?.55:1));
   back.s-=retreat;front.s+=separation-retreat;
-  const closing=Math.max(0,(a.dx-b.dx)*De*nx+(a.v-b.v)*step*nz);
+  if(!dt)return true;
+  // A quick lateral shift moves the hull in addition to its steering velocity.
+  const lateral=(a.dx-b.dx)*De;
+  const approach=Math.max(lateral*nx,-vx*nx/dt);
+  const closing=Math.max(0,approach+(a.v-b.v)*step*nz);
   const rear=Math.abs(nz)>.72;
   const impact=Math.min(1,closing/(rear?85:34));
-  if(!dt)return true;
+  const fresh=Fe>=(a.rubUntil[b.i]||0);
+  let shove;
   if(rear){
     const catchUp=Math.max(0,back.v-front.v);
     back.v=Math.max(0,back.v-.89*catchUp);
     front.v+=.18*catchUp;
-    const glance=h$((bx-ax)/3,-1,1)*impact*.62;
-    a.dx-=glance;b.dx+=glance;
+    // Square hits move the leader forward. Clipping a rear quarter also
+    // knocks them sideways, away from the passing car.
+    shove=h$((bx-ax)/(a.roadSpan*.14),-1,1)*impact*(fresh?1.55:.44);
   }else{
-    const shove=h$(closing*.67/De,0,1.85)*nx;
-    a.dx-=shove;b.dx+=shove;
+    shove=h$(closing*(fresh?.84:.55)/De,0,2.25)*nx;
     const drag=(a.v-b.v)*Math.min(.22,.065+impact*.12);
     a.v-=drag;b.v+=drag;
+  }
+  // Opposing impulses. An active shield absorbs some of the lateral force.
+  for(const r of [a,b]){
+    const kick=(r===a?-shove:shove)*(r.shield>0?.48:1);
+    r.dx=h$(r.dx+kick,-3.2,3.2);
+    if(r.i&&fresh&&Math.abs(kick)>.28){
+      const strength=Math.min(1,Math.abs(kick)/1.6);
+      r.skidUntil=Math.max(r.skidUntil||0,Fe+.12+.27*strength);
+      r.passUntil=r.guardUntil=0;
+    }
   }
   // A pinned hull cannot absorb another outward impulse. Let the other
   // craft slide away without re-triggering a barrier hit every tick.
   for(const r of [a,b])if(Math.abs(r.x)>=(qi.riviera?falEdge(r):Cc)-1e-6&&r.x*r.dx>0)r.dx=0;
-  const fresh=Fe>=(a.rubUntil[b.i]||0);
   // Sustained rubbing costs speed. Only a new hit causes impact damage.
   const friction=Math.exp(-dt*(rear?.085:.23));
   a.momentum=b.momentum=0;
@@ -16254,7 +16304,7 @@ function resolveTraffic(dt){
 function barrierContact(r,ai){
   const side=Math.sign(r.x),impact=Math.min(1,Math.abs(r.dx)/2.3);
   r.x=side*((qi.riviera?falEdge(r):Cc)-.015);
-  r.dx=-side*(.18+.44*impact);
+  r.dx=-side*(.18+.44*impact);r.skidUntil=0;
   r.takeoff=0;r.jet=0;r.momentum=0;
   if(!ai){
     r.apex=r.cut=0;r.blockExit=Fe+.8;
@@ -18126,7 +18176,7 @@ const garageDescriptions=[
   "Six-wheel armoured interceptor",
   "Hoverbike, twin plasma jets",
   "Short-wheelbase rally coupé",
-  "Low-slung superbike, split front fairing",
+  "Split-fairing superbike",
   "Four-element front wing",
   "Long-wheelbase single-seater",
   "Brushed-metal hover coupé",
