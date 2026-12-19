@@ -1337,7 +1337,7 @@ console.log("Contact and exit tests passed")
    }else if(id===6){
      assert.equal(ship.wheels.length,2);
      assert(ship.wheels.every(w=>!w.rear&&w.hub.position.z<0));
-   }else if([4,10,12,13].includes(id))assert.equal(ship.wheels.length,4);
+   }else if([4,10,13].includes(id))assert.equal(ship.wheels.length,4);
    if(id===13){
      assert.equal(ship.wing.name,"C-16 active flap");
      assert.equal(ship.wheels.filter(w=>w.rear).length,2);
@@ -1389,8 +1389,8 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- assert.equal(paintNames.length,42);assert.equal(garagePaint.length,42);
- assert.equal(new Set(garagePaint).size,42);assert.equal(new Set(paintNames).size,42);
+ assert.equal(paintNames.length,49);assert.equal(garagePaint.length,49);
+ assert.equal(new Set(garagePaint).size,49);assert.equal(new Set(paintNames).size,49);
  assert.equal(garagePaint[20],"#c50c18");
  assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
@@ -1522,7 +1522,7 @@ console.log("Contact and exit tests passed")
  assert.deepEqual(garageOrder.slice(8,12).map(id=>de[id][0]),["Raleigh","Osprey","Vesper","Sundog"]);
  for(const [slot,model] of garageOrder.entries()){
    buttons[slot].onclick();
-   const description=box.innerHTML.match(/<p class="vehicleDescription">([^<]+)<\/p>/)[1];
+   const description=box.innerHTML.match(/<p class="vehicleDescription">([^<]+)<br>/)[1];
    assert.equal(description,garageDescriptions[model]);
    assert(description.length<=30);
  }
@@ -2607,6 +2607,26 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  assert.equal(paintNames[conceptPaint[18]],"Titanium");
+  assert.equal(paintNames[conceptPaint[20]],"Midnight");
+  assert.equal(garagePaint.length,49);
+  assert.equal(new Set(garagePaint).size,49);
+  for(let i=42;i<49;i++){
+    const ship=Qr(12,garagePaint[i],1);
+    assert.equal(ship.wheels.length,0);
+    assert.equal(ship.jets.length,2);
+    const paint=ship.body.getObjectByName("GP-1 Team lacquer");
+    assert(paint&&paint.material.emissiveIntensity>0);
+    assert.equal(paint.material.roughness<.15,i>=46);
+    const proxy=distantBody(ship,12,garagePaint[i]);
+    for(const part of [paint,proxy]){
+      const coords=part.geometry.attributes.position;
+      assert(coords.array.every(Number.isFinite));
+      assert(new t$().setFromObject(part).getSize(new hi()).z>8);
+    }
+    Mm(ship.group);
+  }
+  console.log("Verdant hover GT, distant shell, bike defaults and seven spectral paints passed");
   {
     const truck=Qr(8,garagePaint[conceptPaint[8]],1);
     assert.equal(de[8][0],"Sundog");assert.equal(garagePaint[conceptPaint[8]],"#202226");
@@ -2937,9 +2957,9 @@ function exerciseVehicles(){
   pickChassis(24);assert.equal(garagePaint[Uc],"#79ed23");
   pickChassis(16);assert.equal(garagePaint[Uc],"#c50c18");
   assert.equal(conceptPaint[16],conceptPaint[19]);
-  pickChassis(18);assert.equal(garagePaint[Uc],"#46536a");pickChassis(19);
+  pickChassis(18);assert.equal(garagePaint[Uc],"#777f91");pickChassis(19);
   assert.equal(garagePaint[Uc],"#c50c18");
-  pickChassis(20);assert.equal(garagePaint[Uc],"#202226");
+  pickChassis(20);assert.equal(garagePaint[Uc],"#111527");
   pickChassis(previous);assert.equal(Uc,original);
   for(const model of [11,15,16,17,18,19,20,21,22,23,24]){
     const moto=Qr(model,garagePaint[4],1);
@@ -3049,6 +3069,8 @@ function exerciseVehicles(){
   }
   console.log("Osprey tail, eleven bike starts and Kirbi, Lance, Mistral, Sind and Shade launches passed");
   const skylance=Qr(6,garagePaint[0],1);
+  assert.equal(skylance.wheels.length,2);
+  assert(skylance.wheels.every(w=>w.roll.getObjectByName("Skylance turbine Rally alloy")));
   skylance.body.traverse(part=>{
     if(part.geometry?.type==="CylinderGeometry"&&part.position.x===0&&part.position.z===.28)
       assert(part.position.y<1,"No raised centre cylinder on Skylance");
