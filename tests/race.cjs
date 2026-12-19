@@ -2549,6 +2549,21 @@ function exerciseVehicles(){
     }
   }
   const raleigh=Qr(10,garagePaint[0],1);
+  assert.equal(raleigh.wheels.length,4);
+  for(const {hub,roll,radius} of raleigh.wheels){
+    assert.equal(radius,.83);
+    const rim=roll.getObjectByName("RA-6 Rally alloy");
+    assert(rim&&rim.material.metalness>.5);
+    const pos=rim.geometry.attributes.position;
+    let lip=0;
+    for(let i=0;i<pos.count;i++){
+      const x=pos.getX(i)*Math.sign(hub.position.x);
+      assert(x>.22&&x<.35,"Rim must face outwards and sit inside the arch");
+      lip=Math.max(lip,Math.hypot(pos.getY(i),pos.getZ(i)));
+    }
+    assert(Math.abs(lip-.606)<.001);
+    assert(hub.children.some(m=>m.isMesh&&m.material.color.getHex()===0xb42f23),"Fixed brake caliper");
+  }
   const paintMesh=raleigh.body.getObjectByName("RA-6 Team lacquer");
   assert(paintMesh&&paintMesh.material.flatShading===false);
   for(const attr of Object.values(paintMesh.geometry.attributes))assert(attr.array.every(Number.isFinite));

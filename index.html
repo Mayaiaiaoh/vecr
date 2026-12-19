@@ -11219,6 +11219,73 @@ function Qr($,l,i){
   const primary=$<8?l:factory[$-8];let e=new oe,t=new oe;e.add(t);let a=1383473,H=4675188,c=15856895,n=1194074,m=new Map;function r(h){return m.has(h)||m.set(h,new za({color:h,metalness:h===n?.68:h===l?.54:h===a?.19:.32,roughness:h===n?.09:h===l?.21:h===a?.56:.33,flatShading:h!==n&&h!==l,side:pi})),m.get(h)}function s(h,M){let P=[],q=[];M.forEach(([O,b,T,al,Hl],W)=>{for(let[rl,gl]of[[-.57,1],[.57,1],[1,.1],[.64,-1],[-.64,-1],[-1,.1]])P.push(b+al*rl,T+Hl*gl,O);let G=W*6;for(let rl=0;rl<6;rl++){let gl=G+rl,Dl=G+(rl+1)%6;W&&q.push(gl-6,gl,Dl,Dl-6,gl-6,Dl),rl>0&&rl<5&&(W||q.push(G,gl,Dl),W===M.length-1&&q.push(G,Dl,gl))}});let C=new $i;return C.setAttribute("position",new yl(P,3)),C.setIndex(q),C.computeVertexNormals(),zl(t,C,r(h))}function d(h,M,P,q,C,O,b,T=0){let al=zl(t,new ti(C,O,b),typeof h=="object"?h:r(h),M,P,q);return al.rotation.y=T,al}let f=si(6619135),B=si(16725342),j=si(16777215),I=[-5,-4,-6.2,-5.7,-4,-3.7,-4,-6.5,-4.63,-4.96,-4.63,-5.55,-5.45,-5.96,-5.04,-4.26,-4.43,-4.96,-5.48,-4.45,-4.86,-5.01,-5.59,-4.38][$],Z=[2.24,2.63,1.86,2.34,1.05,2.42,1.02,1.81,.48,.31,1.03,.31,.48,.48,1.16,.41,.56,.59,.83,.375,.87,0,0,.822][$],D=12937523,F=9257514,u=1119270,N=si(16721891),L=si(16755744);function J(h,M,P,parent=t){let q=new F$(P.map(C=>new hi(...C)));zl(parent,new Ga(q,15,M,6,!1),typeof h=="object"?h:r(h))}function R(h,M,P,q,C,O){let b=zl(t,new oi(q,q*.91,C,12),typeof O=="object"?O:r(O),h,M,P);b.rotation.x=ri/2}const v=si(1318960),p=si(594465),wheels=[],hoverFans=[];let wing=null;
 const axles=$===4||$===8||$===10?new oe:null;
 if(axles)t.add(axles);
+// RA-6 rally wheels. X is measured outwards from the axle centre on either side.
+function raleighRim(hub,roll,side,depth){
+  const face=depth/2;
+  const tyre=r(0x10131a),barrel=r(0x30343c),alloy=r(0xbfc6cb),rotor=r(0x696d72);
+  Object.assign(tyre,{roughness:.83,metalness:.02,flatShading:false});
+  Object.assign(alloy,{name:"Rally alloy",roughness:.24,metalness:.67,flatShading:false});
+  Object.assign(barrel,{roughness:.45,metalness:.52,flatShading:false});
+  const disc=(mat,x,radius,width,segments=32,y=0,z=0)=>{
+    zl(roll,new oi(radius,radius,width,segments),mat,side*x,y,z).rotation.z=ri/2;
+  };
+  // Revolve a continuous section around the axle for rounded shoulders and a dished rim.
+  function sweep(mat,profile){
+    const vertices=[],indices=[],steps=40;
+    for(const [x,radius] of profile)for(let k=0;k<steps;k++){
+      const angle=k*2*ri/steps;
+      vertices.push(side*x,radius*Math.cos(angle),radius*Math.sin(angle));
+      const i=vertices.length/3-1,next=k===steps-1?i-k:i+1;
+      if(i>=steps)indices.push(i-steps,i,next,next,next-steps,i-steps);
+    }
+    if(side>0)indices.reverse();
+    const geo=new $i();
+    geo.setAttribute("position",new yl(vertices,3));geo.setIndex(indices);geo.computeVertexNormals();
+    zl(roll,geo,mat);
+  }
+  sweep(tyre,[[-face,.57],[-face,.731],[-face+.023,.79],[-face+.078,.827],
+    [-.07,.83],[.07,.83],[face-.078,.827],[face-.023,.79],[face,.732],
+    [face+.009,.668],[face,.602],[face-.02,.57]]);
+  sweep(barrel,[[-face,.599],[face-.02,.599],[face-.022,.538],[face-.125,.513]]);
+  disc(barrel,-face+.026,.577,.052);
+  disc(barrel,face-.15,.552,.041);
+  disc(rotor,face-.118,.424,.02,40);
+  disc(barrel,face-.098,.237,.026);
+  sweep(alloy,[[face-.067,.532],[face+.011,.543],[face+.035,.564],
+    [face+.035,.591],[face+.014,.606],[face-.012,.598]]);
+  // Brake caliper stays fixed while the wheel and drilled rotor spin.
+  zl(hub,new ti(.046,.281,.122),r(0xb42f23),side*(face-.08),0,.373);
+  for(let k=0;k<8;k++){
+    const angle=k*ri/4;
+    for(const sign of [-1,1]){
+      const a=angle+sign*.31;
+      disc(barrel,face-.106,.019,.008,6,.359*Math.cos(a),.359*Math.sin(a));
+      // The two branches meet at the centre boss and fan out to the lip.
+      const verts=[],faces=[];
+      for(const [rad,x,w,split] of [[.137,-.023,.033,.027],[.277,.005,.027,.048],[.553,.017,.022,.101]]){
+        for(const [dx,dz] of [[-.038,-w],[-.009,-w],[0,-w*.61],[0,w*.61],[-.009,w],[-.038,w]]){
+          const z=sign*split+dz;
+          verts.push(side*(face+x+dx),rad*Math.cos(angle)-z*Math.sin(angle),rad*Math.sin(angle)+z*Math.cos(angle));
+        }
+      }
+      for(let i=0;i<12;i++){
+        const j=i%6===5?i-5:i+1;
+        faces.push(i,i+6,j,j,i+6,j+6);
+      }
+      const geo=new $i();geo.setAttribute("position",new yl(verts,3));geo.setIndex(faces);
+      const flat=geo.toNonIndexed();geo.dispose();flat.computeVertexNormals();zl(roll,flat,alloy);
+    }
+  }
+  disc(alloy,face-.038,.183,.066);
+  disc(barrel,face-.002,.148,.02);
+  for(let k=0;k<5;k++){
+    const a=k*2*ri/5;
+    disc(alloy,face+.019,.025,.03,6,.113*Math.cos(a),.113*Math.sin(a));
+  }
+  disc(alloy,face+.015,.074,.027);
+  disc(r(0xe89e36),face+.033,.052,.022,12);
+  batchBodywork(roll,null,"RA-6");
+}
 function roadWheel(side,span,z,depth,accent){
   const hub=new oe,roll=new oe;
   (axles||t).add(hub);hub.add(roll);hub.position.set(side*span,0,z);
@@ -11227,12 +11294,13 @@ function roadWheel(side,span,z,depth,accent){
   hub.position.y=radius-.83;
   roll.scale.setScalar(radius/.83);
   wheels.push({hub,roll,rear:z>0,radius});
+  if($===10)return raleighRim(hub,roll,side,depth);
   function disc(radius,w,offset,mat){
     zl(roll,new oi(radius,radius,w,32),mat,offset*side,0,0).rotation.z=ri/2;
   }
   disc(.83,depth,0,r(0x10131a));disc(.59,.04,depth/2,r(H));
   disc(.51,.05,depth/2+.015,r(u));disc(.155,.08,depth/2+.055,accent);
-  for(let k=0;k<5;k++)zl(roll,new ti(.042,.093,1.01),r($===10?c:H),side*(depth/2+.052),0,0).rotation.x=k*ri/5;
+  for(let k=0;k<5;k++)zl(roll,new ti(.042,.093,1.01),r(H),side*(depth/2+.052),0,0).rotation.x=k*ri/5;
   zl(roll,new H$(.58,.029,6,32),accent,side*(depth/2+.035),0,0).rotation.y=ri/2;
   batchBodywork(roll,null,"Wheel");
 }
@@ -12046,7 +12114,7 @@ else if($===10){
       R(side*offset,.09,-4.29,.276,.33,u);R(side*offset,.09,-4.47,.22,.055,offset<.5?j:L);
     }
     for(const z of [-2.49,1.97]){
-      roadWheel(side,1.79,z,.61,r(c));
+      roadWheel(side,1.79,z,.61);
       axles.add(d(u,side*1.8,-.36,z+1.13,.62,.79,.084));
     }
   }
@@ -14237,9 +14305,13 @@ function distantBody(ship,model,colour){
         for(let i=1;i<rows.length;i++)for(const [a,b] of [[0,2],[2,3],[3,6]])
           body.quad(at(i-1,a),at(i,a),at(i,b),at(i-1,b),colour);
         for(const z of [-2.49,1.97]){
-          const edge=k=>point(side*2.1,.83*Math.cos(k*ri/5),z+.83*Math.sin(k*ri/5));
+          const edge=(k,r)=>point(side*2.1,r*Math.cos(k*ri/5),z+r*Math.sin(k*ri/5));
           const centre=point(side*2.1,0,z);
-          for(let k=0;k<10;k++)body.quad(edge(k),edge(k+1),centre,centre,0x16171c);
+          for(let k=0;k<10;k++){
+            body.quad(edge(k,.83),edge(k+1,.83),edge(k+1,.6),edge(k,.6),0x16171c);
+            body.quad(edge(k,.6),edge(k+1,.6),edge(k+1,.49),edge(k,.49),0xbfc6cb);
+            body.quad(edge(k,.49),edge(k+1,.49),centre,centre,0x555b66);
+          }
         }
       }
       for(const z of [-4.03,3.5])body.quad(point(-1.55,-.26,z),point(1.55,-.26,z),point(1.55,.76,z),point(-1.55,.76,z),colour);
