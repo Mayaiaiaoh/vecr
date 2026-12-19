@@ -2460,7 +2460,11 @@ function exerciseVehicles(){
     assert.equal(de[8][0],"Sundog");assert.equal(garagePaint[conceptPaint[8]],"#202226");
     assert.equal(truck.wheels.length,6);
     assert.equal(truck.wheels.filter(w=>w.rear).length,4);
-    assert(truck.wheels.every(w=>w.rear?w.radius>1:w.radius<1));
+    assert(truck.wheels.every(w=>w.rear?w.radius===1.26:w.radius===.83));
+    const front=truck.wheels.find(w=>!w.rear).hub.position.z;
+    const rear=truck.wheels.find(w=>w.rear).hub.position.z;
+    assert(Math.abs(rear-front-6.19)<1e-6);
+    assert(Math.abs(chassisHulls[8].vertices[1]/Bt-5.33)<1e-6);
     assert(truck.jets.every(j=>Math.abs(j.plume.position.x)<.55));
     assert(truck.axles);
     const far=distantBody(truck,8,"#202226");

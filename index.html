@@ -11106,12 +11106,16 @@ function ospreyRing(z,y,w,h,bevel){
 }
 // Sundog R-88. Both levels of detail share the split windscreen, plated
 // shoulders and rear airfoils. Coordinates run from nose (-Z) to tail (+Z).
+// Extend the cabin by 0.6, keeping the front assembly rigid and the rear drive fixed.
+function sundogZ(z){
+  return z-.6*Math.max(0,Math.min(1,(.8-z)/2.4));
+}
 const sundogTyres=[ // lateral centre, axle, outer radius, width
   [1.62,-3.21,.83,.84],[1.34,2.38,1.26,.75],[2.15,2.38,1.26,.75]
 ];
 function sundogPanels(face){
   for(const side of [-1,1]){
-    const panel=(kind,...points)=>face(kind,points.map(([x,y,z])=>[x*side,y,z]));
+    const panel=(kind,...points)=>face(kind,points.map(([x,y,z])=>[x*side,y,sundogZ(z)]));
     panel("paint",[0,-.22,-4.73],[.35,-.18,-4.52],[.48,.76,-2.54],[0,.88,-2.69]);
     panel("dark",[.37,-.15,-4.51],[.45,-.43,-3.06],[.61,.35,-2.42],[.48,.75,-2.54]);
     panel("paint",[.43,.64,-2.69],[1.13,.61,-2.85],[2.28,.98,-1.64],[1.53,1.04,-1.39]);
@@ -11132,7 +11136,9 @@ function sundogPanels(face){
     panel("dark",[.48,2.55,3.05],[2.54,2.34,2.69],[2.54,2.22,2.69],[.48,2.43,3.05]);
   }
 }
-function sundogBody(body,axles,wheels,paint,material,shell,box,rod,white,red){
+function sundogBody(body,axles,wheels,paint,material,makeShell,makeBox,rod,white,red){
+  const shell=(mat,rows)=>makeShell(mat,rows.map(([z,...row])=>[sundogZ(z),...row]));
+  const box=(mat,x,y,z,...dims)=>makeBox(mat,x,y,sundogZ(z),...dims);
   const dark=0x10131a,steel=4675188,glass=1194074,rubber=0x16171c;
   Object.assign(material(rubber),{roughness:.94,metalness:0});
   shell(dark,[[-4.73,0,-.33,.32,.095],[-2.64,0,.02,.59,.68],[-1.86,0,.19,1.52,.71],
@@ -11145,7 +11151,7 @@ function sundogBody(body,axles,wheels,paint,material,shell,box,rod,white,red){
     zl(body,geo,material({paint,dark,glass}[kind]));
   });
   for(const side of [-1,1]){
-    const line=(mat,width,...pts)=>rod(mat,width,pts.map(([x,y,z])=>[x*side,y,z]));
+    const line=(mat,width,...pts)=>rod(mat,width,pts.map(([x,y,z])=>[x*side,y,sundogZ(z)]));
     // Outboard forks and upper wishbones leave the tread exposed.
     line(dark,.135,[1.94,.42,-1.29],[2.29,.23,-2.05],[2.23,-.04,-3.28],[1.63,0,-3.21]);
     line(steel,.067,[.41,-.14,-3.61],[.9,.07,-3.46],[1.51,0,-3.21]);
@@ -11163,7 +11169,7 @@ function sundogBody(body,axles,wheels,paint,material,shell,box,rod,white,red){
     }
     for(const [span,z,radius,width] of sundogTyres){
       const hub=new oe(),roll=new oe(),rear=z>0;
-      hub.position.set(side*span,radius-.83,z);
+      hub.position.set(side*span,radius-.83,sundogZ(z));
       axles.add(hub);hub.add(roll);wheels.push({hub,roll,rear,radius});
       const disc=(mat,size,depth,x)=>zl(roll,new oi(size,size,depth,24),material(mat),side*x,0,0).rotation.z=ri/2;
       disc(rubber,radius-.058,width,0);
@@ -14018,8 +14024,8 @@ function distantBody(ship,model,colour){
     body.quad(a,p,d,d,0x192643);body.quad(c,q,b,b,0x152035);
   }
   if(model===8){
-    section(0,1.85,-2.19,1.09,1.44,0x171a21);
-    section(0,.91,-.81,3.61,1.07,0x171a21);
+    section(0,1.85,sundogZ(-2.19),1.09,1.44,0x171a21);
+    section(0,.91,sundogZ(-.81),3.61,1.07,0x171a21);
     sundogPanels((kind,pts)=>body.quad(...pts.map(p=>point(...p)),kind==="paint"?colour:kind==="glass"?0x304963:0x161923));
     for(const {hub,radius} of ship.wheels){
       const {x,y,z}=hub.position,side=Math.sign(x),w=z>0?.375:.42;
@@ -16189,7 +16195,7 @@ const chassisHulls=[
  [5.1,3.8,3.34,.15,0],[4.1,3.8,3.8,.15,-.3],[6.3,3.8,3.2,.12,-.4],
  [5.7,3.7,3.35,1.65,1],[4.42,3.8,3.32,.32,2.48],[3.7,3.7,3.91,.15,0],
  [5.17,3.8,3.74,.27,2.5],[6.5,3.7,3.08,.1,-1.8],
- [4.73,3.64,2.52,.35,3.21],[4.96,4.1,1.31,.28,-2.4],
+ [-sundogZ(-4.73),3.64,2.52,.35,-sundogZ(-3.21)],[4.96,4.1,1.31,.28,-2.4],
  [4.5,3.91,2.19,1.77,2.6],[4.94,4.84,1.12,.86,1.6],
  [5.67,4.04,2.31,2.1,3],[6.18,4.04,2.31,2.1,3],[4.54,3.8,2.58,1.65,2.76],
  [4.26,4.23,1,.38,-1.5],[3.95,3.93,1.12,.32,-1.94],[4.96,3.9,1.24,.76,1.52],
