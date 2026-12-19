@@ -2147,7 +2147,7 @@ function exerciseEvents(){
  lights({power:1},{},.4,true,false);assert(shader.uniforms.vrLamp.value>.8);
  lights({power:1},{air:1},0,false,false);assert.equal(shader.uniforms.vrLamp.value,0);
  wm=oldQuality;
- for(const [model,family] of [[9,"Cycle"],[0,"Canopy"],[13,"Formula"],[14,"Touring"],[15,"Cycle"],[16,"Cycle"],[17,"Cycle"],[18,"Cycle"],[19,"Cycle"],[20,"Cycle"],[21,"Cycle"],[22,"Cycle"],[23,"Cycle"]]){
+ for(const [model,family] of [[8,"Touring"],[9,"Cycle"],[0,"Canopy"],[13,"Formula"],[14,"Touring"],[15,"Cycle"],[16,"Cycle"],[17,"Cycle"],[18,"Cycle"],[19,"Cycle"],[20,"Cycle"],[21,"Cycle"],[22,"Cycle"],[23,"Cycle"]]){
    const shell=cockpitShell(lampScene,model),cam=new te(71,.46,.18,4200);
    shell(cam,1,El,Fe);const frame=lampScene.getObjectsByProperty("name",family+" cockpit").at(-1);
    assert(frame.visible&&frame.geometry.attributes.position.array.every(Number.isFinite));
@@ -2455,6 +2455,20 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
+  {
+    const truck=Qr(8,garagePaint[conceptPaint[8]],1);
+    assert.equal(de[8][0],"Sundog");assert.equal(garagePaint[conceptPaint[8]],"#202226");
+    assert.equal(truck.wheels.length,6);
+    assert.equal(truck.wheels.filter(w=>w.rear).length,4);
+    assert(truck.wheels.every(w=>w.rear?w.radius>1:w.radius<1));
+    assert(truck.jets.every(j=>Math.abs(j.plume.position.x)<.55));
+    assert(truck.axles);
+    const far=distantBody(truck,8,"#202226");
+    assert(far);
+    truck.group.traverse(o=>{if(o.isMesh)assert(o.geometry.attributes.position.array.every(Number.isFinite))});
+    Mm(truck.group);
+    console.log("Sundog six wheels, rear drive, armour and distance model passed");
+  }
   const turns=[30,60,120].map(hz=>{
     const car={},body=new oe;
     body.rotation.set(.1,.35,.4);
@@ -3312,13 +3326,18 @@ function exercisePilot(){
   Tr();pl("showTeam").onclick();
   const change=(id,value)=>pl(id).onchange({target:{value,checked:value}});
   pl("driverName").value="Maya";pl("driverName").oninput();
-  change("driverGender","Female");
+  assert(!pilotEditor().includes("driverGender"));
+  assert.equal(pilotKits.length,8);
+  for(let k=0;k<pilotKits.length;k++){
+    change("pilotKit",String(k));
+    assert.deepEqual(Object.keys(pilotColours).map(key=>readDriver()[key]),pilotKits[k].slice(1));
+  }
   const colours=["#ff0199","#11aabb","#223355","#554433","#aabb77"];
   Object.keys(pilotColours).forEach((k,i)=>{
     const field=pl("kit-"+k);field.value=colours[i];field.onchange();
   });
   pl("join-BONES").onclick();
-  assert.equal(Pr[0],"Maya");assert.equal(readDriver().gender,"Female");
+  assert.equal(Pr[0],"Maya");assert(!("gender" in readDriver()));
   assert.deepEqual(readDriver(),driverProfile);
   assert.equal(cleanPilotName("<b>"),"b");
   function inspect(id,number=1){
@@ -3331,7 +3350,7 @@ function exercisePilot(){
     Mm(ship.group);return {count,used};
   }
   for(let id=0;id<de.length;id++){
-    const rider=[8,11,16,17,18,19,23].includes(id),helmet=rider||id===12||id===13;
+    const rider=[11,16,17,18,19,23].includes(id),helmet=rider||id===12||id===13;
     change("driverVisible",true);change("driverBand",true);
     const visible=inspect(id);
     for(const c of colours.slice(0,rider?5:helmet?3:0))assert(visible.used.has(c),de[id][0]+" lacks "+c);
