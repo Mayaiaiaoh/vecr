@@ -426,15 +426,40 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 .raceRow.own{background:#c8ff2b15;box-shadow:inset 2px 0 var(--acid)}
 .raceRow strong{text-align:right}
 .raceRow small{letter-spacing:0}
-.recordTables{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin:12px 0}
-.recordTables table{border-collapse:collapse;table-layout:fixed;width:100%;font:700 clamp(11px,2.9vw,14px) monospace;font-variant-numeric:tabular-nums}
-.recordTables caption{color:var(--acid);font:bold italic 14px Arial;text-align:left;padding-bottom:6px;text-transform:uppercase}
-.recordTables tr{background:#102443;border-bottom:2px solid #080e23}
-.recordTables th{width:14%;color:#a6c3dd;text-align:center}
-.recordTables td{height:clamp(26px,5vh,42px);text-align:right;padding-right:5px}
-.recordTables td:first-of-type{width:30%;color:#ffda71;text-align:left;padding:0}
-.recordTables tr:first-child{background:#213753}
-@media(max-width:410px){.recordTables{grid-template-columns:1fr;gap:10px}.recordTables table{font-size:13px}}
+#panel[aria-label="Records"]{width:min(94vw,570px);border-top:3px solid #ffdc80;background:radial-gradient(ellipse at top right,#19345b,transparent 70%),#060f22;scrollbar-width:none;box-shadow:0 12px 80px #020713ba;max-height:94dvh}
+#panel[aria-label="Records"] h2{font:italic 1000 clamp(25px,5vh,44px)/1 Arial;text-transform:uppercase;letter-spacing:-.05em;margin:0 0 5px;text-shadow:0 1px #a2c5e4,0 2px #789ab9,0 3px #314867,0 6px 9px #010818}
+.recordCircuit{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#abd1ed;font:bold 12px/1.25 Arial;text-transform:uppercase;letter-spacing:.065em}
+.recordCircuit small{white-space:nowrap;font-size:10px;color:#92abc7}
+.recordTabs{display:flex;gap:4px;margin:14px 0 10px}
+#panel .recordTabs button{flex:1;min-width:0;margin:0;padding:10px 3px;font:900 italic clamp(12px,3vw,16px) Arial;color:#c6daed;background:#162842;border-bottom:2px solid #42648a;text-transform:uppercase}
+#panel .recordTabs button[aria-selected=true]{color:#07142a;background:var(--acid);border-color:#8aad1c}
+#recordRanks ol{display:grid;gap:5px;list-style:none;margin:0 0 12px;padding:0}
+#recordRanks li{position:relative;display:grid;grid-template-columns:1.65em 1fr auto;align-items:center;gap:.42em;padding:.38em .58em;background:linear-gradient(110deg,#213d60,#0d203d 75%);border-left:3px solid #6586ac;font:italic 1000 clamp(14px,min(4vw,3.5vh),24px)/1.1 Arial;color:#eff8ff;text-shadow:0 1px #7999be,0 2px #28486d,0 3px #162942,0 4px 4px #0009}
+#recordRanks b{color:#b4cce5;font-size:1.12em}
+#recordRanks strong{letter-spacing:.055em}
+#recordRanks time{font:900 1.04em/1.12 ui-monospace,monospace;letter-spacing:-.055em;white-space:nowrap}
+#recordRanks li:nth-child(2){border-color:#dae8ff}
+#recordRanks li:nth-child(3){border-color:#e39868}
+#recordRanks li.vacant{color:#829bb9;text-shadow:none}
+#recordRanks li.champion{isolation:isolate;overflow:hidden;min-height:3.6em;border-color:#ffe590;background:linear-gradient(112deg,#653913,#35200d 52%,#50320f);box-shadow:inset 0 1px #ffeb9c88,inset 0 -1px #b97a32;color:#fff2bb;text-shadow:0 1px #ffc45d,0 2px #c8882d,0 3px #8c4e16,0 4px #53270b,0 6px 6px #180b00}
+#recordRanks .champion b{color:#ffdc78;font-size:1.38em;text-align:center}
+#recordRanks .champion svg{display:block;margin:0 auto 2px;width:1.06em;height:.67em;fill:currentColor;filter:drop-shadow(0 2px #8c4e16)}
+#recordRanks .champion time{font-size:1.27em}
+#recordRanks .champion small{display:block;font:900 clamp(9px,1.5vh,12px)/1.35 Arial;text-transform:uppercase;letter-spacing:.06em;color:#ffde85;text-shadow:none;margin-bottom:.35em}
+#recordRanks .champion:before{content:"";position:absolute;inset:0;z-index:-1;background:linear-gradient(115deg,transparent 35%,#fff6ce44 48%,transparent 61%);transform:translateX(110%);animation:recordGlint 1.35s ease-out}
+@keyframes recordGlint{from{transform:translateX(-110%)}}
+@media(prefers-reduced-motion:reduce){#recordRanks .champion:before{animation:none}}
+#panel[aria-label="Records"]>button{display:block;width:100%;max-width:100%;margin:0;padding:10px;color:#e2f5ff;background:#163553}
+@media(max-height:510px){
+ #panel[aria-label="Records"]{padding:8px 14px}
+ #panel[aria-label="Records"] h2{font-size:22px}
+ .recordCircuit{font-size:11px}
+ .recordTabs{margin:6px 0}
+ #panel .recordTabs button,#panel[aria-label="Records"]>button{padding:6px}
+ #recordRanks ol{gap:3px;margin-bottom:6px}
+ #recordRanks li{font-size:clamp(13px,4.2vh,18px);padding:.27em .55em}
+ #recordRanks li.champion{min-height:2.9em}
+}
 .roundSummary p,.tie{font-size:13px}
 @media(max-height:470px){
  #ceremony header{padding-top:6px}
@@ -548,22 +573,23 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 <div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="tourStart">Flyover</button><select id="gridCar" aria-label="Championship team vehicle" hidden></select><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Energy shield" data-k="KeyE">Shield<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
-<section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button">Shuffle</button><button id="pauseMusic" type="button">Pause</button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals"></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
+<section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button">Shuffle</button><button id="pauseMusic" type="button">Pause</button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
   <small id="recordCaption" aria-live="polite"></small>
   <form id="recordEntry" hidden>
-    <input id="recordName" aria-label="Four letters or digits for your record" placeholder="AB12" type="text" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" required autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
+    <input id="recordName" aria-label="Four letters or digits for your record" placeholder="MAYA" type="text" maxlength="4" minlength="4" pattern="[A-Za-z0-9]{4}" autocomplete="off" autocapitalize="characters" spellcheck="false" enterkeyhint="done">
     <button id="recordSave" type="submit" disabled>Save</button>
   </form>
 </div>
-<nav><button id="advance"></button><button hidden id="podiumRecords">Records</button><button hidden id="watchReplay">Replay</button><button id="viewBoard"></button><button id="returnMenu">Main menu</button></nav></footer>
+<nav><button id="advance"></button><button hidden id="podiumRecords">Records</button><button hidden id="watchReplay">Replay</button><button id="viewBoard" aria-controls="timingTower" aria-expanded="false">Results</button><button hidden id="seriesBoard">Standings</button><button id="returnMenu">Main menu</button></nav></footer>
 </div><style>
 #recordStrip{display:flex;width:fit-content;max-width:96vw;margin:0 auto 1vh;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;border-left:3px solid var(--acid);background:#061327f5;box-sizing:border-box}
 #ceremony #recordCaption{color:#b7f4ff;letter-spacing:.035em;text-transform:uppercase}
 #recordEntry:not([hidden]){display:flex;pointer-events:auto;gap:5px;align-items:stretch}
 #recordName{color:white;background:#112a45;border:1px solid #64deff;width:5.2em;text-align:center;font:bold 16px monospace;letter-spacing:.17em;padding:5px 0;user-select:text;touch-action:manipulation}
+#ceremony #recordCaption.lapGold{color:#ffdf88;text-shadow:0 1px #884508,0 0 12px #ffb90066}
 #recordName::placeholder{color:#9eb5ca}
 #ceremony #recordSave{background:var(--acid);color:#061325;padding:6px 11px;font-weight:900}
 #recordSave:disabled{opacity:.52}
@@ -646,6 +672,21 @@ body:has(#touch[inert]) #shade{z-index:29;pointer-events:auto;background:#030b1b
 }
 @media(orientation:landscape) and (max-height:530px){
  #timingTower{top:max(108px,34vh)}
+}
+#timingTower.finishBoard{top:40%;max-height:62vh;max-height:62dvh;overflow-y:auto;overscroll-behavior:contain;scrollbar-width:none;touch-action:pan-y}
+#timingTower.finishBoard *{touch-action:pan-y}
+#timingTower.finishBoard.show{pointer-events:auto}
+#timingTower.finishBoard::-webkit-scrollbar,#panel[aria-label="Records"]::-webkit-scrollbar{display:none}
+#timingTower.finishBoard header,#timingTower.finishBoard footer{position:sticky;z-index:1;background:#152a44}
+#timingTower.finishBoard header{top:0;box-shadow:0 3px 9px #040b1744}
+#timingTower.finishBoard footer{bottom:0;display:flex;border-top:1px solid #6dcbe6}
+#timingTower.finishBoard footer button{padding:10px 2px;letter-spacing:0;min-width:0;flex:1;white-space:nowrap}
+#timingTower.finishBoard footer button+button{border-left:1px solid #5095af}
+#timingTower.finishBoard div{height:clamp(24px,3.1vh,34px)}
+#viewBoard[aria-expanded="true"]{color:var(--acid);box-shadow:inset 0 -2px var(--acid)}
+@media(max-height:510px),(max-width:520px){
+ #timingTower.finishBoard{top:34%;max-height:49vh;max-height:49dvh}
+ #timingTower.finishBoard footer button{font-size:10px}
 }
 @media(prefers-reduced-motion:reduce){#timingTower{transition:none}}
 /* Keep the clock centred when the compact HUD switches to a second row. */
@@ -6266,7 +6307,7 @@ let y=new zt({vertexColors:!0});for(let o of n.values()){let h=ur(o);$.add(new S
 ["Le Mans","France · Circuit de la Sarthe",0xfff1dc,0x58eeff,0x76eeff,0xbed8ef],
 ["Falmouth Riviera","Cornwall · High Street · Maenporth · Pendennis",0xffefd5,0x5afad7,0xffb646,0xafdaeb]],de=[["Apex","VX-7",24,1.98,10],["Kestrel","K-12",23.5,2.29,12],["Helion","H-01",25,1.82,8.5],["Venom","RX-9",24.6,2.12,8.4],["Tatsumaki","R-13",23.4,2.08,13],["Manta","V-4",24.2,2.25,8.6],["Skylance","SL-2",23.8,2.35,9.4],["Spectre","Z-8",25.3,1.76,8.1],["Sundog","R-88",24.1,2.52,11.4],["Osprey","OS-3",24.7,2.31,9.7],["Raleigh","RA-6",23.6,2.38,12.8],["Vesper","V-11",25.1,2.03,8.7],["Verdant","GP-1",24.2,2.49,10.4],["Kaspa","C-16",25.2,1.99,9.2],["Corsa","CS-3",23.9,2.27,12.9],
 ["Anvil","AV-8",23.7,2.15,12.5],["Jackal","JR-9",24.2,2.47,11.1],["Comet","CM-21",25.15,2.08,8.8],
-["Dune","DS-8",25,1.96,9.5],["Scarlet","SR-7",24.8,2.29,10.7],["Ion","IX-2",23.9,2.48,11.9],
+["Dune","DS-8",25,1.96,9.5],["Scarlet","SR-7",24.8,2.29,10.7],["Mion","IX-2",23.9,2.48,11.9],
 ["Harrier","HT-6",24.65,2.18,10.9],["Stratos","ST-67",25.3,1.92,8.5],["Herbert","HB-4",23.6,2.41,12.7],["Raptor","RP-48",25.05,2.32,9.1],["Kirbi","KB-02",24.45,2.46,10.6],["Lance","LN-27",25.4,1.91,8.6],["Mistral","M-28",24.8,2.37,9.8],["Sind","SD-29",24.95,2.26,9.3],["Shade","SH-30",25.2,2.14,9.1]];// Extend three open sections along their tangents. The three weighted
 // displacements cancel, keeping the original start grid and a closed loop.
 function extendDunes(points, metres){
@@ -15336,11 +15377,17 @@ var knockout=null,trial=null,highlights=[],reel=null,surfaceWet=0,gridWaiting=fa
   ["#202226","Carbon"],["#704044","Oxblood"],["#d69469","Terracotta"],["#e1cc99","Sand"],
   ["#9eaf87","Sage"],["#487d89","Lagoon"],["#755480","Heather"]
 ]);
-const alloyPaint=new Map([
+const originalAlloys=new Map([
   ["#777f91","Titanium"],["#f4ad9e","Rose Gold"],["#b67938","Bronze"],["#b1cf56","Peridot"],
   ["#22b4ad","Patina"],["#2551b2","Sapphire"],["#a43379","Orchid"]
 ]);
-const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade","Platinum","Gold","Racing Red",...satinPaint.values(),...alloyPaint.values(),"Raptor Green","Laguna"];
+// Save files store palette offsets. Keep the two solid paints in slots 35–36.
+const newAlloys=new Map([
+  ["#075439","Dark Green"],["#bd1245","Ruby"],["#7635dd","Royal Violet"],
+  ["#009dda","Electric Blue"],["#ff581c","Molten Orange"]
+]);
+const alloyPaint=new Map([...originalAlloys,...newAlloys]);
+const paintNames=["Volt","Crimson","Glacier","Iris","Solar","Mint","Pulse","Cobalt","Racing Green","Pearl","Copper","Graphite","Midnight","Lemon","Lilac","Coral","Ice","Jade","Platinum","Gold","Racing Red",...satinPaint.values(),...originalAlloys.values(),"Raptor Green","Laguna",...newAlloys.values()];
 // Keep scoring slots in pairs. Team identity and driver names stay fixed when a car changes.
 const raceTeams=[
   {name:"ARGYLE",paint:8,accent:"#49edaa",drivers:["ACE","SABLE"]},
@@ -15846,7 +15893,9 @@ function runningOrder(){
 // The display clock keeps ticking at the podium and freezes while paused.
 function hideRaceBoard(){
   tower.until=0;
-  pl("timingTower").classList.remove("show");
+  const board=pl("timingTower");
+  board.classList.remove("show");board.inert=true;
+  pl("viewBoard").setAttribute("aria-expanded","false");
 }
 function expireRaceBoard(){
   if(tower.until&&Vm>=tower.until)hideRaceBoard();
@@ -15868,18 +15917,22 @@ function timingTower(open=false){
     if(finishing||!tower.until||Vm>=tower.until)open=true;
     tower.before=tower.order;tower.order=runningOrder().map(r=>r.i);
   }
-  if(open){tower.until=finishing?Infinity:Vm+5;tower.refresh=-1}
+  if(open){tower.until=finishing||podium?Infinity:Vm+5;tower.refresh=-1}
   if(!tower.until)return;
   if(Vm>=tower.until){hideRaceBoard();return}
   // The final podium restores the player's finish time, behind the live clock.
-  if(_l!=="end"&&Fe<tower.refresh)return;
+  if(_l!=="end"&&Fe<tower.refresh&&panel.classList.contains("finishBoard")===podium)return;
   tower.refresh=Fe+.15;
   const order=runningOrder(),pos=order.indexOf(El);
   const compact=innerWidth<=760||innerHeight<680||innerHeight<880&&matchMedia("(any-pointer:coarse)").matches;
-  const start=compact?h$(pos-2,0,order.length-5):0;
+  const count=compact&&!podium?Math.min(order.length,5):order.length;
+  const start=h$(pos-2,0,order.length-count);
+  const scroll=panel.classList.contains("show")&&panel.classList.contains("finishBoard")?panel.scrollTop:0;
+  panel.classList.toggle("finishBoard",podium);
+  panel.tabIndex=podium?0:-1;panel.inert=false;
   const quickest=order.filter(r=>r.laps.length).sort((a,b)=>Math.min(...a.laps)-Math.min(...b.laps))[0];
   let html='<header>'+(endurance?(podium?'Finish':'Lap '+Math.max(1,El.crossings)):tower.line===4?'Finish':'Lap '+(tower.line||1)+' / 3')+' <span>'+(endurance?'Distance':'Interval')+'</span></header>';
-  for(let k=start;k<(compact?start+5:order.length);k++){
+  for(let k=start;k<start+count;k++){
     const r=order[k],ahead=order[k-1],move=(tower.before??tower.order).indexOf(r.i)-k;
     const split=k&&r.done?ahead.done-r.done:k&&r.crossings?ahead.lines[r.crossings-1]-r.lastLine:NaN;
     const gap=endurance?distanceLabel(r):!k?"LEAD":Number.isFinite(split)&&split<=0?"+"+(-split).toFixed(3):"—";
@@ -15888,11 +15941,12 @@ function timingTower(open=false){
       '<i style="color:'+(move>0?'#69ffb4':'#ff7083')+'">'+(move>0?'▲':move<0?'▼':'')+'</i>'+
       '<em class="'+(quickest===r?'purple':'')+'">'+gap+'</em></div>';
   }
-  if(_l==="end")html+='<button type="button" aria-label="Hide race board">Hide board</button>';
-  panel.innerHTML=html;panel.classList.add("show");
+  if(_l==="end")html+='<footer><button type="button" aria-label="Hide race board">Hide board</button><button type="button" id="fullResults">Full results</button></footer>';
+  panel.innerHTML=html;panel.classList.add("show");panel.scrollTop=scroll;
+  if(podium)pl("viewBoard").setAttribute("aria-expanded","true");
   if(_l==="end"){
-    const hide=panel.querySelector("button");
-    hide.onclick=hideRaceBoard;
+    panel.querySelector("button").onclick=hideRaceBoard;
+    pl("fullResults").onclick=tower.details;
   }
 }
 function Um(){let $=de.map((l,i)=>i).filter(l=>l!==le);for(let l=$.length-1;l>0;l--){let i=ie(Math.random()*(l+1));[$[l],$[i]]=[$[i],$[l]]}return[le,...$.slice(0,7)].flatMap(id=>[id,id])}var Cc=1-.19*15*Bt/De,n2=.23*15*Bt/De,Ha=Um(),qualifiedGrid=null,nextGrid=[],duels=[],rivalId=-1,tower;function Wm(){N6.KeyB=false;highlights=[];reel=null;surfaceWet=0;re=(trial?Pr.slice(0,1):Pr).map(($,l)=>({name:$,team:constructorFor(l).name,i:l,power:0,flare:0,driving:!1,model:Ha[l],nearby:[],lines:[],...sa(trial?1:qualifiedGrid?qualifiedGrid.indexOf(l)+1:Oe&&nextGrid.length?nextGrid.indexOf(l)+1:l||Pr.length),crossings:0,laps:[],energy:100,charging:!1,v:0,dx:0,slide:0,noseYaw:0,lean:0,leanRate:0,sideLoad:0,skidUntil:0,bend:0,apex:0,cut:0,blockExit:0,trim:0,heave:0,heaveRate:0,chain:0,rubUntil:new Float64Array(Pr.length),wallSide:0,wallUntil:0,damage:0,strike:-1,strikeSide:0,jet:0,done:0,cd:0})),El=re[0],El.lastPlace=El.stablePlace=El.slot,El.placeSince=0,Fe=e2=xe=E6=Wc=me=0,_e=3,Vr=El.laps,ca=El.slot,L6=!1,t2();tower={line:0,order:re.slice().sort((a,b)=>a.slot-b.slot).map(r=>r.i)}}Wm();
@@ -17726,6 +17780,8 @@ function toggleFull(){
 pl("full").onclick=toggleFull;
 pl("full").hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
 onkeydown=event=>{
+  if(_l==="end"&&(event.target===pl("timingTower")||pl("timingTower").contains?.(event.target))&&event.code!=="KeyM")return;
+  if(_l==="end"&&event.target?.tagName==="BUTTON"&&event.code==="Space")return;
   if(_l==="garage"&&event.target?.tagName==="INPUT")return;
   if(_l==="garage"&&event.target?.tagName==="SELECT"&&event.code!=="Escape")return;
   if(event.target?.id==="gridCar"&&event.code!=="Escape"||(_l==="garage"&&event.target?.tagName==="BUTTON"&&["Space","Enter"].includes(event.code)))return;
@@ -18754,32 +18810,59 @@ function bestText(time){return time?clockText(time):"—"}
 function validTag(value){
   return typeof value==="string"&&/^[A-Z0-9]{4}$/.test(value);
 }
+function recordHolder(tag){return validTag(tag)?tag:"MAYA"}
 function recordText(book,type){
-  return (book[type+"Tag"]?book[type+"Tag"]+" · ":"")+bestText(book[type]);
+  return (book[type]?recordHolder(book[type+"Tag"])+" · ":"")+bestText(book[type]);
+}
+function recordRanks(id,type){
+  const rows=circuitBook(id).top[type],lap=type==="lap";
+  return '<ol aria-label="'+(lap?'Fastest laps':'Fastest race times')+'">'+Array.from({length:5},(_,i)=>{
+    const row=rows[i],leader=i===0&&row;
+    const title=leader?'<small>'+(lap?'Fastest lap':'Race record')+'</small>':'';
+    const crown=leader?'<svg aria-hidden="true" viewBox="0 0 36 22"><path d="M2 3l9 7L18 0l7 10 9-7-4 13H6zm4 15h24v3H6z"/></svg>':'';
+    return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+String(i+1).padStart(2,"0")+'</b>'+
+      '<strong>'+title+(row?recordHolder(row.tag):'—')+'</strong>'+
+      (row?'<time datetime="PT'+row.time.toFixed(3)+'S">'+clockText(row.time)+'</time>':'<span>—</span>')+'</li>';
+  }).join("")+'</ol>';
 }
 function recordTables(id){
-  const book=circuitBook(id);
-  function table(type,heading){
-    const rows=book.top[type];
-    return '<table><caption>'+heading+'</caption><tbody>'+Array.from({length:5},(_,i)=>{
-      const row=rows[i];
-      return '<tr><th scope="row">'+(i+1)+'</th><td>'+(row?.tag||"")+'</td><td>'+
-        (row?clockText(row.time):"")+'</td></tr>';
-    }).join("")+'</tbody></table>';
+  return '<div class="recordCircuit">'+Je[id][0]+'<small>'+(temporaryRecords?"This tab":"This device")+'</small></div>'+
+    '<div class="recordTabs" role="tablist" aria-label="Record type">'+
+    '<button id="lapTab" role="tab" aria-controls="recordRanks" aria-selected="true">Laps</button>'+
+    '<button id="raceTab" role="tab" aria-controls="recordRanks" aria-selected="false" tabindex="-1">Race times</button></div>'+
+    '<div id="recordRanks" role="tabpanel" aria-labelledby="lapTab">'+recordRanks(id,"lap")+'</div>';
+}
+function bindRecordTabs(id){
+  const tabs=[pl("lapTab"),pl("raceTab")],ranks=pl("recordRanks");
+  function select(index){
+    tabs.forEach((tab,k)=>{
+      tab.setAttribute("aria-selected",String(index===k));tab.tabIndex=index===k?0:-1;
+    });
+    ranks.setAttribute("aria-labelledby",index?"raceTab":"lapTab");
+    ranks.innerHTML=recordRanks(id,index?"race":"lap");
+    tabs[index].focus?.({preventScroll:true});
   }
-  return '<div class="roundSummary"><small>'+Je[id][0]+' · '+(temporaryRecords?"This tab":"This device")+
-    '</small></div><div class="recordTables">'+table("lap","Fastest laps")+table("race","Race times")+'</div>';
+  tabs.forEach((tab,index)=>{
+    tab.onclick=()=>select(index);
+    tab.onkeydown=e=>{
+      if(!["ArrowLeft","ArrowRight","Home","End"].includes(e.key))return;
+      e.preventDefault();e.stopPropagation();
+      select(e.key==="Home"?0:e.key==="End"?1:1-index);
+    };
+  });
+  tabs[0].focus?.({preventScroll:true});
 }
 // Keep the entry attached to this finish when the live podium becomes final.
 function podiumRecord(){
   const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
   const save=pl("recordSave"),caption=pl("recordCaption");
-  const earned=["race","lap"].filter(type=>El.recordTimes?.[type]===book[type]&&!book[type+"Tag"]);
+  const earned=["lap","race"].filter(type=>El.recordTimes?.[type]===book[type]&&!book[type+"Tag"]);
   const placed=(El.placedTimes||[]).filter(row=>!row.tag&&(book.top.race.includes(row)||book.top.lap.includes(row)));
   if(!El.entryOpened){
     input.value="";El.entryOpened=true;
   }
-  const label=earned.length===2?"New lap + race":earned.length?"New "+earned[0]:"Race record";
+  const label=earned.length===2?"New lap + race":earned.length?"New "+earned[0]+" record":"Race record";
+  caption.classList.toggle("lapGold",earned.includes("lap"));
   const result=placed.find(row=>book.top.race.includes(row))||placed[0];
   const summary=!earned.length&&result?
     "Top 5 "+(book.top.race.includes(result)?"race":"lap")+" · "+clockText(result.time):
@@ -18789,13 +18872,14 @@ function podiumRecord(){
   if(!placed.length)return;
   input.oninput=()=>{
     input.value=input.value.replace(/[^a-z0-9]/gi,"").toUpperCase().slice(0,4);
-    save.disabled=!validTag(input.value);
+    save.disabled=!!input.value&&!validTag(input.value);
   };
   input.oninput();
   const driver=El,id=Qi;
   form.onsubmit=event=>{
     event.preventDefault();
-    if(driver!==El||id!==Qi||!validTag(input.value)||form.hidden)return;
+    if(driver!==El||id!==Qi||form.hidden||(input.value&&!validTag(input.value)))return;
+    input.value=recordHolder(input.value);
     for(const row of placed)row.tag=input.value;
     for(const type of earned){
       if(book[type]===driver.recordTimes[type]&&!book[type+"Tag"])book[type+"Tag"]=input.value;
@@ -18808,7 +18892,7 @@ function mapRecords(id){
   const best=circuitBook(id);
   const row=(label,key)=>{
     const tag=best[key+"Tag"];
-    const holder=validTag(tag)?' <strong class="holder">'+tag+'</strong>':'';
+    const holder=best[key]?' <strong class="holder">'+recordHolder(tag)+'</strong>':'';
     return '<span>'+label+':'+holder+'<b>'+bestText(best[key])+'</b></span>';
   };
   pl("records").innerHTML=row("Best lap","lap")+row("Best race","race")+(temporaryRecords?'<small>Session only</small>':'');
@@ -18840,7 +18924,8 @@ function liveFinish(){pl("watchReplay").hidden=pl("podiumRecords").hidden=true;
     pl("shade").hidden=true;pl("ceremony").hidden=false;
     pl("roundName").textContent=(Oe?"Round "+(dt+1)+" / "+schedule.length+" · ":"")+Je[Qi][0];
     pl("summaryTime").textContent=(El.newBest?"New race best · ":"")+clockText(El.done);
-    pl("viewBoard").hidden=true;
+    pl("seriesBoard").hidden=true;
+    pl("viewBoard").hidden=false;pl("viewBoard").onclick=toggleRaceBoard;
     pl("advance").textContent="Fast forward";
     pl("advance").onclick=()=>{
       finishSpeed=finishSpeed===1?8:1;
@@ -18894,6 +18979,7 @@ function I2(){
   const home=podiumHome;
   const panel=pl("panel"),stage=pl("ceremony");
   const pilot=pilotLabel;
+  tower.details=()=>board(false);
   let firstPodium=true;
   function showPodium(){
     // Respect an explicit M dismissal during the finish sequence.
@@ -18903,9 +18989,10 @@ function I2(){
     pl("watchReplay").onclick=()=>{openReplay(showPodium)};
     pl("podiumRecords").hidden=false;
     pl("podiumRecords").onclick=()=>{
-      pl("timingTower").classList.remove("show");
+      hideRaceBoard();
       stage.hidden=true;pl("shade").hidden=false;
       $n("Records",recordTables(Qi),{Podium:showPodium});
+      bindRecordTabs(Qi);
     };
     panel.hidden=true;pl("shade").hidden=true;stage.hidden=false;
     pl("roundName").textContent=round+Je[Qi][0];
@@ -18918,8 +19005,9 @@ function I2(){
     if(El.traceTemporary)pl("summaryTime").textContent+=" · Ghost saved for this tab";
     if(El.reward)pl("podiumDetail").textContent+=" · "+El.reward;
     pl("advance").textContent=next;pl("advance").onclick=advance;
-    pl("viewBoard").textContent=Oe?"Standings":"Results";
-    pl("viewBoard").onclick=()=>{board(Oe)};pl("returnMenu").onclick=home;
+    pl("viewBoard").onclick=toggleRaceBoard;
+    pl("seriesBoard").hidden=!Oe;pl("seriesBoard").onclick=()=>board(true);
+    pl("returnMenu").onclick=home;
   }
   function constructors(){
     const html=teams.map(({a,b,name,total},k)=>
@@ -18929,7 +19017,7 @@ function I2(){
     panel.scrollTop=0;
   }
   function board(series){
-    pl("timingTower").classList.remove("show");
+    hideRaceBoard();
     stage.hidden=true;pl("shade").hidden=false;
     const items=series?leaders:order;
     let html='<div class="roundSummary"><small>'+round+Je[Qi][0]+'</small><p>Grid P'+El.slot+' · Finish P'+ca+' · '+clockText(Fe)+
@@ -18957,7 +19045,7 @@ function I2(){
     ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca,true);
 }
 // Display order is independent of chassis IDs stored in saves and ghosts.
-const garageOrder=de.map((_,id)=>({4:5,5:4,8:10,10:11,11:8})[id]??id);
+const garageOrder=de.map((_,id)=>({4:5,5:4,8:10,10:11,11:8,17:23,23:17})[id]??id);
 const garageDescriptions=[
   "Balanced twin drives",
   "Light fins for quick turns",
@@ -19054,7 +19142,7 @@ raceTeams.forEach((t,i)=>pl("join-"+t.name).onclick=()=>chooseTeam(i));
 bindPilotEditor();
 showGaragePage(garagePage);
 }pl("garage").onclick=Tr;
-const garagePaint=[..._c,"#006447","#f4f0e4","#c16c3a","#46536a","#111527","#ffd22e","#d3a5ff","#ff6354","#b0f6ff","#039d79","#e3e6ed","#ffc458","#c50c18",...satinPaint.keys(),...alloyPaint.keys(),"#79ed23","#43b6ce"];
+const garagePaint=[..._c,"#006447","#f4f0e4","#c16c3a","#46536a","#111527","#ffd22e","#d3a5ff","#ff6354","#b0f6ff","#039d79","#e3e6ed","#ffc458","#c50c18",...satinPaint.keys(),...originalAlloys.keys(),"#79ed23","#43b6ce",...newAlloys.keys()];
 const conceptPaint={8:garagePaint.indexOf("#202226"),11:garagePaint.indexOf("#202226"),16:20,18:11,19:20,20:garagePaint.indexOf("#202226"),21:4,22:20,23:11,24:garagePaint.indexOf("#79ed23"),25:garagePaint.indexOf("#f4f0e4"),26:garagePaint.indexOf("#202226"),27:garagePaint.indexOf("#e3e6ed"),28:garagePaint.indexOf("#43b6ce"),29:garagePaint.indexOf("#202226")};
 const patterns=["Factory","Twin stripes","Chevron","Offset","Circuit"];
 let pattern=0,raceNumber=1;

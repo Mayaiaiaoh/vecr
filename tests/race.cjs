@@ -1331,8 +1331,8 @@ console.log("Contact and exit tests passed")
    }
    Mm(scene);
  }
- assert.equal(paintNames.length,37);assert.equal(garagePaint.length,37);
- assert.equal(new Set(garagePaint).size,37);assert.equal(new Set(paintNames).size,37);
+ assert.equal(paintNames.length,42);assert.equal(garagePaint.length,42);
+ assert.equal(new Set(garagePaint).size,42);assert.equal(new Set(paintNames).size,42);
  assert.equal(garagePaint[20],"#c50c18");
  assert.equal(_c.length,8);assert.equal(re.length,16);
  const prior=Uc;Uc=11;Tr();f2(.016);
@@ -1352,7 +1352,7 @@ console.log("Contact and exit tests passed")
   assert(bar.classList.contains("show"));
   const playerTime=Fe;Fe+=12;timingTower();assert(bar.classList.contains("show"));Fe=playerTime;
   assert.equal(pl("winners").innerHTML.match(/Awaiting finish/g).length,2);
-  f2(.016);assert(u6.every(x=>!x));assert(pl("viewBoard").hidden);
+  f2(.016);assert(u6.every(x=>!x));assert(!pl("viewBoard").hidden&&pl("seriesBoard").hidden);
   for(let i=0;i<200&&!re[1].done;i++)ym(.01);
   assert.equal(podiumIds.join(),"0,1");assert(!re[2].done);f2(.016);
   pl("advance").onclick();
@@ -1364,7 +1364,8 @@ console.log("Contact and exit tests passed")
   for(let j=0;j<100;j++)ym(.1);
   assert(bar.classList.contains("show"));
   bar.querySelector("button").onclick();d2();assert(!bar.classList.contains("show"));
-  pl("viewBoard").onclick();
+  pl("viewBoard").onclick();assert(pl("panel").hidden);
+  pl("fullResults").onclick();assert(pl("panel").innerHTML.includes("Race results"));
   pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
   assert(bar.classList.contains("show"));
   pl("viewBoard").onclick();assert(!bar.classList.contains("show"));
@@ -1597,7 +1598,7 @@ for(const id of championshipOrder){
  pl("replayToggle").onclick();f2(.016);assert(reel.t<reel.end);
  pl("leaveReplay").onclick();f2(.016);assert.equal(_l,"end");
  assert.equal(u6.join(),scores);assert.equal(re.map(r=>r.done).join(),results);
- pl("viewBoard").onclick();assert(pl("panel").innerHTML.includes("Series standings"));
+ pl("seriesBoard").onclick();assert(pl("panel").innerHTML.includes("Series standings"));
  pl("panel").children.findLast(b=>b.textContent==="Constructors").onclick();
  assert.equal(pl("panel").innerHTML.match(/class="raceRow/g).length,8);
  pl("panel").children.findLast(b=>b.textContent==="Race results").onclick();
@@ -1621,7 +1622,7 @@ console.log("Championship points, podium, team continuity, standings and restart
   an(false);
   for(const r of re){r.done=100+r.i;r.laps=[32,33,34]}
   Fe=El.done;I2();assert.equal(pl("advance").textContent,"Race again")
-  assert(u6.every(score=>!score));pl("viewBoard").onclick();
+  assert(u6.every(score=>!score));pl("fullResults").onclick();
   assert(pl("panel").innerHTML.includes("Race results"));
   console.log("Standings tie-break and single race passed")
 }
@@ -2143,7 +2144,7 @@ function exerciseEvents(){
  assert(!circuitBook(Qi).lapTag);
  assert(!logTime("race",126));assert.equal(circuitBook(Qi).raceTag,"AB12");
  assert(logTime("race",120));assert(logTime("lap",37));
- podiumRecord();assert(!entry.hidden&&pl("recordSave").disabled);
+ podiumRecord();assert(!entry.hidden&&!pl("recordSave").disabled);
  tag.value="a!2";tag.oninput();submit();assert(!entry.hidden&&!circuitBook(Qi).raceTag);
  podiumRecord();assert.equal(tag.value,"A2");
  tag.value="maYa5";tag.oninput();submit();
@@ -2155,8 +2156,15 @@ function exerciseEvents(){
  circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"0042");assert.equal(circuitBook(Qi).raceTag,"MAYA");
  assert(pl("records").innerHTML.includes('Best lap: <strong class="holder">0042</strong>'));
  assert(pl("records").innerHTML.includes('Best race: <strong class="holder">MAYA</strong>'));
- assert.equal((recordTables(Qi).match(/<tr>/g)||[]).length,10);
- assert.equal((recordTables(Qi).match(/<td><\/td><td><\/td>/g)||[]).length,5);
+ assert.equal((recordTables(Qi).match(/role="tab"/g)||[]).length,2);
+ assert.equal((recordRanks(Qi,"lap").match(/<li /g)||[]).length,5);
+ assert.equal((recordRanks(Qi,"race").match(/class="vacant"/g)||[]).length,3);
+ assert(recordRanks(Qi,"lap").includes("Fastest lap</small>0042"));
+ assert(recordRanks(Qi,"lap").includes("MAYA</strong><time datetime=\"PT40.000S\""));
+ bindRecordTabs(Qi);pl("raceTab").onclick();
+ assert.equal(pl("recordRanks").innerHTML,recordRanks(Qi,"race"));
+ pl("raceTab").onkeydown({key:"ArrowLeft",preventDefault(){},stopPropagation(){}});
+ assert.equal(pl("recordRanks").innerHTML,recordRanks(Qi,"lap"));
  assert.deepEqual(circuitBook(Qi).top.race.map(row=>row.tag),["MAYA","AB12"]);
  Wm();
  for(const t of [124,121,123,122,128,122])assert(!logTime("race",t));
@@ -2166,6 +2174,8 @@ function exerciseEvents(){
  assert.equal(top.map(row=>row.time).join(),"120,121,122,123,124");
  assert.equal(top.map(row=>row.tag).join(),"MAYA,TOP5,TOP5,TOP5,TOP5");
  assert.equal(circuitBook(Qi).raceTag,"MAYA");
+ Wm();assert(logTime("lap",31));podiumRecord();assert.equal(tag.value,"");
+ submit();circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"MAYA");
  assert.equal(F6(59.999),"01:00.00");
  assert.equal(F6(60.01),"01:00.01");
  assert.equal(resolutionStep(1,30),.86);
@@ -2262,7 +2272,16 @@ function exerciseEvents(){
  for(const r of re){r.done=3+r.i;r.laps=[1,1,1]}
  Fe=El.done;I2();
  assert(visibleBoard());Vm+=4.99;expireRaceBoard();assert(visibleBoard());
- Vm+=.02;expireRaceBoard();assert(!visibleBoard());
+ Vm+=60;expireRaceBoard();assert(visibleBoard());
+ const finishBoard=pl("timingTower");
+ assert(finishBoard.classList.contains("finishBoard"));
+ assert.equal(finishBoard.innerHTML.match(/--team:/g).length,re.length);
+ finishBoard.scrollTop=100;timingTower();assert.equal(finishBoard.scrollTop,100);
+ pl("viewBoard").onclick();assert(!visibleBoard()&&finishBoard.inert);
+ pl("viewBoard").onclick();assert(visibleBoard()&&pl("panel").hidden&&finishBoard.scrollTop===0);
+ pl("fullResults").onclick();assert(!visibleBoard()&&pl("panel").innerHTML.includes("Race results"));
+ pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
+ pl("viewBoard").onclick();assert(!visibleBoard());
  toggleBoard(false,"INPUT");assert(!visibleBoard());
  toggleBoard();assert(visibleBoard());
  pl("timingTower").querySelector("button").onclick();assert(!visibleBoard());
@@ -2680,7 +2699,7 @@ function exerciseVehicles(){
   }
   console.log("Tatsumaki and Raleigh body roll, recovery and planted wheels on banked roads passed");
   for(let id=0;id<de.length;id++){
-    for(const index of [21+id%7,28+id%7]){
+    for(const index of [21+id%7,28+id%7,37+id%5]){
       const ship=Qr(id,garagePaint[index],1);
       let found=false;
       ship.body.traverse(part=>{
@@ -2779,8 +2798,12 @@ function exerciseVehicles(){
     assert.equal(Math.max(...[...corners].map(c=>Number(c.split(",")[0]))),width);
   }
   Mm(osprey.group);
-  assert.deepEqual(de.slice(15).map(m=>m[0]),["Anvil","Jackal","Comet","Dune","Scarlet","Ion","Harrier","Stratos","Herbert","Raptor","Kirbi","Lance","Mistral","Sind","Shade"]);
+  assert.deepEqual(de.slice(15).map(m=>m[0]),["Anvil","Jackal","Comet","Dune","Scarlet","Mion","Harrier","Stratos","Herbert","Raptor","Kirbi","Lance","Mistral","Sind","Shade"]);
   const previous=le,original=Uc;
+  assert.equal(de[garageOrder[17]][0],"Herbert");assert.equal(de[garageOrder[23]][0],"Comet");
+  assert.deepEqual(garagePaint.slice(35,37),["#79ed23","#43b6ce"]);
+  assert.equal(paintNames[37],"Dark Green");
+  assert(garagePaint.slice(37).every(polishedMetal));
   assert.equal(de.length,30);assert.equal(chassisHulls.length,de.length);
   pickChassis(29);assert.equal(garagePaint[Uc],"#202226");
   const shade=Qr(29,garagePaint[Uc],1);
