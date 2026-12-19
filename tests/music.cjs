@@ -21,25 +21,32 @@ class Audio {
 }
 const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
   tn:noop,openStudio:noop,driverSettings:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
-  Li:{createGain:()=>({gain:{},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
+  soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
+vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'pl("help").onclick')+`
   for(const [,file] of raceTracks)check(file);
-  assert.equal(raceTracks.length,30);
+  assert.equal(raceTracks.length,29);
   assert.equal(savedSong("5"),0);
+  assert.equal(savedSong("7"),0);
+  assert.equal(savedSong("music/slipstream.mp3"),0);
+  assert.equal(savedSong("8"),savedSong("music/nightfall.mp3"));
   assert.equal(savedSong("music/philosophies.mp3"),0);
   assert.equal(savedSong("6"),savedSong("music/redline.mp3"));
   assert.equal(savedSong("12"),0);
   assert.equal(savedSong("music/grime.mp3"),0);
-  assert.equal(savedSong("11"),10);
+  assert.equal(savedSong("11"),9);
   assert.equal(savedSong("13"),savedSong("music/liquid.mp3"));
   assert.equal(savedSong("14"),0);
   assert.equal(savedSong("music/cognition.mp3"),0);
   assert.equal(savedSong("15"),savedSong("music/glue.mp3"));
-  assert.equal(savedSong("20"),17);
+  assert.equal(savedSong("20"),16);
   syncRaceMusic(true);assert(!racePlayer);
   gridWaiting=false;syncRaceMusic();const player=racePlayer;
+  assert(player.preservesPitch);
+  assert.equal(musicGain.gain.value,.32);
+  soundCheckStart=1;balanceMusic();assert.equal(musicGain.gain.value,.32*.26);
+  soundCheckStart=null;balanceMusic();assert.equal(musicGain.gain.value,.32);
   assert(!player.loop);assert.equal(player.src,raceTracks[currentSong][1]);
   const panel=pl("nowPlaying"),drawer=pl("songDrawer");
   assert(!panel.hidden);assert.equal(panel.dataset.state,"loading");
@@ -55,14 +62,14 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   const first=currentSong;
   pl("skipSong").onclick();assert.notEqual(currentSong,first);
   assert.equal(pl("pauseSong").selectedIndex,currentSong);
-  pl("pauseSong").selectedIndex=16;pl("pauseSong").onchange();
+  pl("pauseSong").selectedIndex=15;pl("pauseSong").onchange();
   assert(player.paused);assert.equal(_l,"pause");assert.equal(musicChoice,0);
-  _l="race";syncRaceMusic();assert.equal(player.src,raceTracks[16][1]);
+  _l="race";syncRaceMusic();assert.equal(player.src,raceTracks[15][1]);
   player.onplaying();assert.equal(pl("songArtist").textContent,"TeknoAXE");
-  assert.equal(pl("songTitle").textContent,raceTracks[16][0]);
+  assert.equal(pl("songTitle").textContent,raceTracks[15][0]);
   player.currentTime=37;_l="pause";syncRaceMusic();_l="race";syncRaceMusic();
   assert.equal(player.currentTime,37);player.onplaying();assert(pl("nowPlaying").hidden);
-  player.ended=true;player.onended();assert.notEqual(currentSong,16);assert(!player.paused);
+  player.ended=true;player.onended();assert.notEqual(currentSong,15);assert(!player.paused);
   assert.equal(panel.dataset.state,"loading");assert.equal(pl("songArtist").textContent,"");
   const missing=currentSong;player.error={};player.onerror();assert.notEqual(currentSong,missing);
   player.onplaying();musicChoice=3;syncRaceMusic(true);assert(!player.loop);assert.equal(currentSong,2);
@@ -100,7 +107,7 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   assert.equal(currentSong,5);assert.equal(musicChoice,6);assert(!player.loop);
   assert.equal(localStorage["vecr.song"],raceTracks[5][1]);
   _l="race";syncRaceMusic(true);assert.equal(player.src,raceTracks[5][1]);
-  player.onplaying();assert.equal(pl("songTitle").textContent,"Slipstream");
+  player.onplaying();assert.equal(pl("songTitle").textContent,"Nightfall");
   player.currentTime=13;pl("pauseMusic").onclick();assert(player.paused);
   syncRaceMusic(true);assert(player.paused);assert.equal(player.currentTime,13);
   pl("pauseMusic").onclick();assert(!player.paused);assert.equal(player.currentTime,13);
@@ -108,8 +115,8 @@ vm.runInNewContext(extract("const raceTracks=[","function B2()")+extract("functi
   pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
   ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
   ft=false;syncRaceMusic();assert.equal(player.src,raceTracks[1][1]);
-  assert.equal(new Set(raceTracks.map(track=>track[1])).size,30);
-  for(let i=17;i<30;i++){
+  assert.equal(new Set(raceTracks.map(track=>track[1])).size,29);
+  for(let i=16;i<raceTracks.length;i++){
     const [title,file,artist]=raceTracks[i];
     assert.equal(artist,"MAYA");
     openTrackList();assert(list.innerHTML.includes(title));

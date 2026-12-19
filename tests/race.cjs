@@ -142,7 +142,34 @@ function exerciseMorph(){
   rain([El],.08,false,0);assert(!scene.getObjectByName("Rain spray").visible);
   console.log("30 Morph profiles, reserve, race-only, 16 projections, sequential mines and wet wake passed");
 }
-const tests='('+(process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+function exerciseGrid(){
+  ft=true;Ym=true;Ne=false;turboAuto=true;
+  let starts=0;
+  for(const id of schedule){
+    Qi=id;qi=yc(id);Gc=qi.length;
+    const wide=[5,7,26,1,6,2,3,0];
+    for(const [slot,offset] of [[16,0],[16,3],[8,1],[1,2]]){
+      Ha=Array.from({length:16},(_,i)=>wide[(i+offset)%wide.length]);
+      qualifiedGrid=Array.from({length:15},(_,i)=>i+1);
+      qualifiedGrid.splice(slot-1,0,0);
+      le=Ha[0];Wm();_l="race";gridWaiting=false;
+      assert.equal(El.slot,slot);
+      const order=re.slice().sort((a,b)=>a.slot-b.slot);
+      for(const [i,r] of order.entries()){
+        assert(r.s>0&&r.s<(i?order[i-1].s:11));
+        assert(Math.abs(r.x)+(chassisHulls[r.model].span/(De*qi[11].width))<1);
+      }
+      for(let k=0;k<125;k++){
+        ym(.012);
+        for(const r of re)assert(r.carStrike==null&&r.strike<0,"Contact on "+id+" at "+Fe+" from P"+slot+" in bay "+r.slot);
+      }
+      assert(re.every(r=>r.v>0));
+      starts++;
+    }
+  }
+  console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
+}
+const tests='('+(process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -259,7 +286,7 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,30);
+ assert.equal(raceTracks.length,29);
  for(let cycle=0;cycle<4;cycle++){
    const songs=new Set();
    for(let i=0;i<raceTracks.length;i++){
@@ -1945,7 +1972,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,19);
+      assert.equal(markup.split("<select ").length-1,20);
+      assert(markup.includes('aria-label="Music tempo"><option >Original</option><option selected>Dynamic</option>'));
       assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
       assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
@@ -1969,6 +1997,10 @@ function exerciseMenu(){
   panel.children.findLast(b=>b.textContent==="Race setup").onclick();
   assert.equal(_l,"pause");
   for(const key of ["Class","Pickups","Morph","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
+  const tempo=selectors["Music tempo"];
+  assert(tempo&&dynamicTempo);
+  tempo.selectedIndex=0;tempo.onchange();assert(!dynamicTempo);
+  tempo.selectedIndex=1;tempo.onchange();assert(dynamicTempo);
   const focus=selectors["Depth of field"];
   assert(focus&&!depthOfField);
   focus.selectedIndex=1;focus.onchange();assert(depthOfField);
@@ -2218,8 +2250,11 @@ function exerciseEvents(){
  assert.equal((recordTables(Qi).match(/role="tab"/g)||[]).length,2);
  assert.equal((recordRanks(Qi,"lap").match(/<li /g)||[]).length,5);
  assert.equal((recordRanks(Qi,"race").match(/class="vacant"/g)||[]).length,3);
- assert(recordRanks(Qi,"lap").includes("Fastest lap</small>0042"));
- assert(recordRanks(Qi,"lap").includes("MAYA</strong><time datetime=\"PT40.000S\""));
+ assert(recordRanks(Qi,"lap").includes('Fastest lap</small><span class="arcadeLabel">0042</span>'));
+ assert(!arcadeFace("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.", "all").includes("undefined"));
+ assert(recordRanks(Qi,"lap").includes('class="arcadeSide"'));
+ assert(recordRanks(Qi,"lap").includes('class="arcadeLabel">MAYA</span>'));
+ assert(recordRanks(Qi,"lap").includes('datetime="PT40.000S"'));
  bindRecordTabs(Qi);pl("raceTab").onclick();
  assert.equal(pl("recordRanks").innerHTML,recordRanks(Qi,"race"));
  pl("raceTab").onkeydown({key:"ArrowLeft",preventDefault(){},stopPropagation(){}});
@@ -3066,6 +3101,11 @@ function exerciseVehicles(){
       const bounds=glass.geometry.boundingBox;
       assert(bounds.max.y>3.4&&bounds.max.z<-.4&&bounds.min.z< -3.63&&bounds.min.z> -3.72);
       assert(glass.geometry.attributes.normal.array.every(Number.isFinite));
+      for(const col of [1,2,3])for(let i=1;i<scarletScreen.length-1;i++){
+        const a=scarletScreen[i-1],b=scarletScreen[i],c=scarletScreen[i+1];
+        const slope=(u,v)=>Math.atan2(v[col]-u[col],v[0]-u[0]);
+        assert(Math.abs(slope(a,b)-slope(b,c))<.055,"Continuous Scarlet visor curve");
+      }
       for(let i=1;i<scarletCowl.length;i++){
         const [a,b,,h]=scarletCowl[i-1],[c,d,,H]=scarletCowl[i];
         for(let step=0;step<=20;step++){
@@ -3597,11 +3637,49 @@ function exerciseEngines(){
     for(const unique of [audio,idle,boost])assert.equal(unique.size,engines.length);
     assert.deepEqual(de[model],stats);
   }
+  assert.equal(driveResonance.length,de.length);
+  assert.equal(new Set(driveResonance.map(row=>row.join())).size,de.length);
+  le=4;Tr();pl("showEngine").onclick();
+  const check=pl("soundCheck");
+  check.onclick();assert.equal(soundCheckStart,Vm);
+  const start=Vm,fit=fitted[4];
+  function audition(age){
+    Vm=start+age;ctx.currentTime+=.2;B2();sound.update();
+    assert.equal(fitted[4],fit);
+  }
+  audition(.1);const idlePitch=tones[1].value,open=levels[2].value;
+  audition(2.6);assert(levels[2].value>open&&tones[1].value>idlePitch);
+  assert(check.textContent.includes("Tunnel"));
+  const tunnelPitch=tones[1].value;
+  audition(4.2);assert(tones[1].value>tunnelPitch&&levels[2].value===open);
+  assert(check.textContent.includes("Boost"));
+  audition(6.1);assert.equal(soundCheckStart,null);assert.equal(levels[1].value,0);
+  check.onclick();showGaragePage("Vehicle");assert.equal(soundCheckStart,null);
   le=0;Tr();pl("fit-grid").onclick();f2(.016);
   le=1;Tr();assert.equal(fitted[le].id,"vortex");f2(.016);
   le=0;Tr();assert.equal(fitted[le].id,"grid");f2(.016);
   engineLevel=0;sound.update();assert.equal(levels[1].value,0);
   an(false);assert.equal(El.model,le);f2(.016);assert.equal(window.testShip.engine.id,"grid");
+  _l="race";
+  El.crossings=2;assert.equal(raceTempo(),1);
+  El.crossings=3;El.s=11+2.25*Gc;
+  racePlayer={paused:false,playbackRate:1,currentTime:51};
+  B2();assert.equal(racePlayer.playbackRate,1.02);
+  assert.equal(racePlayer.currentTime,51);
+  setPresentation("dynamicTempo",false);B2();assert.equal(racePlayer.playbackRate,1);
+  assert.equal(store.get("vecr.dynamicTempo"),"0");
+  setPresentation("dynamicTempo",true);El.s=11+3*Gc;B2();assert.equal(racePlayer.playbackRate,1.04);
+  _l="menu";B2();assert.equal(racePlayer.playbackRate,1);
+  racePlayer=null;
+  const oldTone=gi,oldContext=Li,notes=[];
+  gi=(hz,duration,gain,type,start)=>notes.push({hz,start});
+  Li={currentTime:9};_l="race";
+  finishChord(false);assert.equal(notes.length,4);
+  notes.length=0;finishChord(true);assert.equal(notes.length,5);
+  assert(notes[4].start>notes[1].start&&notes[4].hz>notes[1].hz);
+  ft=true;finishChord(true);assert.equal(notes.length,5);
+  ft=false;_l="demo";finishChord(true);assert.equal(notes.length,5);
+  gi=oldTone;Li=oldContext;
   localStorage={getItem(){throw Error("disabled")}};
   assert.equal(fittedEngine(0).id,"factory");
   console.log("Engine fitting, "+de.length*engines.length+" chassis combinations, pulses, sounds, mute and race handoff passed");

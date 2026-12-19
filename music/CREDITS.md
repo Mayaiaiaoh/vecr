@@ -14,7 +14,6 @@ The first four tracks were re-encoded as 192 kbps stereo MP3 for streaming.
 These additional tracks were synthesised for VECR without third-party samples.
 
 - Redline — 174 BPM, drum and bass
-- Slipstream — 142 BPM, breakbeat
 - Nightfall — 168 BPM, melodic drum and bass
 
 ## Additional TeknoAXE recordings
