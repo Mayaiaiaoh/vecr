@@ -84,7 +84,7 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
  state.calmFX=true;message("BOOST");message("");assert(!state.dust);
  console.log("Notification fragments, interruption, cleanup and reduced motion passed");
 }
-const tests='('+(process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1895,7 +1895,7 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,17);
+      assert.equal(markup.split("<select ").length-1,18);
       assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="Countdown voice"><option >Off</option><option selected>On</option>'));
@@ -1918,6 +1918,10 @@ function exerciseMenu(){
   panel.children.findLast(b=>b.textContent==="Race setup").onclick();
   assert.equal(_l,"pause");
   for(const key of ["Class","Pickups","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
+  const focus=selectors["Depth of field"];
+  assert(focus&&!depthOfField);
+  focus.selectedIndex=1;focus.onchange();assert(depthOfField);
+  focus.selectedIndex=0;focus.onchange();assert(!depthOfField);
   const nextView=(en+1)%Oc.length;
   selectors.Camera.selectedIndex=nextView;selectors.Camera.onchange();
   selectors["Camera follows"].selectedIndex=0;selectors["Camera follows"].onchange();
@@ -1929,6 +1933,68 @@ function exerciseMenu(){
   assert.equal(_l,"pause");tn();assert.equal(_l,"race");
   assert(El===racer&&El.s===distance&&vehicleCamera&&en===nextView);
   console.log("Paused setup updates both camera options and preserves race progress");
+}
+
+function exerciseAreas(){
+  for(const id of [8,31]){
+    const track=yc(id),scene=new it();
+    const sky=or(scene,id,track,true);
+    const gates=track.filter((t,k)=>t.areaGate?.index===k);
+    assert.equal(gates.length,id===8?6:8);
+    assert.equal(gates.map(t=>t.sector).join(),areaNames[id].join());
+    const boards=scene.children.filter(o=>o.name.startsWith("Area bridge · "));
+    assert.equal(boards.length,gates.length);
+    const emitter={group:new oe,exhaust:new ol(0x66eeff)},surface={material:new za()};
+    const lamps=roadLamps([surface],[emitter],id,track);
+    const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <opaque_fragment>"};
+    surface.material.onBeforeCompile(shader);
+    assert(shader.fragmentShader.includes("abs(across)*gatePower"));
+    for(const t of gates){
+      const {index,entry,name,span}=t.areaGate;
+      const root=scene.getObjectByName("Area bridge · "+name),panel=root.getObjectByName("Area scoreboard");
+      assert(!t.portal&&!t.tunnel&&!t.lane&&t.sector===name);
+      assert(root.position.equals(t.pos));
+      assert(new hi(0,0,1).applyQuaternion(root.quaternion).dot(t.f)<-.98);
+      assert(panel.position.y-panel.geometry.parameters.height/2>=12);
+      assert(track[entry].sector===name&&track[entry-1].sector!==name);
+      const approach=track[index-Math.ceil(115/(track.worldStep||track.step))];
+      assert(t.pos.clone().sub(approach.pos).normalize().dot(approach.f)>.88);
+      emitter.group.position.copy(t.pos);
+      lamps({power:1},t,0,true,false);
+      assert(shader.uniforms.gateOrigin.value.equals(t.pos));
+      assert(Math.abs(shader.uniforms.gatePower.value*span-1)<1e-6);
+      const led={uniforms:{},fragmentShader:"#include <map_fragment>"};
+      panel.material.onBeforeCompile(led);
+      assert(led.fragmentShader.includes("areaPhase"));
+      const car={i:0,s:index,x:0,v:18};
+      const frame=time=>sky.userData.eventFX(time,approach.pos,car,"race",new te(),[car]);
+      frame(.5);const phase=led.uniforms.areaPhase.value;frame(1);
+      assert(root.visible&&phase!==led.uniforms.areaPhase.value);
+    }
+    console.log(id,gates.map(t=>t.sector).join(", "));Mm(scene);
+  }
+  assert.equal(areaSites(yc(0),0).length,0);
+  const frames=[],renderer={domElement:{width:1280,height:720},setRenderTarget(){},render(scene){frames.push(scene)}};
+  const fx=radiancePass(renderer),camera=new te(65,1,.18,4200),ship=Qr(0,garagePaint[0],1);
+  const scene=new it(),world={direction:new hi(0,1,0),wet:0,sunlight:1};
+  const draw=menu=>{
+    frames.length=0;
+    fx.draw(scene,camera,ship,{power:1,v:25},1,0,1,menu,world);
+    return frames.at(-1).children[0]?.material?.uniforms?.raceBlur?.value;
+  };
+  const store=localStorage,prefs=new Map();
+  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)};
+  assert(!depthOfField&&!prefersDepthOfField());
+  setPresentation("depthOfField",true);assert(prefersDepthOfField());
+  setPresentation("depthOfField",false);assert(!prefersDepthOfField());
+  localStorage=store;
+  for(wm=1;wm<=4;wm++){
+    effectsBudget=0;depthOfField=false;draw(false);assert.equal(frames.length,wm<3?1:3);
+    depthOfField=true;assert(draw(false)>0);assert.equal(frames.length,wm<3?2:3);
+    assert(!draw(true));effectsBudget=2;assert(!draw(false));assert.equal(frames.length,1);
+  }
+  fx.release();Mm(ship.group);
+  console.log("Area signs, approaches, pools of light and depth of field at all tiers passed");
 }
 
 function exerciseEvents(){
@@ -2111,7 +2177,7 @@ function exerciseEvents(){
  const lampScene=new it,mat=new za(),surface={material:mat};
  const emitter={group:new oe,exhaust:new ol(0x55ccff)};
  shadowField([surface],8);
- const lights=roadLamps([surface],[emitter],8);
+ const lights=roadLamps([surface],[emitter],8,[]);
  const projected=passingLights(lampScene,[surface],[emitter]);
  const shader={uniforms:{},vertexShader:"#include <begin_vertex>",fragmentShader:"#include <color_fragment>\n#include <opaque_fragment>"};
  mat.onBeforeCompile(shader);
@@ -3095,6 +3161,7 @@ function exerciseRiviera(){
     }
   }
   const savedView=en;
+  setPresentation("vehicleCamera",true);
   // Both steering directions at the sharp bend near tick 433, including full lock.
   for(const name of ["Far","Wide","Close","Chase"]){
     xm(Oc.indexOf(name));
@@ -3104,7 +3171,9 @@ function exerciseRiviera(){
       const ship=window.testShip;
       const behind=window.lastCamera.position.clone().sub(ship.group.position);behind.y=0;
       const back=new hi(0,0,1).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);back.y=0;
-      assert(behind.angleTo(back)<.351,name+" chase angle "+behind.angleTo(back));
+      assert(behind.angleTo(back)<.07,name+" chase angle "+behind.angleTo(back));
+      window.lastCamera.updateMatrixWorld();
+      assert(Math.abs(ship.body.getWorldPosition(new hi()).project(window.lastCamera).x)<1e-5,name+" centred");
     }
   }
   El.noseYaw=0;El.followPose=null;

@@ -66,6 +66,7 @@
 #hud #rank{display:inline-block;scale:var(--instrument,1);transform-origin:left top}
 #hud #time{scale:var(--instrument,1);transform-origin:left top}
 #hud #readout{scale:var(--instrument,1);transform-origin:right bottom}
+#hud #zone.areaEntry{display:table;color:#f5fcff;background:#071529dc;border-left:3px solid var(--areaColour);padding:3px 7px;letter-spacing:.06em;white-space:nowrap}
 #hud #zone{scale:var(--instrument,1);transform-origin:left top}
 #panel [data-bind]{padding:6px 12px;min-width:90px}
 #panel select{max-width:57%;text-overflow:ellipsis}
@@ -5090,10 +5091,13 @@ function falmouthCircuit(){
   const turnAt=j=>turns[(j+count)%count];
   track.forEach((t,j)=>{
     let yaw=0,grade=0;
+    t.bodyBearing=bearings[j];
     for(let k=-3;k<=3;k++){
+      const offset=bearings[(j+k+count)%count]-bearings[j];
+      const turn=Math.atan2(Math.sin(offset),Math.cos(offset));
+      if(Math.abs(k)===1)t.bodyBearing+=turn*.25;
       const weight=(4-Math.abs(k))/16;
-      yaw+=weight*Math.atan2(Math.sin(bearings[(j+k+count)%count]-bearings[j]),
-                             Math.cos(bearings[(j+k+count)%count]-bearings[j]));
+      yaw+=weight*turn;
       grade+=weight*at(j+k).f.y;
     }
     const angle=bearings[j]+yaw;
@@ -5156,6 +5160,14 @@ function falPose(track,group,s,x){
   // Average the tangent over several survey rows to avoid steering jolts
   // at row boundaries. The craft still follows its exact lateral position.
   const a=track.sample(s),forward=falPoint(track.sample(s+.28),x).sub(falPoint(track.sample(s-.28),x)).normalize();
+  // Smooth the rendered bearing over distance rather than delaying the
+  // camera in time. Both chassis and camera turn together, even at low FPS.
+  const k=Math.round(s),n=track.length,j=(k%n+n)%n,t=s-k;
+  const bearing=track[j].bodyBearing;
+  const delta=i=>Math.atan2(Math.sin(track[i].bodyBearing-bearing),Math.cos(track[i].bodyBearing-bearing));
+  const yaw=bearing+.5*(.5-t)**2*delta((j+n-1)%n)+.5*(.5+t)**2*delta((j+1)%n);
+  const flat=Math.hypot(forward.x,forward.z);
+  forward.set(flat*Math.sin(yaw),forward.y,-flat*Math.cos(yaw));
   const right=a.right.clone();
   right.y+=2*a.bank[x<0?0:1]*x;
   const up=right.cross(forward).normalize();
@@ -5173,24 +5185,17 @@ function keepChaseBehind(camera,group,body,level){
   const offset=camera.position.clone().sub(group.position);
   const side=up.clone().cross(rear);
   const yaw=Math.atan2(offset.dot(side),offset.dot(rear));
-  const excess=Math.abs(yaw)-.16;
+  const excess=Math.abs(yaw)-(level?0:.16);
   if(excess<=0)return;
-  // Ease into a 20 degree limit. Pull in on hairpins to clear the inside wall.
-  const correction=Math.sign(yaw)*(.19*Math.tanh(excess/.19)-excess);
+  const limit=level?.16:.19;
+  const correction=Math.sign(yaw)*(limit*Math.tanh(excess/limit)-excess);
   const turn=new _i().setFromAxisAngle(up,correction);
   const pull=h$(Math.abs(correction)/.9,0,1);
   offset.applyQuaternion(turn).multiplyScalar(1-.36*pull*pull*(3-2*pull));
   camera.position.copy(group.position).add(offset);
-  // Let the sightline trail the boom a little on tight streets, with less
-  // horizontal drift on portrait screens.
-  if(level){
-    const room=Math.min(.19,camera.aspect*.12);
-    const drift=correction*.59;
-    turn.setFromAxisAngle(up,correction-drift/Math.pow(1+(drift/room)**6,1/6));
-  }
   camera.quaternion.premultiply(turn);
 }
-function falChase(camera,track,car,pivot,view,height,steer,shake){
+function falChase(camera,track,car,pivot,view,height,steer,shake,ship){
   // Blend across sample boundaries with a continuous angular velocity.
   const k=Math.round(car.s),n=track.length,j=(k%n+n)%n,t=car.s-k;
   const axis=track[j].chase.clone().multiplyScalar(.75-t*t)
@@ -5202,6 +5207,25 @@ function falChase(camera,track,car,pivot,view,height,steer,shake){
   const distance=[16,11,21,27][view];
   const rear=track.sample(car.s-distance/track.worldStep);
   const right=rear.right.clone();right.y=0;right.normalize();
+  const rise=[5.25,3.1,6.55,8.15][view];
+  if(ship){
+    // Retract along the vehicle axis instead of translating across the street.
+    // Use the same pivot for the boom and aim, independent of body roll.
+    const {group,body}=ship;
+    const centre=body.position.clone().multiply(group.scale).applyQuaternion(group.quaternion).add(pivot);
+    const back=new hi(0,0,1).applyQuaternion(body.quaternion).applyQuaternion(group.quaternion);
+    back.y=0;back.normalize();
+    const side=right.dot(centre.clone().addScaledVector(back,distance).sub(rear.pos));
+    const crowd=Math.max(0,Math.abs(side)/(rear.width*De-1.6)-.65);
+    const scale=1-.43*Math.tanh(crowd*crowd);
+    camera.position.copy(centre).addScaledVector(back,distance*scale);
+    camera.position.y+=(rise-grade*distance)*scale+shake;
+    camera.up.set(0,1,0);
+    const aim=centre.addScaledVector(back,-distance*.9*scale);
+    aim.y+=grade*distance*.9*scale;
+    camera.lookAt(aim);
+    return;
+  }
   const boom=camera.position.copy(pivot).addScaledVector(axis,-distance);
   const side=right.dot(boom.clone().sub(rear.pos));
   const room=rear.width*De-1.6;
@@ -5210,7 +5234,6 @@ function falChase(camera,track,car,pivot,view,height,steer,shake){
   const offset=excess?Math.sign(side)*room*(.48+.52*Math.tanh(excess/.52)):side;
   boom.addScaledVector(right,offset-side);
   const floor=falPoint(rear,offset/(rear.width*De)).y;
-  const rise=[5.25,3.1,6.55,8.15][view];
   boom.y=Math.max(floor+height+rise*.68,pivot.y+height+rise-grade*distance)+shake;
   camera.up.set(0,1,0);
   // When the boom is pushed inwards, carry part of that translation
@@ -6205,7 +6228,7 @@ j(h,16,6,71,24,60,12430228),j(h,29,6,74,3,65,u)}L("PLYMOUTH STATION",-49,25,40,8
     }
   }
   L("SUTTON HARBOUR",617,19,1116,35,5,-mt/2);for(let o=0;o<320;o++){let h=c()*2400-1280,M=c()*1440-210;if((M>880&&h>590)||(M<70&&h>-205&&h<161)||(M>490&&M<745&&h>128&&h<463)||(M>840&&M<981&&h>-173&&h<5))continue;if(l.some(q=>(h-q.pos.x)**2+(M-q.pos.z)**2<118**2))continue;let P=c()*63+15;city.block(h,0,M,0,60,P,54,16+o%4);
-j(h,P,M,63,3,57,5201254);}for(let o=0;o<960;o++){let h=l[o],{pos:M,right:P,f:q}=h,C=Math.atan2(q.x,q.z);if(h.sign&&o>16){let O=M.clone().addScaledVector(P,17*h.width);L(h.sign.toUpperCase(),O.x,M.y+9.2,O.z,19,3.2,C+mt),l.every(r=>(r.pos.x-O.x-P.x*4)**2+(r.pos.z-O.z-P.z*4)**2>22**2)&&j(O.x+P.x*4,M.y+4,O.z+P.z*4,.44,9,.44,u)}for(let O of[-1,1]){let b=M.clone().addScaledVector(P,O*22*h.width);if(h.park||h.hoe){if(h.sector==="Home Park"||h.hoe&&O===-1||o%4||(h.sector==="Playing fields"||h.sector==="Central Park descent")&&(b.addScaledVector(P,O*39),o%12))continue;let T=8+c()*9;if(l.some(r=>r.pos.distanceToSquared(b)<(22+T*.48)**2))continue;if(j(b.x,b.y+T*.38,b.z,1.3,T*.9,1.3,6439728),B(s,b.x,b.y+T,b.z,T*.38,T*.56,T*.47,[4419895,5667109,3237186][o%3]),h.park&&o%12===0){let al=b.clone().addScaledVector(P,O*15);B(s,al.x,al.y+9,al.z,8,12,7,4351540)}}else{let Hl=function(W,G,rl,gl,Dl,Ml,bl){let Ql=T.clone().addScaledVector(P,O*W).addScaledVector(q,rl);j(Ql.x,Ql.y+G,Ql.z,gl,Dl,Ml,bl,C)};if(l.some(r=>(r.pos.x-b.x)**2+(r.pos.z-b.z)**2<24**2))continue;if((M.z>850&&M.x>450&&b.x>M.x)||(M.z<160&&M.x>-210)||(M.z>734&&M.z<830&&b.z<M.z)||(M.z>735&&M.x<65&&M.x>-152))continue;if(o%5===0&&(j(b.x,b.y+5,b.z,.4,11,.4,u),j(b.x,b.y+10.7,b.z,3,.45,.8,Z,C)),o%3||h.sector==="Royal Parade"&&O>0)continue;let T=M.clone().addScaledVector(P,O*(h.sector==="Armada Way"?53:43)),al=13+Z6(c()*4)*4.1;if(l.some(r=>(r.pos.x-T.x)**2+(r.pos.z-T.z)**2<40**2))continue;const variant=Z6(c()*4);
+j(h,P,M,63,3,57,5201254);}for(let o=0;o<960;o++){let h=l[o],{pos:M,right:P,f:q}=h,C=Math.atan2(q.x,q.z);if(h.sign&&o>16&&!areaNames[8].includes(h.sign)){let O=M.clone().addScaledVector(P,17*h.width);L(h.sign.toUpperCase(),O.x,M.y+9.2,O.z,19,3.2,C+mt),l.every(r=>(r.pos.x-O.x-P.x*4)**2+(r.pos.z-O.z-P.z*4)**2>22**2)&&j(O.x+P.x*4,M.y+4,O.z+P.z*4,.44,9,.44,u)}for(let O of[-1,1]){let b=M.clone().addScaledVector(P,O*22*h.width);if(h.park||h.hoe){if(h.sector==="Home Park"||h.hoe&&O===-1||o%4||(h.sector==="Playing fields"||h.sector==="Central Park descent")&&(b.addScaledVector(P,O*39),o%12))continue;let T=8+c()*9;if(l.some(r=>r.pos.distanceToSquared(b)<(22+T*.48)**2))continue;if(j(b.x,b.y+T*.38,b.z,1.3,T*.9,1.3,6439728),B(s,b.x,b.y+T,b.z,T*.38,T*.56,T*.47,[4419895,5667109,3237186][o%3]),h.park&&o%12===0){let al=b.clone().addScaledVector(P,O*15);B(s,al.x,al.y+9,al.z,8,12,7,4351540)}}else{let Hl=function(W,G,rl,gl,Dl,Ml,bl){let Ql=T.clone().addScaledVector(P,O*W).addScaledVector(q,rl);j(Ql.x,Ql.y+G,Ql.z,gl,Dl,Ml,bl,C)};if(l.some(r=>(r.pos.x-b.x)**2+(r.pos.z-b.z)**2<24**2))continue;if((M.z>850&&M.x>450&&b.x>M.x)||(M.z<160&&M.x>-210)||(M.z>734&&M.z<830&&b.z<M.z)||(M.z>735&&M.x<65&&M.x>-152))continue;if(o%5===0&&(j(b.x,b.y+5,b.z,.4,11,.4,u),j(b.x,b.y+10.7,b.z,3,.45,.8,Z,C)),o%3||h.sector==="Royal Parade"&&O>0)continue;let T=M.clone().addScaledVector(P,O*(h.sector==="Armada Way"?53:43)),al=13+Z6(c()*4)*4.1;if(l.some(r=>(r.pos.x-T.x)**2+(r.pos.z-T.z)**2<40**2))continue;const variant=Z6(c()*4);
 const centre=["Armada Way","Drake Circus","City centre","Royal Parade","North Cross"].includes(h.sector);
 const style=centre?6+variant%2:[0,1,2,3,4,5][(variant+o)%6];
 const shop=(variant+Math.floor(o/3)+(O>0?1:4))%8;
@@ -8079,7 +8102,98 @@ function Vj($){if($===9||$===2||$>=10)return spaAsphalt();return Xe(1024,1024,(l
   }
 })}function ce(){let $=[],l=[],i=[];function e(H,c,n,m){$.push(H.x,H.y,H.z),l.push(c.r,c.g,c.b),i.push(n,m)}function t(H,c,n,m,r,s=0,d=1,f=0,B=1){if(Array.isArray(r)){let[I,Z,D,F]=r;e(H,I,f,s),e(c,Z,B,s),e(n,D,B,d),e(H,I,f,s),e(n,D,B,d),e(m,F,f,d);return}let j=new ol(r);e(H,j,f,s),e(c,j,B,s),e(n,j,B,d),e(H,j,f,s),e(n,j,B,d),e(m,j,f,d)}function a(H,c=null){if(!$.length)return;let n=new $i;for(let[r,s,d]of[["position",$,3],["color",l,3],["uv",i,2]])n.setAttribute(r,new yl(s,d));let m=new Si(n,new ji({map:c,vertexColors:!0,side:pi}));return H.add(m),m}return{quad:t,mesh:a}}function zl($,l,i,e=0,t=0,a=0){let H=new Si(l,i);return H.position.set(e,t,a),$.add(H),H}var si=$=>new ji({color:$,side:pi});function j6($,l,i,e=1024){return Xe(e,128,(t,a,H)=>{t.fillStyle=l,t.fillRect(0,0,a,H),t.fillStyle=i,t.textAlign="center",t.font="italic 1000 82px Arial",t.fillText($,a/2,93,a*.94),t.fillRect(0,122,a,6)})}
 // Broadcast aircraft share painted surfaces and stay outside the racing envelope.
+// A small set of waypoints per lap. Resolve against the course's own sector
+// boundaries so the signs still follow edits to the racing line.
+const areaNames={
+  8:["Millbay","Western Approach","Home Park","Central Park","Armada Way","Sutton Harbour"],
+  31:["Penmere","High Street","Penryn Bridge","Tremough","Bickland","Maenporth Beach","Swanpool","Castle Drive"]
+};
+function areaSites(track,id){
+  const sites=[],step=track.worldStep||track.step;
+  for(const name of areaNames[id]||[]){
+    const entry=track.findIndex(t=>t.sector===name);
+    if(entry<0)continue;
+    // Prefer a straight approach just inside the new area, away from portals.
+    let index=-1,best=-Infinity;
+    for(let k=entry;k<track.length&&track[k].sector===name&&(k-entry)*step<320;k++){
+      const t=track[k];
+      if(t.tunnel||t.portal||t.air||t.lane||t.width*De<13)continue;
+      const approach=track[k-Math.ceil(115/step)];
+      if(!approach)continue;
+      const score=approach.f.dot(t.f)-.14*Math.abs(t.turn)-.001*(k-entry)*step;
+      if(score>best){best=score;index=k}
+    }
+    if(index<0)continue;
+    const gate={name,index,entry,span:track[index].width*De};
+    sites.push(gate);
+    for(let j=entry;j<track.length&&track[j].sector===name&&j<index+32;j++)track[j].areaGate=gate;
+  }
+  return sites;
+}
+function areaBridges(scene,track,id){
+  const gates=areaSites(track,id),phase={value:0};
+  if(!gates.length)return null;
+  const accent=id===31?"#ffce58":"#56edff";
+  const steel=new za({color:0x192944,metalness:.55,roughness:.42});
+  const trim=si(new ol(accent).multiplyScalar(1.35)),white=si(new ol(0xcefbff).multiplyScalar(2));
+  const bridges=gates.map(({name,index,span},number)=>{
+    const road=track[index],root=new oe;
+    root.name="Area bridge · "+name;
+    root.position.copy(road.pos);root.quaternion.copy(road.q);
+    scene.add(root);
+    const width=Math.min(46,2*span-1),height=Math.max(5,width/6.6);
+    const base=12.4+(road.bank?Math.max(...road.bank)*span:0);
+    const box=(mat,x,y,z,w,h,d)=>zl(root,new ti(w,h,d),mat,x,y,z);
+    const y=base+height/2;
+    box(steel,0,y,0,2*span+3,height+.74,1.42);
+    box(trim,0,base+height+.29,.76,width,.105,.12);
+    for(const side of [-1,1]){
+      const x=side*(span+.91);
+      box(steel,x,base/2-.5,0,1.25,base+1.5,1.64);
+      box(trim,x,base*.52,.85,.24,base*.84,.08);
+      box(steel,x-side*1.52,base-1.58,0,.54,5.1,.84).rotation.z=-side*.78;
+      box(white,side*span*.44,base-.39,.21,span*.72,.21,1.03);
+      for(let n=0;n<3;n++)box(trim,x,base-1.3-n*.56,.86,.91,.17,.09);
+    }
+    batchBodywork(root,null,"Bridge");
+    // Paint once. Animate the LED sweep in the material to avoid per-frame uploads.
+    const map=Xe(768,112,(ctx,w,h)=>{
+      ctx.fillStyle="#050e1f";ctx.fillRect(0,0,w,h);
+      ctx.textAlign="center";ctx.textBaseline="middle";
+      ctx.fillStyle=accent;ctx.font="900 51px monospace";
+      ctx.fillText(String(number+1).padStart(2,"0"),53,57);
+      ctx.fillRect(101,22,3,68);
+      ctx.fillStyle="#f2ffff";ctx.font="900 77px Arial";
+      ctx.fillText(name.toUpperCase(),391,60,535);
+      ctx.strokeStyle=accent;ctx.lineWidth=9;
+      for(const x of [693,721,749]){
+        ctx.beginPath();ctx.moveTo(x-12,35);ctx.lineTo(x,56);ctx.lineTo(x-12,77);ctx.stroke();
+      }
+      ctx.fillStyle="#02091b66";
+      for(let x=0;x<w;x+=5)ctx.fillRect(x,0,1,h);
+      for(let y=0;y<h;y+=5)ctx.fillRect(0,y,w,1);
+    });
+    const display=new ji({map});
+    display.customProgramCacheKey=()=>"area-led";
+    display.onBeforeCompile=shader=>{
+      shader.uniforms.areaPhase=phase;
+      shader.fragmentShader="uniform float areaPhase;\n"+shader.fragmentShader.replace("#include <map_fragment>",`
+        #include <map_fragment>
+        float sweep=1.-smoothstep(.0,.16,abs(vMapUv.x-areaPhase));
+        diffuseColor.rgb=mix(diffuseColor.rgb,diffuseColor.rgb*vec3(.32,1.3,1.65),sweep);
+        diffuseColor.rgb+=vec3(.02,.095,.14)*sweep;
+      `);
+    };
+    zl(root,new He(width,height),display,0,y,.734).name="Area scoreboard";
+    return root;
+  });
+  return (time,camera)=>{
+    phase.value=calmFX?-1:(time*.49%1)*1.6-.3;
+    for(const bridge of bridges)bridge.visible=bridge.position.distanceToSquared(camera)<850**2;
+  };
+}
 function raceBroadcast(scene,track,id,point,sun,sky){
+  const bridges=areaBridges(scene,track,id);
   const glow=Xe(96,96,ctx=>{
     const g=ctx.createRadialGradient(48,48,0,48,48,48);
     for(const [stop,col] of [[0,"#fff"],[.08,"#ffffffbb"],[.33,"#ffffff39"],[1,"#ffffff00"]])g.addColorStop(stop,col);
@@ -8198,6 +8312,7 @@ function raceBroadcast(scene,track,id,point,sun,sky){
     // Leave the first view of the pyramids clear of trackside screens.
     if(track.riviera&&(track[j].guide||track[j].width<.87||falLane(track[j].m)))continue;
     if(id===3&&j>=680&&j<=705)continue;
+    if(bridges&&track[j].areaGate&&Math.abs(track[j].areaGate.index-j)<5)continue;
     const road=track[j],side=boards.length%2?1:-1;
     const sign=new oe;
     sign.position.copy(point(j,side*16.6,7.4));sign.quaternion.copy(road.q);
@@ -8249,6 +8364,7 @@ function raceBroadcast(scene,track,id,point,sun,sky){
   return (time,camera,p,mode)=>{
     const step=Math.min(.1,Math.max(0,time-last));last=time;
     const j=(Math.floor(p.s)%track.length+track.length)%track.length,road=track[j];
+    if(bridges)bridges(time,camera);
     const inside=road.dive||road.cave||road.tunnel||road.atrium;
     const target=inside?.26:road.glass?.65:1;
     exposure+=(target-exposure)*(1-Math.exp(-step*9));
@@ -13241,7 +13357,7 @@ function surfaceTrails(scene,track,id){
     cloud.visible=count>0;geometry.setDrawRange(0,count);xyz.needsUpdate=rgba.needsUpdate=true;
   };
 }
-// Radiance. Only the higher quality tiers allocate offscreen buffers.
+// Radiance. Lower tiers only use offscreen rendering for photos or optional race focus.
 // Project a conservative chassis box after the scene render updates its transforms.
 // The same bounds follow the car through banks, jumps and camera transitions.
 function racerBounds(body,camera,lo,hi,point){
@@ -13260,7 +13376,7 @@ function radiancePass(renderer){
   const vertexShader=`varying vec2 tex;
     void main(){tex=uv;gl_Position=vec4(position.xy,0.,1.);}`;
   const values={source:null,bright:null,zMap:null,clock:0,velocity:0,vapour:0,ultra:0,
-    exposure:1,focusRange:0,aperture:0,heat:0,hullMin:new Nl(),hullMax:new Nl(),exhaust:new Nl(),sunUV:new Nl(),flare:0,pixel:new Nl(),wet:0};
+    exposure:1,focusRange:0,aperture:0,raceBlur:0,heat:0,hullMin:new Nl(),hullMax:new Nl(),exhaust:new Nl(),sunUV:new Nl(),flare:0,pixel:new Nl(),wet:0};
   const uniforms=Object.fromEntries(Object.entries(values).map(([k,value])=>[k,{value}]));
   function shader(fragmentShader){
     return new ke({uniforms,vertexShader,fragmentShader,depthWrite:false,depthTest:false});
@@ -13279,7 +13395,7 @@ function radiancePass(renderer){
       gl_FragColor=vec4((energy(tex+x)+energy(tex-x)+energy(tex+vec2(x.x,-x.y))
         +energy(tex+vec2(-x.x,x.y)))*.25,1.);
     }`);
-  const composite=shader(`
+  const focusShader=`
     varying vec2 tex;
     uniform sampler2D source,bright,zMap;
     uniform float velocity,vapour,clock,heat,ultra,flare,wet,exposure,focusRange,aperture;
@@ -13288,6 +13404,34 @@ function radiancePass(renderer){
       float z=texture2D(zMap,uv).r;
       return .18/(1.-z*(1.-.18/4200.));
     }
+    uniform float raceBlur;
+    // Keep the vanishing point readable. Reject nearer samples so a car's
+    // silhouette cannot bleed into the defocused scenery behind it.
+    vec3 raceFocus(vec2 uv,vec3 centre){
+      if(raceBlur<=0.)return centre;
+      float z=distanceAt(uv);
+      float edge=smoothstep(.10,.32,length((uv-.5)*vec2(.9,1.5)));
+      float strength=smoothstep(115.,390.,z)*mix(.26,1.,edge);
+      if(strength<.015)return centre;
+      vec2 stepUV=pixel*strength*raceBlur;
+      vec3 sum=centre*1.5;
+      float weight=1.5;
+      for(int i=0;i<6;i++){
+        float angle=float(i)*1.04719755;
+        vec2 tap=uv+stepUV*vec2(cos(angle),sin(angle));
+        float w=smoothstep(95.,165.,distanceAt(tap));
+        sum+=texture2D(source,tap).rgb*w;
+        weight+=w;
+      }
+      return sum/weight;
+    }`;
+  // Performance and Balanced only need one colour pass, without bloom or AO.
+  const focusOnly=shader(focusShader+`
+    void main(){
+      gl_FragColor=vec4(raceFocus(tex,texture2D(source,tex).rgb),1.);
+      #include <colorspace_fragment>
+    }`);
+  const composite=shader(focusShader+`
     float occluder(vec2 delta,float center){
       float diff=center-distanceAt(tex+delta);
       return smoothstep(.035,.34,diff)*(1.-smoothstep(.5,2.8,diff));
@@ -13311,7 +13455,7 @@ function radiancePass(renderer){
         vec2 ripple=vec2(swirl+.42*sin(flow*2.7+offset.x*58.),.38*cos(flow*1.6+offset.x*91.));
         uv+=plume*(.0043+.0014*ultra)*ripple;
       }
-      vec3 c=texture2D(source,uv).rgb;
+      vec3 c=raceFocus(uv,texture2D(source,uv).rgb);
       if(aperture>0.){
         float dist=distanceAt(uv);
         float radius=aperture*min(1.,abs(dist-focusRange)/max(dist,1.))*pixel.y*12.;
@@ -13372,7 +13516,9 @@ function radiancePass(renderer){
     uniforms.source.value=uniforms.zMap.value=uniforms.bright.value=null;
   }
   function draw(scene,camera,ship,car,time,boost,view,menu,world){
-    if((!studioShot&&(wm<3||effectsBudget===2))||!renderer.setRenderTarget){
+    const focus=depthOfField&&!menu&&!studioShot&&!flyover&&effectsBudget!==2;
+    const simple=!studioShot&&(wm<3||effectsBudget===2);
+    if((simple&&!focus)||!renderer.setRenderTarget){
       release();renderer.render(scene,camera);return;
     }
     const w=renderer.domElement.width,h=renderer.domElement.height;
@@ -13381,7 +13527,9 @@ function radiancePass(renderer){
       full=new Ze(w,h,{depthTexture:new R$(w,h),samples:wm===4?2:0});
       small=new Ze(1,1,{depthBuffer:false});
     }
-    full.setSize(w,h);small.setSize(Math.ceil(w/4),Math.ceil(h/4));
+    full.setSize(w,h);
+    if(!simple)small.setSize(Math.ceil(w/4),Math.ceil(h/4));
+    uniforms.raceBlur.value=focus?Math.min(2.65,Math.max(1.15,h*.0022)):0;
     uniforms.source.value=full.texture;uniforms.zMap.value=full.depthTexture;
     uniforms.bright.value=small.texture;uniforms.pixel.value.set(1/w,1/h);
     uniforms.clock.value=time;uniforms.ultra.value=wm===4&&!effectsBudget?1:0;
@@ -13392,6 +13540,10 @@ function radiancePass(renderer){
     uniforms.velocity.value=studioShot||flyover||menu||calmFX?0:Math.min(1,Math.max(0,(car.v-12)/30)+(boost>0?.37:0));
     uniforms.vapour.value=uniforms.velocity.value*Math.min(1,(boost>0?.68:0)+.44*Math.abs(car.lean||0));
     renderer.setRenderTarget(full);renderer.render(scene,camera);
+    if(simple){
+      plane.material=focusOnly;renderer.setRenderTarget(null);renderer.render(screen,ortho);
+      return;
+    }
     const lo=uniforms.hullMin.value,hi=uniforms.hullMax.value;
     if(ship.group.visible&&ship.body.visible&&!studioShot&&!flyover&&!menu&&!calmFX)
       racerBounds(ship.body,camera,lo,hi,nozzle);
@@ -13485,7 +13637,9 @@ function shadowField(roads,id){
 }
 // Project headlights into the road material. This avoids flat light cards
 // crossing the surface at changes of gradient or on opposing bridge decks.
-function roadLamps(roads,ships,id){
+function roadLamps(roads,ships,id,track){
+  const gates=areaNames[id]?track.filter((t,i)=>t.areaGate?.index===i):[];
+  const spill={gateOrigin:{value:new hi()},gateRight:{value:new hi()},gatePower:{value:0}};
   const lamps={
     vrOrigin:{value:new hi()},vrForward:{value:new hi()},vrAcross:{value:new hi()},
     vrLamp:{value:0},vrGlow:{value:new ol()},vrDamp:{value:0}
@@ -13495,6 +13649,21 @@ function roadLamps(roads,ships,id){
     mat.onBeforeCompile=function(shader,renderer){
       previous.call(this,shader,renderer);
       Object.assign(shader.uniforms,lamps);
+      if(gates.length){
+        Object.assign(shader.uniforms,spill);
+        shader.fragmentShader=`uniform vec3 gateOrigin,gateRight;
+          uniform float gatePower;
+        `+shader.fragmentShader.replace("#include <opaque_fragment>",`
+          if(gatePower>0.){
+            vec3 delta=vrWorld-gateOrigin;
+            float across=dot(delta,gateRight);
+            vec3 offset=delta-across*gateRight;
+            float pool=1.-smoothstep(0.,245.,dot(offset,offset));
+            float lamps=1.-smoothstep(.63,1.07,abs(across)*gatePower);
+            outgoingLight+=vec3(.48,.83,1.)*pool*lamps*(diffuseColor.rgb+.105)*(.79+vrDamp*.48);
+          }
+          #include <opaque_fragment>`);
+      }
       shader.vertexShader="varying vec3 vrWorld;\n"+shader.vertexShader.replace("#include <begin_vertex>",
         "#include <begin_vertex>\n vrWorld=(modelMatrix*vec4(position,1.)).xyz;");
       shader.fragmentShader=`varying vec3 vrWorld;
@@ -13524,6 +13693,18 @@ function roadLamps(roads,ships,id){
   }
   return (car,road,wet,night,menu)=>{
     const hull=ships[0].group;
+    if(gates.length){
+      let closest=300**2;
+      spill.gatePower.value=0;
+      for(const gate of gates){
+        const distance=hull.position.distanceToSquared(gate.pos);
+        if(distance>=closest)continue;
+        closest=distance;
+        spill.gateOrigin.value.copy(gate.pos);
+        spill.gateRight.value.copy(gate.right).normalize();
+        spill.gatePower.value=1/(gate.width*De);
+      }
+    }
     lamps.vrLamp.value=menu||wm<2||road.air||car.done?0:night?.98:.12+wet*.34;
     lamps.vrOrigin.value.copy(hull.position);
     lamps.vrForward.value.set(0,0,-1).applyQuaternion(hull.quaternion);
@@ -13865,7 +14046,7 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
   const direction=sun.position.clone().normalize(),nativeDirection=direction.clone();
   const world={direction,wet:0,sunlight:1};
   const roads=scene.children.filter(o=>o.name==="Racing surface");
-  const shadow=shadowField(roads,id),lamps=roadLamps(roads,ships,id);
+  const shadow=shadowField(roads,id),lamps=roadLamps(roads,ships,id,track);
   const sky=dome.material.color.clone(),fog=scene.fog.color.clone();
   const haze=new ol(0x98adbf),storm=new ol(0x8191a2);
   const target=sun.target;
@@ -14696,8 +14877,8 @@ if(y){
     if(r.riviera&&R<4){
       const steer=follow?-M.followPose.angles.y/.39:cameraSteer;
       const shake=K>0&&!calmFX?K*.08*apex.shake*B$(N*132):0;
-      falChase(i,r,M,P.position,R,O,steer,shake);
-      if(u==="race"||u==="count")keepChaseBehind(i,P,h.body,true);
+      falChase(i,r,M,P.position,R,O,steer,shake,follow?h:null);
+      if(!follow&&(u==="race"||u==="count"))keepChaseBehind(i,P,h.body,true);
       return;
     }
     if(follow&&R<4){
@@ -15414,7 +15595,10 @@ function m2(){
 function prefersVehicleCamera(){
   try{return localStorage.getItem("vecr.vehicleCamera")!=="0"}catch{return true}
 }
-let vehicleCamera=prefersVehicleCamera();
+function prefersDepthOfField(){
+  try{return localStorage.getItem("vecr.depthOfField")==="1"}catch{return false}
+}
+let vehicleCamera=prefersVehicleCamera(),depthOfField=prefersDepthOfField();
 // Dampen only the chassis motion relative to the road so loops stay in sync.
 function vehicleFollowPose(car,body,dt){
   const state=car.followPose??={angles:body.rotation.clone().set(0,0,0,"YXZ"),velocity:new bc(),rotation:new _i(),heading:new _i(),aim:body.rotation.clone()};
@@ -15485,6 +15669,7 @@ try{
 }catch{}
 function setPresentation(name,enabled){
   if(name==="vehicleCamera"){vehicleCamera=enabled;if(!enabled&&El)El.followPose=null}
+  else if(name==="depthOfField")depthOfField=enabled;
   else if(name==="intro")cinematics=enabled;
   else if(name==="countdownVoice"){
     countdownVoice=canSpeak&&enabled;
@@ -16776,7 +16961,11 @@ function hudText(id,value){
     }
   }
 }
-function d2(){boostReadout();shieldReadout();onboardAlerts();if(!trial&&!knockout&&_l!=="end"){timingTower();raceCalls()}pl("zone").style.color="";let $=qi[Pe(ie(El.s))];pl("zone").textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),hudText("speed",Math.round(El.v*qi.step*3.6)),hudText("rank",trial?.qualifying?"Q":trial?"TT":ca),pl("fieldSize").hidden=!!trial,hudText("lap",trial?"1/1":endurance?Math.max(1,El.crossings):h$(El.crossings,1,3)+"/3"),hudText("elapsedTime",F6(endurance?Math.max(0,endurance.seconds-Fe):Fe)),hudText("raceCircuit",Je[Qi][0]+(Oe?" · "+(dt+1)+"/"+schedule.length:"")),pl("bar").classList.toggle("live",El.charging&&!calmFX),pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,hudText("charge",(El.charging?(El.damage>.01?"REPAIR + ":"CHARGING "):Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%"),!touchBar.matches&&hudText("cap",El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h");let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);hudText("lane",i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":""),pl("launch").hidden=_l!=="count"||!gridWaiting,
+function d2(){boostReadout();shieldReadout();onboardAlerts();if(!trial&&!knockout&&_l!=="end"){timingTower();raceCalls()}const zone=pl("zone"),$=qi[Pe(ie(El.s))];
+zone.style.color="";
+zone.classList.toggle("areaEntry",!!$.areaGate&&!knockout&&!(Fe<El.splits?.until));
+if($.areaGate)zone.style.setProperty("--areaColour",qi.riviera?"#ffce58":"#56edff");
+zone.textContent=qi.polar?($.f.y>.005?"↑ ":$.f.y<-.005?"↓ ":"")+$.sector+" · "+Math.round($.pos.y)+" m":$.sector?$.sector:$.loop?"Loop "+$.loop+" / 3":$.forest?"Rainforest":$.seaLane?"Open water":$.atrium?"Tower pass":$.street?"Street level":$.cave?"Rock tunnel":$.sand?"Dune run":$.tunnel?"Tunnel":Qi===4?"Blackout":"",c2(),hudText("speed",Math.round(El.v*qi.step*3.6)),hudText("rank",trial?.qualifying?"Q":trial?"TT":ca),pl("fieldSize").hidden=!!trial,hudText("lap",trial?"1/1":endurance?Math.max(1,El.crossings):h$(El.crossings,1,3)+"/3"),hudText("elapsedTime",F6(endurance?Math.max(0,endurance.seconds-Fe):Fe)),hudText("raceCircuit",Je[Qi][0]+(Oe?" · "+(dt+1)+"/"+schedule.length:"")),pl("bar").classList.toggle("live",El.charging&&!calmFX),pl("bar").style.width=El.energy+"%",pl("bar").style.background=El.charging?"#54ff99":Fe<El.cleanUntil?"#69fcff":El.energy<30?"#ff9960":Tm,hudText("charge",(El.charging?(El.damage>.01?"REPAIR + ":"CHARGING "):Fe<El.cleanUntil?"EXIT ":Math.abs(El.slide)>.24?"CARVE ":El.draftTime>=.6?"PULL OUT ":L6?"DRAFT ":El.burst?"BOOST ":(N6.KeyB||aa.has("KeyB"))&&El.energy<=boostReserve?"RESERVE ":El.driving&&me>0?"TURBO ":"ENERGY ")+ie(El.energy)+"%"),!touchBar.matches&&hudText("cap",El.wallSide?"OFF LINE":"Top "+Math.round(Math.min(roadLimit(qi,El.s,El.driving&&thrustBoost()>0),(El.driving&&thrustBoost()>0?34+fa(El.energy)+gradeSpeed($):Yr())*(qi.spa?.70:1))*qi.step*3.6)+" km/h");let l=Pe(ie(El.s)),i=qi.zones.find(e=>l>=e.start-38&&l<e.end);hudText("lane",i?El.charging?"\uFF0B CHARGING":i.side<0?"\u25C0 CHARGE LEFT":"CHARGE RIGHT \u25B6":""),pl("launch").hidden=_l!=="count"||!gridWaiting,
 pl("gridStart").hidden=_l!=="count"||!gridWaiting,
 hudText("fieldSize"," / "+(knockout?.left??16)),
 sectorTiming(),
@@ -17103,14 +17292,14 @@ applyHud();xm(preferredView(),false);pl("setupLogo").onclick=()=>{
 };
 pl("setup").onclick=()=>{
   const paused=_l==="pause";
-  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,selectSoundtrack],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Countdown voice",canSpeak?["Off","On"]:["Unavailable"],+countdownVoice,l=>setPresentation("countdownVoice",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
+  let $=[["Pickups",["Off","On"],+Ne,l=>Ne=!!l],["Class",classes.slice(0,pilotLog.level===3||ma===3?4:3),ma,l=>ma=l],["Camera",Oc,en,l=>xm(l)],["Camera follows",["Track","Vehicle"],+vehicleCamera,l=>setPresentation("vehicleCamera",!!l)],["Soundtrack",["Shuffle all",...raceTracks.map(([name])=>name)],musicChoice,selectSoundtrack],["Podium motion",["Off","On"],+cinematics,l=>setPresentation("intro",!!l)],["Countdown voice",canSpeak?["Off","On"]:["Unavailable"],+countdownVoice,l=>setPresentation("countdownVoice",!!l)],["Onboard AI",canSpeak?["Off","On"]:["Unavailable"],+assistant,l=>setPresentation("assistant",!!l)],voiceOptions(),["Announcer",canSpeak?["Off","On"]:["Unavailable"],+commentary,l=>setPresentation("announcer",!!l)],radioOptions(),["Engine",["Off","Low","Medium","High"],engineLevel,l=>{engineLevel=l;try{localStorage.setItem("vecr.engine",l)}catch{}}],["Music",["Off","Low","Medium","High"],musicLevel,l=>{musicLevel=l;syncRaceMusic();try{localStorage.setItem("vecr.music",l)}catch{}}],["Graphics",["Performance","Balanced","High","Ultra"],wm-1,l=>{wm=l+1,Cm();try{localStorage.setItem("vecr.radiance",wm)}catch{}}],["Depth of field",["Off","On"],+depthOfField,l=>setPresentation("depthOfField",!!l)]];$.push(["Throttle",["Manual","Auto"],+Ym,l=>setThrottle(!!l)]);
   // Pause already has its own live music picker. Keep race rules fixed.
   if(paused)$=$.filter(([label])=>!["Pickups","Class","Soundtrack"].includes(label));
   $n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   (paused?"":apexRows({sky:"Time of day",weather:"Weather"}))+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
-  "<details><summary>Race guide &amp; credits</summary><p>Falmouth Riviera · VASTA Track 04 · © OpenStreetMap contributors (ODbL 1.0) · openstreetmap.org/copyright. Contains Environment Agency information © Environment Agency copyright and/or database right, Open Government Licence v3.0. Fictional race links and banking.</p><p>Choose a track on the title screen. The World Championship runs from Sky Carnival to Le Mans. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
+  "<details><summary>Race guide &amp; credits</summary><p>Falmouth Riviera · VASTA Track 04 · © OpenStreetMap contributors (ODbL 1.0) · openstreetmap.org/copyright. Contains Environment Agency information © Environment Agency copyright and/or database right, Open Government Licence v3.0. Fictional race links and banking.</p><p>Choose a track on the title screen. The World Championship runs from Sky Carnival to Le Mans. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Depth of field gently softens distant scenery during races. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
   pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>{$[i][3](l.selectedIndex);if(paused)pauseDrawn=false}});
   bindApex();
   if(canSpeak)pl("testRadio").onclick=()=>{
