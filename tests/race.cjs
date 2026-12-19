@@ -3064,8 +3064,15 @@ function exerciseVehicles(){
       assert(glass.material.transparent&&!glass.material.depthWrite&&glass.material.opacity<.7);
       glass.geometry.computeBoundingBox();
       const bounds=glass.geometry.boundingBox;
-      assert(bounds.max.y>3.4&&bounds.max.z<-.4&&bounds.min.z< -2.7);
+      assert(bounds.max.y>3.4&&bounds.max.z<-.4&&bounds.min.z< -3.63&&bounds.min.z> -3.72);
       assert(glass.geometry.attributes.normal.array.every(Number.isFinite));
+      for(let i=1;i<scarletCowl.length;i++){
+        const [a,b,,h]=scarletCowl[i-1],[c,d,,H]=scarletCowl[i];
+        for(let step=0;step<=20;step++){
+          const f=step/20,z=a+(c-a)*f,y=(b-h)*(1-f)+(d-H)*f;
+          assert(Math.hypot(z-front.hub.position.z,y-front.hub.position.y)>front.radius+.035,"Scarlet tyre clearance");
+        }
+      }
       assert(front.radius>rear.radius&&rear.hub.position.z-front.hub.position.z>6.3);
       assert(moto.jets.every(j=>j.plume.position.y>rear.radius*2-.83));
     }

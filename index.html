@@ -11613,8 +11613,15 @@ function sundogBody(body,axles,wheels,paint,material,makeShell,makeBox,rod,white
   for(let k=0;k<6;k++)box(dark,0,2.14-.157*k,1.69+.315*k,1.54,.094,.21).rotation.x=.34;
 }
 // Scarlet screen cross-sections follow the fairing at each mounting point.
+const scarletCowl=[
+  [-3.91,1.86,.28,.048],[-3.78,1.97,.414,.073],[-3.57,2.08,.48,.09],
+  [-3.32,2.155,.548,.104],[-3.06,2.21,.608,.125],[-2.74,2.28,.666,.177],
+  [-2.34,2.39,.72,.29],[-1.34,2.47,.8,.42],[-.82,2.51,.73,.39],[-.38,2.69,.56,.179]
+];
 const scarletScreen=[
-  [-2.83,.31,2.38,2.42],[-2.34,.53,2.58,2.81],[-1.85,.62,2.63,3.11],
+  // Taper between the running lights, stopping short of the two projectors.
+  [-3.67,.155,2.139,2.166],[-3.52,.26,2.198,2.235],[-3.29,.35,2.263,2.315],
+  [-3.04,.403,2.318,2.388],[-2.74,.47,2.41,2.52],[-2.34,.53,2.58,2.81],[-1.85,.62,2.63,3.11],
   [-1.34,.68,2.67,3.36],[-.82,.62,2.69,3.51],[-.46,.49,2.76,3.56]
 ];
 function screenPoint([z,w,base,top],x){
@@ -12489,7 +12496,7 @@ if($===29){
         batchBodywork(roll,null,"Disc");batchBodywork(hub,null,"Axle");
       }
       // Scarlet. Wheel crowns lie at 2.01 and 1.69. Leave daylight under both cowls.
-      shell(primary,[[-4.09,2.115,.26,.043],[-3.87,2.15,.447,.084],[-3.13,2.245,.595,.151],[-2.34,2.39,.72,.29],[-1.34,2.47,.8,.42],[-.82,2.51,.73,.39],[-.38,2.69,.56,.179]]);
+      shell(primary,scarletCowl);
       // A single open sheet keeps the rider visible through the tint.
       const verts=[],indices=[],segments=16;
       for(const [row,section] of scarletScreen.entries()){
@@ -12515,7 +12522,7 @@ if($===29){
       oval(primary,0,1.84,2.15,.63,.86,.33,-.22);
       oval(black,0,1.78,1.89,.56,.83,.257,-.23);
       shell(primary,[[1.99,2.14,.57,.35],[2.54,2.16,.58,.23],[3.21,2.245,.44,.099],[3.97,2.29,.31,.038]]);
-      shell(black,[[-4.035,2.17,.245,.03],[-3.78,2.24,.425,.082],[-3.19,2.32,.478,.084],[-2.98,2.35,.39,.04]]);
+      shell(black,[[-3.894,1.918,.247,.042],[-3.78,2.01,.39,.07],[-3.57,2.112,.458,.079],[-3.32,2.188,.488,.078],[-3.06,2.272,.41,.052]]);
       d(u,0,2.52,-.23,.94,.16,.49).rotation.x=.36;
       d(H,0,2.58,.23,1.68,.081,.103);
       const badge=new ji({map:Xe(256,72,ctx=>{
@@ -12527,9 +12534,9 @@ if($===29){
         const mark=zl(t,new He(.686,.209),badge,side*.713,1.231,-2.145);
         mark.rotation.order="YXZ";mark.rotation.y=side*ri/2;mark.rotation.z=-side*.38;
         // Swept daytime lights sit on the dark brow, above the tyre crown.
-        J(j,.039,[[side*.057,2.208,-4.025],[side*.247,2.251,-3.919],[side*.401,2.292,-3.725],[side*.474,2.325,-3.45]]);
-        J(f,.022,[[side*.284,2.198,-3.984],[side*.427,2.237,-3.78],[side*.503,2.259,-3.59]]);
-        R(side*.181,2.233,-3.955,.063,.085,j);
+        J(j,.039,[[side*.057,1.961,-3.891],[side*.233,2.04,-3.794],[side*.383,2.143,-3.576],[side*.457,2.22,-3.32]]);
+        J(f,.022,[[side*.274,1.925,-3.869],[side*.403,2.029,-3.716],[side*.476,2.105,-3.53]]);
+        R(side*.171,1.979,-3.858,.056,.071,j);
         J(u,.083,[[side*.29,2.32,-.43],[side*.54,2.64,.14],[side*.89,2.72,.54]]);
         d(black,side*.94,2.71,.56,.465,.139,.155);
         J(a,.135,[[side*.41,.59,-3.03],[side*.49,1.14,-2.19],[side*.52,1.68,-1.47]]);
@@ -15197,10 +15204,18 @@ function distantBody(ship,model,colour){
         body.quad(point(side*.89,.23,-4.73),point(side*.89,.39,-4.63),point(side*.89,2.35,-2.16),point(side*.89,2.17,-2.16),ship.exhaust);
       }
     }else if(model===19){
-      section(0,.77,-3.85,-.56,2.87,colour);
+      section(0,.77,-3.12,-.56,2.87,colour);
+      for(let k=1;k<scarletCowl.length;k++){
+        const [z,y,w]=scarletCowl[k-1],[Z,Y,W]=scarletCowl[k];
+        body.quad(point(-w,y,z),point(w,y,z),point(W,Y,Z),point(-W,Y,Z),colour);
+      }
       for(const side of [-1,1]){
-        const front=scarletScreen[1],rear=scarletScreen.at(-1);
-        body.quad(screenPoint(front,side),screenPoint(front,0),screenPoint(rear,0),screenPoint(rear,side),0x426783);
+        for(let k=1;k<scarletScreen.length;k++){
+          const front=scarletScreen[k-1],rear=scarletScreen[k];
+          body.quad(screenPoint(front,side),screenPoint(front,0),screenPoint(rear,0),screenPoint(rear,side),0x426783);
+          body.quad(screenPoint(front,side),screenPoint(rear,side),
+            point(side*rear[1],rear[2]-.22,rear[0]),point(side*front[1],front[2]-.22,front[0]),colour);
+        }
       }
       section(0,.56,.25,1.91,.87,0x16171c);
       section(0,.55,1.84,2.37,2.55,colour);
