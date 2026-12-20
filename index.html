@@ -244,6 +244,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 @media(max-width:760px){#tracks button:first-child{font-size:11px}}
 #tip{color:#c5e3fa;font:bold 11px Arial;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
 #tracks{margin-top:6px}
+#tip:empty{display:none}
 #menu.previewing #tip{color:var(--acid)}
 @media(min-aspect-ratio:1/1){#menu{width:min(370px,45vw)}}
 @media(max-height:740px) and (orientation:landscape){#tracks svg{height:22px}#menu h1 svg{max-height:12vh}#tracks button{padding:3px}}
@@ -18940,7 +18941,7 @@ function h6(){
   pl("start").textContent=save?"Resume · R"+(save.round+1):"Championship";
   document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$);
   pl("mapPanel").style.setProperty("--route","#"+Je[Qi][3].toString(16).padStart(6,"0"));
-  pl("tip").textContent=d$?"Drag to rotate · Pinch to zoom · Tap to close":"Drag to orbit · Hold vehicle to boost",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,teamIndex,...fitted.map(e=>e.id),paintKey(),Ne,conditions().sky,conditions().weather,trial?"solo":"grid",El.ghostRun?.time,El.ghostRun?.model,El.ghostRun?.pace,...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,re.forEach(car=>{if(!Fe)Object.assign(car,sa(car.slot,qi))}),ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of trackButtons)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=constructorFor().name+" · "+de[le][0]+" <b>//</b> "+["Rookie","Pro","Elite","Phantom"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race");fitMenuNames()}// Save render data only. Replays never step the simulation or award points.
+  pl("tip").textContent=d$?"Drag to rotate · Pinch to zoom · Tap to close":"",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,teamIndex,...fitted.map(e=>e.id),paintKey(),Ne,conditions().sky,conditions().weather,trial?"solo":"grid",El.ghostRun?.time,El.ghostRun?.model,El.ghostRun?.pace,...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,re.forEach(car=>{if(!Fe)Object.assign(car,sa(car.slot,qi))}),ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of trackButtons)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=constructorFor().name+" · "+de[le][0]+" <b>//</b> "+["Rookie","Pro","Elite","Phantom"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race");fitMenuNames()}// Save render data only. Replays never step the simulation or award points.
 // Capture split times on physics ticks, including the last lap before the podium.
 function measureDrive(car,old,step){
   const data=car.driveStats??={speed:0,passes:0,ahead:0,clean:false,marks:[],best:[]};
