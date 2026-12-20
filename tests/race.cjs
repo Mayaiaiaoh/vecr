@@ -1926,7 +1926,7 @@ function exerciseMenu(){
   toggle.onclick();onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
   assert(board.hidden&&_l==="menu");
   toggle.onclick();
-  for(const inside of ["#menuRecords","#tracks button","#showRecords"])
+  for(const inside of ["#menuRecords","#tracks button","#showRecords","#musicShelf"])
     outsideMenuRecords({type:"click",target:{closest:selectors=>selectors.split(",").includes(inside)}});
   assert(!board.hidden);
   let stopped=0,prevented=false;
@@ -2017,7 +2017,7 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,26);
+      assert.equal(markup.split("<select ").length-1,20+Object.keys(presentationLabels).length);
       for(const name of Object.values(presentationLabels))assert(markup.includes('aria-label="'+name+'"'));
       assert(markup.includes('aria-label="Music tempo"><option >Original</option><option selected>Dynamic</option>'));
       assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
@@ -2540,7 +2540,12 @@ function exerciseOffline(){
  assert.equal(log.titles,1);assert.equal(log.cups,1);assert.equal(log.medals[Qi],3);
  assert(liveries.every(row=>row[1]()));
  It();careerMenu();button("Wear Crown").onclick();assert.equal(_l,"garage");assert.equal(Uc,8);
- It();ma=3;an(true);assert.equal(readSeason().level,3);assert(Number.isFinite(qualifyingTime(1)));
+ It();ma=3;an(true);assert.equal(readSeason().level,3);
+ assert.equal(readSeason().round,0);It();assert.equal(pl("start").textContent,"Championship");
+ const firstRound=readSeason(),order=re.map(r=>r.i);
+ memorySeason={...firstRound,round:1,circuit:firstRound.order[1],grid:order,standings:order};
+ h6();assert.equal(pl("start").textContent,"Resume · R2");
+ memorySeason=firstRound;restoreSeason(firstRound);assert(Number.isFinite(qualifyingTime(1)));
  console.log("Contracts, class progression, liveries, medals and Phantom championship passed");
  highlights=[];
  for(let k=0;k<13500;k++){

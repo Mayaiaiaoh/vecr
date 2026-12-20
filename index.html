@@ -20,9 +20,21 @@
 #toolDock #full:is(:active,:focus-visible){animation:none;opacity:1}
 @keyframes fadeFull{from{opacity:1}to{opacity:.18}}
 @media(prefers-reduced-motion:reduce){#toolDock #full{animation-duration:0s}}
-#tools #musicButton{display:grid;place-items:center;padding:0;border:1px solid #96dfff55;border-radius:5px;background:#07142ad9}
+#tools #musicButton{
+  display:grid;place-items:center;flex:0 0 44px;width:44px;height:44px;padding:0;
+  border:0;border-radius:5px;background:#07142a12;opacity:1;
+  animation:fadeFull .4s 3s forwards
+}
+@keyframes revealDisc{from{opacity:.18}to{opacity:1}}
+#tools #musicButton:is(:active,:focus-visible,[aria-expanded=true]),
+#musicShelf:has(#nowPlaying[data-state="playing"]:not([hidden])) #musicButton{
+  animation:revealDisc .16s ease-out;opacity:1
+}
+@media(prefers-reduced-motion:reduce){
+  #tools #musicButton{animation-duration:0s!important}
+}
 #musicButton::before{content:"";width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#071428 10%,#e1ff39 11% 19%,#112638 20% 24%,transparent 25% 62%,#e4ffff 64%,#7591b8 68%),conic-gradient(#a4b4d3,#efffff,#72e8ff,#ce8ffa,#819cbd,#fffed4,#9fffe7,#a4b4d3);box-shadow:0 0 9px #67eaff33}
-#musicButton:hover,#musicButton:focus-visible{border-color:var(--acid);background:#173458}
+#tools #musicButton:focus-visible{outline:2px solid var(--acid);outline-offset:-2px}
 #toolDock:has(#nowPlaying[data-state]) #musicButton::before{animation:discSpin 2.3s linear infinite}
 #toolDock:has(#nowPlaying[data-state="loading"]) #musicButton::before{animation-duration:.95s}
 #toolDock:has(#nowPlaying[hidden]) #musicButton::before{animation:none}
@@ -73,7 +85,16 @@
   #songDrawer{padding:6px 8px}
   #nowPlaying strong{font-size:12px;margin:0 0 2px}
 }
-@media(orientation:portrait){#nowPlaying{width:min(38vw,194px)}}
+@media(orientation:portrait){
+  #nowPlaying{width:min(38vw,194px)}
+  body{--playlistSize:clamp(134px,calc(50dvh - 150px),320px)}
+  #menu:not([hidden],[inert])~#toolDock #musicPicker{--musicHeight:var(--playlistSize)}
+  #menu:not([hidden],[inert]):has(~#toolDock #musicPicker:not([hidden])){
+    top:calc(max(4%,env(safe-area-inset-top)) + 52px + var(--playlistSize));
+    bottom:max(2dvh,env(safe-area-inset-bottom));height:auto;transform:none;scrollbar-width:none
+  }
+  #menu:has(~#toolDock #musicPicker:not([hidden]))>:is(h1,.label,#description,#records){display:none}
+}
 #circuitWipe:not([hidden]){display:grid;place-content:center;position:fixed;inset:0 -12vh;z-index:9999;pointer-events:none;text-align:center;transform:skewX(-10deg);background:repeating-linear-gradient(90deg,transparent 0 7vw,#83e7ff08 7vw calc(7vw + 1px)),linear-gradient(110deg,#07122b 10%,#13365a,#070e23 90%);border-inline:5px solid #84fff3;box-shadow:0 0 25px #2cfcea,inset 14px 0 #145376,inset -14px 0 #145376}
 #circuitWipe img{width:min(44vw,48vh,260px);height:auto;transform:skewX(10deg);filter:drop-shadow(0 8px 24px #03132c99)}
 #demoNotice:not([hidden]){position:fixed;inset:0;z-index:120;display:grid;justify-items:center;align-items:end;padding-bottom:max(8vh,env(safe-area-inset-bottom));background:linear-gradient(transparent 68%,#03091988);cursor:pointer}
@@ -137,6 +158,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
     max-height:calc(100dvh - max(4dvh,env(safe-area-inset-top)) - 56px)
   }
   body:has(#tools .doneLogo) #nowPlaying{display:none}
+  body:has(#tools .doneLogo) #musicButton:not([aria-expanded=true],:focus-visible,:active){animation:fadeFull .4s 3s forwards}
 }
 #tools #setupLogo,#tools #pause{width:44px;padding:3px}
 #setupLogo img,#pause img{display:block;width:100%;height:100%;pointer-events:none}
@@ -589,7 +611,10 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 @media(orientation:landscape) and (max-height:550px),(orientation:landscape) and (pointer:coarse){
  #menuRecords:not([hidden])~#toolDock #full{top:0;right:calc(100% + var(--toolGap,8px))}
 }
-#menuRecords:not([hidden])~#toolDock #nowPlaying{display:none}
+@media(orientation:landscape){
+ #menuRecords:not([hidden])~#toolDock #nowPlaying{display:none}
+ #menuRecords:not([hidden])~#toolDock #musicButton:not([aria-expanded=true],:focus-visible,:active){animation:fadeFull .4s 3s forwards}
+}
 #menuRecords{
   position:fixed;z-index:6;left:var(--boardStart,52vw);right:2vw;top:53%;transform:translateY(-50%);
   max-width:820px;margin:auto;max-height:76vh;max-height:min(76dvh,calc(98dvh - 100px));overflow:auto;scrollbar-width:none;
@@ -610,8 +635,13 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
  #menuRecords .recordRanks li{font-size:min(5.4cqw,2.7vh);padding:.2em .1em}
  #menuRecords .recordTabs{margin-bottom:4px}
  #menuRecords .recordTabs button{padding:6px}
- #menu.withRecords:not([hidden]){top:50%;transform:none;height:48vh;height:48dvh;max-height:48dvh;overflow-y:auto}
- #menu.withRecords :is(h1,.label,#description,#records){display:none}
+ #menu.withRecords:not([hidden]){
+   top:var(--recordsEnd,49dvh);bottom:max(2dvh,env(safe-area-inset-bottom));transform:none;
+   height:auto;max-height:none;overflow-y:auto
+ }
+ #menu.withRecords :is(.label,#description,#records),#menu.withRecords h1 svg:first-child{display:none}
+ #menu.withRecords h1{margin:6px auto 0;width:min(100%,42dvh)}
+ #menu.withRecords h1 svg.wideLogo{display:block}
  #menu.withRecords #tracks button{min-height:32px}
  #menu.withRecords #tracks button svg{max-height:32px}
 }
@@ -809,6 +839,9 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 }
 @media(orientation:portrait) and (max-width:900px){
   #menu{top:7%;transform:none}
+  #menu.withRecords{scrollbar-width:none}
+  #menu.withRecords #tracks{grid-template-rows:repeat(4,minmax(32px,1fr))}
+  #menu.withRecords #tracks button{min-height:32px}
   #menu #tracks{grid-template-rows:repeat(4,minmax(42px,1fr))}
   #menu #tracks button svg{max-height:76px}
 }
@@ -18075,11 +18108,11 @@ function fitMusicPicker(){
   const inset=Math.max(full?.width?full.width+3:0,Math.min(tools.right-disc.right,tools.right-196));
   picker.style.setProperty("--musicInset",inset+"px");
   let room="",drop="",height="";
-  if(tracks?.width){
+  if(tracks?.width&&innerWidth>innerHeight){
     const beside=Math.floor(tools.right-inset-tracks.right-10);
     if(beside>=186)room=beside+"px";
     else{
-      // On phones, use the larger clear area above or below the circuit grid.
+      // On narrow landscape screens use the larger gap around the circuit grid.
       const top=tools.bottom+parseFloat(getComputedStyle(pl("toolDock")).rowGap);
       const above=tracks.top-top-10,below=innerHeight-tracks.bottom-20;
       if(above>=below)height=above+"px";
@@ -19243,7 +19276,7 @@ function pauseMenu() {
   const options={Resume:tn,"Photo mode":openStudio,"Race setup":pl("setup").onclick};
   options["Driver settings"]=driverSettings;
   if(El.ghostRun)options["GHOST · "+(ghostVisible()?"ON":"OFF")]=flipGhost;
-  const ghost=ghostVisible()?El.ghostRun:null;
+  const ghost=El.ghostRun&&ghostVisible()?El.ghostRun:null;
   const label=ghost?.pace?"Estimated pace":"Recorded ghost";
   const time=ghost?'<span class="ghostTime" title="'+label+'"><svg viewBox="0 0 64 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 23l11-7 13-3 9-9h10l6 8 10 3-3 10-16 5-22-1zM2 23l20-3 12-5 17-3 7 13-18-4-20 8 2-9 4-7 8 2 6 6 2 9M26 13l15-6 4-3m-4 3 1 7m-29 2 9 4m18 1 11-9M8 9h17M4 13h11"/></svg><span aria-label="'+label+' time">'+clockText(ghost.time)+'</span></span>':"";
   const round=Oe?"<p>Round "+(dt+1)+(seasonStored?" saved. Resume from this grid after leaving.":" · Tab only. Storage unavailable.")+"</p>":"";
@@ -19696,7 +19729,11 @@ function fitMenuNames(){
   fitMusicPicker();
   if(menuRecordTrack!==null){
     const bounds=pl("menu").getBoundingClientRect?.();
-    if(bounds)pl("menuRecords").style.setProperty("--boardStart",(bounds.right+12)+"px");
+    if(bounds){
+      const board=pl("menuRecords");
+      board.style.setProperty("--boardStart",(bounds.right+12)+"px");
+      if(innerWidth<=innerHeight)pl("menu").style.setProperty("--recordsEnd",Math.ceil(board.getBoundingClientRect().bottom)+"px");
+    }
   }
   for(const [button,caption] of [[pl("single"),pl("raceCaption")],[pl("showRecords"),pl("recordsCaption")]]){
     if(button.clientWidth&&caption.offsetWidth)caption.style.transform="scaleX("+Math.min(1,(button.clientWidth-18)/caption.offsetWidth)+")";
@@ -19717,6 +19754,7 @@ function fitMenuNames(){
 if(typeof ResizeObserver!=="undefined"){
   const resizeNames=new ResizeObserver(fitMenuNames);
   resizeNames.observe(pl("menu"));
+  resizeNames.observe(pl("menuRecords"));
   resizeNames.observe(pl("tools"));
   for(const button of pl("tracks").children)resizeNames.observe(button);
 }
@@ -19728,7 +19766,7 @@ function h6(){
   }
   mapZoom=1;mapTouches.clear();
   const save=readSeason();
-  pl("start").textContent=save?"Resume · R"+(save.round+1):"Championship";
+  pl("start").textContent=save?.round>0?"Resume · R"+(save.round+1):"Championship";
   document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$);
   pl("mapPanel").style.setProperty("--route","#"+Je[Qi][3].toString(16).padStart(6,"0"));
   Ha[0]!==le&&(Ha=Um());let $=[Qi,le,teamIndex,...fitted.map(e=>e.id),paintKey(),Ne,conditions().sky,conditions().weather,trial?"solo":"grid",El.ghostRun?.time,El.ghostRun?.model,El.ghostRun?.pace,...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,re.forEach(car=>{if(!Fe)Object.assign(car,sa(car.slot,qi))}),ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of trackButtons)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=constructorFor().name+" · "+de[le][0]+" <b>//</b> "+["Rookie","Pro","Elite","Phantom"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race");fitMenuNames()}// Save render data only. Replays never step the simulation or award points.
@@ -20891,7 +20929,7 @@ function dismissMenuRecords(){
 // Consume the outside click so it cannot launch a race or open another menu.
 // Also block pointer gestures that start on the vehicle or map before the click.
 function outsideMenuRecords(event){
-  if(menuRecordTrack===null||event.target.closest?.("#menuRecords,#tracks button,#showRecords"))return;
+  if(menuRecordTrack===null||event.target.closest?.("#menuRecords,#tracks button,#showRecords,#musicShelf"))return;
   event.stopPropagation();
   if(event.type==="click"){
     event.preventDefault();
