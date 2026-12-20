@@ -2282,6 +2282,7 @@ function exerciseEvents(){
  for(const type of ["lap","race"]){
    const board=recordRanks(Qi,type,"menu-");
    assert(!board.includes("<small>"));
+   assert.deepEqual(Array.from(board.matchAll(/(\d+)<\/b><strong>/g),m=>m[1]),["1","2","3","4","5"]);
    assert(board.includes('fill="url(#menu-tag-0-shine)"'));
    assert(board.includes('fill="url(#menu-clock-0-shine)"'));
  }

@@ -512,6 +512,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 .recordRanks strong .arcadeFront{fill:#091121}
 .recordRanks .clock .arcadeSide{fill:var(--edge);stroke:var(--edge);stroke-width:.82}
 .recordRanks .clock .arcadeFront{stroke:var(--metal);stroke-width:.36}
+.recordRanks strong{margin-inline-start:.28em}
 .recordRanks strong .arcadeFace{height:1.08em}
 .recordRanks strong .arcadeSide{transform:translateX(.25px)}
 @media(prefers-reduced-motion:no-preference){
@@ -19978,7 +19979,7 @@ function recordRanks(id,type,prefix=""){
     const name=row?recordHolder(row.tag):"—",clock=row?clockText(row.time):"—";
     const stamp=row?.date?'<time class="stamp" datetime="'+row.date+'">'+recordDay.format(new Date(row.date+"T00:00:00Z"))+'</time>':
       '<span class="stamp">'+(row?'—':'')+'</span>';
-    return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+String(i+1).padStart(2,"0")+'</b>'+
+    return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+(i+1)+'</b>'+
       '<strong>'+(row?arcadeFace(name,prefix+'tag-'+i):name)+'</strong>'+
       (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock">'+arcadeFace(clock,prefix+'clock-'+i)+'</time>':'<span>—</span>')+stamp+'</li>';
   }).join("")+'</ol>';
