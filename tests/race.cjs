@@ -1926,7 +1926,7 @@ function exerciseMenu(){
   toggle.onclick();onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
   assert(board.hidden&&_l==="menu");
   toggle.onclick();
-  for(const inside of ["#menuRecords","#tracks button","#showRecords","#musicShelf"])
+  for(const inside of ["#menuRecords","#tracks button","#showRecords","#musicShelf","#musicPicker"])
     outsideMenuRecords({type:"click",target:{closest:selectors=>selectors.split(",").includes(inside)}});
   assert(!board.hidden);
   let stopped=0,prevented=false;
@@ -2470,11 +2470,23 @@ function exerciseEvents(){
  toggleBoard();assert(visibleBoard());
  pl("timingTower").querySelector("button").onclick();assert(!visibleBoard());
  assert(!pl("podiumRecords").hidden);
+ const times=circuitBook(Qi).top;
+ assert(logTime("lap",.72));assert(!logTime("lap",.84));
+ assert(!logTime("lap",.84)); // Duplicate entries never add a highlight.
+ const newRanks=html=>Array.from(html.matchAll(/class="newRank"[^>]*>([1-5])</g),m=>m[1]).join();
+ assert.equal(newRanks(recordTables(Qi,"menu-")),"");
  pl("podiumRecords").onclick();toggleBoard();assert(!visibleBoard());
  assert(pl("ceremony").hidden&&pl("panel").innerHTML.includes("Fastest laps"));
+ assert.match(pl("panel").innerHTML,/<\/svg><span class="newRank"[^>]*>1<\/span>/);
+ assert.equal(newRanks(pl("panel").innerHTML),times.lap.flatMap((row,i)=>El.placedTimes.includes(row)?[i+1]:[]).join());
+ pl("raceTab").onclick();
+ assert.equal(newRanks(pl("recordRanks").innerHTML),"1");
+ pl("lapTab").onclick();assert(newRanks(pl("recordRanks").innerHTML).includes("2"));
  pl("panel").children.findLast(b=>b.textContent==="Podium").onclick();
  assert(!pl("ceremony").hidden&&pl("panel").hidden);
  assert(pl("setupLogo").classList.contains("homeLogo"));pl("setupLogo").onclick();assert.equal(_l,"menu");
+ assert.equal(newRanks(recordTables(Qi,"menu-")),"");
+ Wm();assert.equal(newRanks(recordRanks(Qi,"lap")),"");
  console.log("Direct podium, charge bolts, projected lights, adaptive quality and close passes passed");
  console.log("Daily ghost isolation, sector splits, elimination, weather, damage, wake, replay, rivalry and voice preview passed");
 }

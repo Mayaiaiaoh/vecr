@@ -89,11 +89,11 @@
   #nowPlaying{width:min(38vw,194px)}
   body{--playlistSize:clamp(134px,calc(50dvh - 150px),320px)}
   #menu:not([hidden],[inert])~#toolDock #musicPicker{--musicHeight:var(--playlistSize)}
-  #menu:not([hidden],[inert]):has(~#toolDock #musicPicker:not([hidden])){
+  #menu:not([hidden],[inert],.withRecords):has(~#toolDock #musicPicker:not([hidden])){
     top:calc(max(4%,env(safe-area-inset-top)) + 52px + var(--playlistSize));
     bottom:max(2dvh,env(safe-area-inset-bottom));height:auto;transform:none;scrollbar-width:none
   }
-  #menu:has(~#toolDock #musicPicker:not([hidden]))>:is(h1,.label,#description,#records){display:none}
+  #menu:not(.withRecords):has(~#toolDock #musicPicker:not([hidden]))>:is(h1,.label,#description,#records){display:none}
 }
 #circuitWipe:not([hidden]){display:grid;place-content:center;position:fixed;inset:0 -12vh;z-index:9999;pointer-events:none;text-align:center;transform:skewX(-10deg);background:repeating-linear-gradient(90deg,transparent 0 7vw,#83e7ff08 7vw calc(7vw + 1px)),linear-gradient(110deg,#07122b 10%,#13365a,#070e23 90%);border-inline:5px solid #84fff3;box-shadow:0 0 25px #2cfcea,inset 14px 0 #145376,inset -14px 0 #145376}
 #circuitWipe img{width:min(44vw,48vh,260px);height:auto;transform:skewX(10deg);filter:drop-shadow(0 8px 24px #03132c99)}
@@ -561,6 +561,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 .recordRanks li:nth-child(5){--rank-size:.82;--metal:var(--fifth)}
 .recordRanks li.vacant{--metal:#b4c6db;opacity:.72}
 .recordRanks b{text-align:center;font-size:.72em;text-shadow:0 2px 0 #17202e,0 3px 6px #000}
+.recordRanks b .newRank{color:#ff4141}
 .recordRanks b svg{display:block;margin:auto;width:1.05em;height:.65em;fill:currentColor;filter:drop-shadow(0 2px #81440b)}
 .recordRanks strong,.recordRanks .clock{position:relative;white-space:nowrap;justify-self:center;max-width:100%;text-align:center}
 /* Reset the global icon stroke. Only the outer bevel layers carry an outline. */
@@ -773,7 +774,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <div id="toolDock"><div id="tools"><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 <section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 17 6 19 6h2m-3-3 3 3-3 3"/></svg></button><button id="pauseMusic" type="button" aria-label="Pause music" title="Pause music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pauseBars" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="playTriangle" d="M6 3v18l14-9z"/></svg></button><button id="sound" type="button" aria-label="Mute all game audio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path class="waves" d="M15.5 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/><path class="muted" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
 <header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span><div id="finishLapCall" role="status" hidden></div><div id="bestBanner" class="bestMetal" hidden></div></header>
-<footer><small id="podiumDetail"></small><div id="winners"></div>
+<footer><div id="podiumSummary"><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
   <small id="recordCaption" aria-live="polite"></small>
   <form id="recordEntry" hidden>
@@ -781,7 +782,8 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
     <button id="recordSave" type="submit" disabled>Save</button>
   </form>
 </div>
-<nav><button id="advance"></button><button hidden id="podiumRecords">Records</button><button hidden id="watchReplay">Replay</button><button id="viewBoard" aria-controls="timingTower" aria-expanded="false">Results</button><button hidden id="seriesBoard">Standings</button><button id="returnMenu">Main menu</button></nav></footer>
+</div>
+<nav id="podiumActions"><button id="advance"></button><button hidden id="podiumRecords">Records</button><button hidden id="watchReplay">Replay</button><button id="viewBoard" aria-controls="timingTower" aria-expanded="false">Results</button><button hidden id="seriesBoard">Standings</button><button id="returnMenu">Main menu</button></nav></footer>
 </div><style>
 #recordStrip{display:flex;width:fit-content;max-width:96vw;margin:0 auto 1vh;align-items:center;justify-content:center;flex-wrap:wrap;gap:4px 10px;padding:4px 8px;border-left:3px solid var(--acid);background:#061327f5;box-sizing:border-box}
 #ceremony #recordCaption{color:#b7f4ff;letter-spacing:.035em;text-transform:uppercase}
@@ -926,7 +928,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   body:has(#timingTower.finishBoard.expanded){--boardWidth:min(55vw,440px)}
   #timingTower.finishBoard{
     left:var(--boardLeft);width:var(--boardWidth);top:max(6px,env(safe-area-inset-top));
-    bottom:max(6px,env(safe-area-inset-bottom));max-height:none;
+    bottom:max(6px,env(safe-area-inset-bottom),var(--actionsClearance,0px));max-height:none;
     transform:translateX(calc(-125% - env(safe-area-inset-left)))
   }
   #timingTower.finishBoard.show{transform:translateX(0)}
@@ -937,9 +939,10 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
     margin-left:calc(var(--boardLeft) + var(--boardWidth) + 6px);
     margin-right:calc(110px + env(safe-area-inset-right))
   }
-  body:has(#timingTower.finishBoard.show) #ceremony footer{
+  #ceremony footer{position:absolute;bottom:0;left:0;right:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
+  body:has(#timingTower.finishBoard.show) #podiumSummary{
     margin-left:calc(var(--boardLeft) + var(--boardWidth) + 6px);
-    margin-right:max(6px,env(safe-area-inset-right));padding-bottom:max(6px,env(safe-area-inset-bottom))
+    margin-right:max(6px,env(safe-area-inset-right))
   }
   body:has(#timingTower.finishBoard.show) :is(#winners,#recordStrip){max-width:100%}
   @media(max-width:720px){
@@ -951,7 +954,8 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
     body:has(#timingTower.finishBoard.expanded.show) #ceremony h2{font-size:20px}
     body:has(#timingTower.finishBoard.expanded.show) #finishLapCall{font-size:12px}
   }
-  body:has(#timingTower.finishBoard.show) #ceremony nav button{padding:8px 6px}
+  #ceremony nav{padding-inline:max(4px,env(safe-area-inset-left),env(safe-area-inset-right))}
+  #ceremony nav button{padding:8px 6px}
 }
 @media(prefers-reduced-motion:reduce){#timingTower{transition:none}}
 /* Keep the clock centred when the compact HUD switches to a second row. */
@@ -18127,7 +18131,7 @@ function fitMusicPicker(){
   picker.style.setProperty("--musicHeight",height);
 }
 function openTrackList(){
-  closeMenuRecords();
+  if(innerWidth>innerHeight)closeMenuRecords();
   if(songAnnounced)hideSong();
   pl("musicPicker").hidden=false;
   fitMusicPicker();
@@ -19752,6 +19756,17 @@ function fitMenuNames(){
   }
 }
 if(typeof ResizeObserver!=="undefined"){
+  // Keep the centred buttons stationary. Shorten the board only where it would cover them.
+  const actions=pl("podiumActions"),towerPanel=pl("timingTower");
+  const fitPodium=new ResizeObserver(()=>{
+    const row=actions.getBoundingClientRect();
+    const right=towerPanel.offsetLeft+towerPanel.offsetWidth;
+    const overlaps=row.height&&Array.from(actions.children).some(button=>
+      !button.hidden&&button.getBoundingClientRect().left<right+5);
+    towerPanel.style.setProperty("--actionsClearance",overlaps?Math.ceil(innerHeight-row.top+5)+"px":"0px");
+  });
+  fitPodium.observe(actions);
+  fitPodium.observe(towerPanel);
   const resizeNames=new ResizeObserver(fitMenuNames);
   resizeNames.observe(pl("menu"));
   resizeNames.observe(pl("menuRecords"));
@@ -20870,11 +20885,14 @@ function recordRanks(id,type,prefix=""){
   const rows=circuitBook(id).top[type],lap=type==="lap";
   return '<ol aria-label="'+(lap?'Fastest laps':'Fastest race times')+'">'+Array.from({length:5},(_,i)=>{
     const row=rows[i],leader=i===0&&row;
+    // Match the actual rows earned in this race, even after a faster lap changes their order.
+    const fresh=row&&!prefix&&_l==="end"&&id===Qi&&El.placedTimes?.includes(row);
+    const position=fresh?'<span class="newRank" aria-label="New record, position '+(i+1)+'">'+(i+1)+'</span>':i+1;
     const crown=leader?'<svg aria-hidden="true" viewBox="0 0 36 22"><path d="M2 3l9 7L18 0l7 10 9-7-4 13H6zm4 15h24v3H6z"/></svg>':'';
     const name=row?recordHolder(row.tag):"—",clock=row?clockText(row.time):"—";
     const stamp=row?.date?'<time class="stamp" datetime="'+row.date+'">'+recordDay.format(new Date(row.date+"T00:00:00Z"))+'</time>':
       '<span class="stamp">'+(row?'—':'')+'</span>';
-    return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+(i+1)+'</b>'+
+    return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+position+'</b>'+
       '<strong>'+(row?arcadeFace(name,prefix+'tag-'+i):name)+'</strong>'+
       (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock">'+arcadeFace(clock,prefix+'clock-'+i)+'</time>':'<span class="clock">—</span>')+stamp+'</li>';
   }).join("")+'</ol>';
@@ -20929,7 +20947,7 @@ function dismissMenuRecords(){
 // Consume the outside click so it cannot launch a race or open another menu.
 // Also block pointer gestures that start on the vehicle or map before the click.
 function outsideMenuRecords(event){
-  if(menuRecordTrack===null||event.target.closest?.("#menuRecords,#tracks button,#showRecords,#musicShelf"))return;
+  if(menuRecordTrack===null||event.target.closest?.("#menuRecords,#tracks button,#showRecords,#musicShelf,#musicPicker"))return;
   event.stopPropagation();
   if(event.type==="click"){
     event.preventDefault();

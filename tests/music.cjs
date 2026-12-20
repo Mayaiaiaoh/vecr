@@ -24,7 +24,7 @@ class Audio {
   play(){this.paused=false;return Promise.resolve()}
 }
 const state={innerWidth:1024,innerHeight:800,getComputedStyle:()=>({rowGap:"8px"}),localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false,fullscreenEnabled:true},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
-  gi:noop,driveSound:null,stopCall:noop,closeMenuRecords:noop,raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
+  gi:noop,driveSound:null,stopCall:noop,closeMenuRecords:()=>{pl("menuRecords").hidden=true},raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
@@ -118,7 +118,13 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   assert.equal(picker.style["--musicRoom"],"");
   assert.equal(picker.style["--musicDrop"],"490px");
   assert.equal(picker.style["--musicHeight"],"220px");
-  innerWidth=390;fitMusicPicker();
+  innerWidth=390;closeTrackList();
+  pl("menuRecords").hidden=false;
+  pl("musicButton").onclick();
+  assert(!picker.hidden&&!pl("menuRecords").hidden);
+  pl("musicButton").onclick();
+  assert(picker.hidden&&!pl("menuRecords").hidden);
+  pl("musicButton").onclick();
   assert.equal(picker.style["--musicDrop"],"");
   assert.equal(picker.style["--musicHeight"],"");
   innerWidth=1024;grid.top=320;grid.bottom=650;
