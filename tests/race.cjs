@@ -1999,7 +1999,8 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,20);
+      assert.equal(markup.split("<select ").length-1,25);
+      for(const name of Object.values(presentationLabels))assert(markup.includes('aria-label="'+name+'"'));
       assert(markup.includes('aria-label="Music tempo"><option >Original</option><option selected>Dynamic</option>'));
       assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
       assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
@@ -2105,14 +2106,17 @@ function exerciseAreas(){
   }
   // Switch cameras mid-boost, including a paused finish photo, then return to live racing.
   wm=4;effectsBudget=0;
-  const border=(replay,boost=1)=>{
-    fx.draw(scene,camera,ship,{power:1,v:35,lean:.4},1,boost,3,false,world,replay);
+  const border=(replay,boost=1,mode=replay?"replay":"race")=>{
+    fx.draw(scene,camera,ship,{power:1,v:35,lean:.4},1,boost,3,false,world,showBoostBorder(mode,replay));
     const {velocity,vapour}=frames.at(-1).children[0].material.uniforms;
     assert(velocity.value>0);
     return vapour.value;
   };
   const live=border();
   assert(live>0);
+  assert.equal(border(null,1,"demo"),0);
+  assert.equal(border(null,0,"demo"),0);
+  assert.equal(border(),live);
   replayViews.forEach(({name},view)=>{
     assert.equal(border({view}),name==="Chase"?live:0,name);
     if(name!=="Chase")assert.equal(border({view},0),0,name);
@@ -2270,6 +2274,10 @@ function exerciseEvents(){
  assert(!circuitBook(Qi).lapTag);
  assert(!logTime("race",126));assert.equal(circuitBook(Qi).raceTag,"AB12");
  assert(logTime("race",120));assert(logTime("lap",37));
+ podiumRecord();
+ assert(pl("bestBanner").textContent.includes("−6.000s")&&pl("bestBanner").textContent.includes("−3.000s"));
+ apex.celebrateBest=0;podiumRecord();assert(pl("bestBanner").hidden&&!entry.hidden);
+ apex.celebrateBest=1;
  podiumRecord();assert(!entry.hidden&&!pl("recordSave").disabled);
  tag.value="a!2";tag.oninput();submit();assert(!entry.hidden&&!circuitBook(Qi).raceTag);
  podiumRecord();assert.equal(tag.value,"A2");
@@ -2535,7 +2543,14 @@ function exerciseOffline(){
  const at=t=>{renderCut({t},samples,.016);return position};
  assert(Math.abs(at(1.001)-2*at(1)+at(.999))<.00001);
  ln.draw=original;
- reel.t=reel.end-1;drawReplay(.1);assert(Math.abs(reel.end-reel.t-.97)<.001);
+ reel.photo=false;reel.bestFinish=false;
+ reel.t=reel.end-1;drawReplay(.1);assert(Math.abs(reel.end-reel.t-.9)<.001);
+ reel.photo=true;reel.t=reel.end-1;drawReplay(.1);assert(Math.abs(reel.end-reel.t-.97)<.001);
+ apex.slowFinish=0;assert.equal(replayRate(reel),1);apex.slowFinish=1;
+ reel.manual=false;reel.t=reel.end-.5;drawReplay(.01);assert(reel.shot.line);
+ assert(!showBoostBorder("replay",reel));
+ apex.raceDirector=0;drawReplay(0);assert(!reel.shot);apex.raceDirector=1;
+ nextReplayView();drawReplay(0);assert(!reel.shot);
  reel.t=reel.end;drawReplay(.05);drawReplay(1);assert.equal(_l,"end");assert(!reel);
  for(const [id,k] of [[1,450],[2,1350],[3,340],[4,166],[8,269],[10,626],[12,205]]){
    const scene=new it,t=yc(id),show=circuitMoment(scene,t,id);
@@ -3626,6 +3641,24 @@ function exerciseRiviera(){
 
 function exerciseUpgrade(){
   Qi=31;an(false);Ym=true;_l="count";gridWaiting=true;
+  const prefs=new Map(),savedStorage=localStorage;
+  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)};
+  const panel=pl("panel"),query=panel.querySelectorAll;
+  const controls=Object.keys(presentationLabels).map(option=>({dataset:{option},selectedIndex:0}));
+  panel.querySelectorAll=selector=>selector==="[data-option]"?controls:[];
+  bindApex();
+  for(const control of controls){
+    control.onchange();
+    assert.equal(JSON.parse(prefs.get("vecr.apex.1"))[control.dataset.option],0);
+    control.selectedIndex=1;control.onchange();
+  }
+  panel.querySelectorAll=query;localStorage=savedStorage;
+  assert(flyover);f2(.016);
+  assert(pl("tourStats").textContent.includes("km")&&pl("tourRegion").textContent===Je[Qi][1]);
+  pl("tourSkip").onclick();assert(!flyover&&gridWaiting);
+  gridIntro();assert(!flyover);
+  introducedCircuits.delete(Qi);apex.circuitIntro=0;gridIntro();assert(!flyover);
+  apex.circuitIntro=1;
   pl("tourStart").onclick();assert(flyover);
   for(const t of [0,3,6,8]){
     flyover.t=t;f2(.016);
@@ -3721,6 +3754,17 @@ function exerciseEngines(){
   engineLevel=0;sound.update();assert.equal(levels[1].value,0);
   an(false);assert.equal(El.model,le);f2(.016);assert.equal(window.testShip.engine.id,"grid");
   _l="race";
+  const weather=apex.weather;
+  engineLevel=1;ft=false;El.x=.96;El.v=30;apex.weather=2;
+  apex.environmentAudio=0;ctx.currentTime+=.1;sound.update();const dry=levels.map(p=>p.value);
+  apex.environmentAudio=1;ctx.currentTime+=.1;sound.update();
+  // The normal motor oscillates with audio time. Compare only channels that
+  // were silent before switching on the wet-weather and wall reflections.
+  const ambient=levels.filter((p,i)=>dry[i]===0&&p.value>0);
+  assert(ambient.length>=2);
+  apex.environmentAudio=0;ctx.currentTime+=.1;sound.update();
+  assert(ambient.every(p=>p.value===0));
+  apex.environmentAudio=1;apex.weather=weather;
   El.crossings=2;assert.equal(raceTempo(),1);
   El.crossings=3;El.s=11+2.25*Gc;
   racePlayer={paused:false,playbackRate:1,currentTime:51};
@@ -3865,6 +3909,13 @@ function exerciseCups(){
   assert(!arcadeFace("00:12.345","clock-0").includes("arcadeCase"));
   const frames=[0,6,12,21].map(t=>({t,cars:[{s:t*2,carStrike:t>=12?12:null},{s:5+t}]}));
   assert.equal(replayClips(frames).map(x=>x.label).join(),"Overtake,Contact,Finish");
+  assert(replayClips(frames,16).some(c=>c.label==="Best lap"&&c.start<16&&c.until>16));
+  assert.equal(replayClips(frames,6).length,3);
+  highlights=frames;openReplay(()=>{});
+  for(const [t,name] of [[6,"Low pass"],[12,"Contact cam"],[20.9,"Trackside"]]){
+    reel.t=t;assert.equal(directorShot(reel).name,name);
+  }
+  pl("leaveReplay").onclick();highlights=[];
   const oldWeather=apex.weather;apex.weather=0;
   assert(circuitWeather(31,49).wet>circuitWeather(31,115).wet);
   apex.weather=oldWeather;

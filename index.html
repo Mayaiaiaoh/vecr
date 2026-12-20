@@ -451,6 +451,17 @@ svg.teamMark{display:inline-block;height:1em;width:auto;max-width:100%;vertical-
 </style>
 <style>
 #ceremony{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;text-align:center;pointer-events:none;background:linear-gradient(#040b21db,transparent 34%,transparent 53%,#02071af5 91%);text-transform:uppercase;text-shadow:0 2px 6px #020713}
+#bestBanner:not([hidden]){width:fit-content;max-width:96vw;margin:.35em auto 0}
+.bestMetal{font:900 clamp(12px,min(2.55vw,3vh),30px)/1.15 "Arial Black",Arial,sans-serif;text-transform:uppercase;
+  color:#ffdc70;letter-spacing:.035em;text-shadow:0 2px #82440a,0 3px 5px #08061c}
+@supports(background-clip:text){
+ .bestMetal{background:linear-gradient(165deg,#ffe183 10%,#fff9cf 32%,#ffb421 59%,#fff0a4 86%);background-clip:text;color:transparent;
+  text-shadow:none;filter:drop-shadow(0 2px #844105) drop-shadow(0 2px 3px #04091e)}
+}
+@media(prefers-reduced-motion:no-preference){
+ .bestMetal{animation:bestArrival .64s ease-out both}
+ @keyframes bestArrival{from{transform:perspective(16em) rotateX(-50deg) scale(.72);opacity:0}70%{transform:scale(1.06)}to{transform:none;opacity:1}}
+}
 #ceremony header{padding-top:max(3vh,env(safe-area-inset-top))}
 #ceremony h2{font-size:clamp(26px,min(8vh,9vw),84px);letter-spacing:-.055em;margin:.25vh 0}
 #ceremony small,#ceremony span{font:bold clamp(10px,1.7vh,16px) monospace;letter-spacing:.09em}
@@ -702,7 +713,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
 <section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button">Shuffle</button><button id="pauseMusic" type="button">Pause</button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
-<header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span></header>
+<header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span><div id="bestBanner" class="bestMetal" hidden></div></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
   <small id="recordCaption" aria-live="polite"></small>
@@ -891,12 +902,16 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #studio button,#tourBar button,#tourStart{padding:10px 12px;font:italic 900 clamp(11px,1.7vh,15px) Arial;pointer-events:auto}
 #exportPhoto{background:var(--acid);color:#041023}
 #tourBar{background:linear-gradient(#031328aa,transparent 24%,transparent 65%,#031328ee);display:flex;box-sizing:border-box;justify-content:space-between;align-items:end;padding:6vmin;gap:12px}
+#tourCard{display:grid;gap:.45em;text-transform:uppercase;text-shadow:0 2px 6px #010413}
+#tourCard small,#tourStats{font:800 clamp(10px,1.4vw,16px) monospace;letter-spacing:.1em}
+#tourCard small{color:var(--acid)}
+#tourStats{color:#a7edff}
 #tourTitle{font:italic 900 clamp(18px,3.4vw,48px) Arial;text-transform:uppercase;border-left:5px solid var(--acid);padding-left:12px}
 @media(max-width:620px){#studio{flex-direction:column;justify-content:flex-end}#lensControls{width:100%;max-height:35vh;max-height:35dvh}#studio nav{display:flex}#replayUI nav{flex-wrap:wrap}#launch{white-space:normal}#tourStart{display:block;margin:auto}}
 </style>
 <div id="studio" hidden><div id="lensControls"></div><nav><button id="exportPhoto">Save PNG</button><button id="lensHide">Hide controls</button><button id="photoExit">Back</button></nav></div>
-<div id="tourBar" hidden><strong id="tourTitle"></strong><button id="tourSkip">Skip</button></div>
-<div id="replayUI" hidden><strong id="replayTitle"></strong><span id="replayTime"></span>
+<div id="tourBar" hidden><div id="tourCard"><small id="tourRegion"></small><strong id="tourTitle"></strong><span id="tourStats"></span></div><button id="tourSkip">Skip</button></div>
+<div id="replayUI" hidden><strong id="replayTitle"></strong><span id="replayTime"></span><div id="replayBest" class="bestMetal" hidden></div>
 <nav><button id="replayToggle">Pause</button><button id="director">Highlights</button><button id="replayStudio">Photo mode</button><button id="finishPhoto">Finish photo</button><button id="leaveReplay">Podium</button></nav></div>
 <div id="panel" hidden></div>
 <script>/*The MIT License
@@ -8725,14 +8740,19 @@ function podiumParty(scene,base){
   };
 }
 // Shared driver preferences. The daily challenge always uses its original weather.
+const presentationLabels={
+  circuitIntro:"Circuit intros",raceDirector:"Replay director",slowFinish:"Finish slow motion",
+  celebrateBest:"Best-time effects",environmentAudio:"Environmental audio"
+};
 const apexOptions={
+  ...Object.fromEntries(Object.keys(presentationLabels).map(key=>[key,["Off","On"]])),
   sky:["Circuit","Sunrise","Daylight","Sunset","Night"],
   weather:["Dynamic","Clear","Rain"],
   steering:["Gentle","Standard","Sharp"],shake:["Off","Light","Full"],
   hud:["Compact","Standard","Large"],shift:["Off","On"],adaptive:["Fixed","Adaptive"],
   engineer:["Warnings","Race updates"]
 };
-const apex={sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
+const apex={circuitIntro:1,raceDirector:1,slowFinish:1,celebrateBest:1,environmentAudio:1,sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
 const actions={KeyA:"Left",KeyD:"Right",KeyW:"Thrust",KeyS:"Brake",KeyZ:"Left air brake",KeyX:"Right air brake",
   KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Morph",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyM:"Race board",KeyN:"Next music track",KeyP:"Pause"};
 const bindings=Object.fromEntries(Object.keys(actions).map(k=>[k,k]));
@@ -14425,7 +14445,7 @@ function radiancePass(renderer){
     full.dispose();small.dispose();full=small=null;
     uniforms.source.value=uniforms.zMap.value=uniforms.bright.value=null;
   }
-  function draw(scene,camera,ship,car,time,boost,view,menu,world,replay=null){
+  function draw(scene,camera,ship,car,time,boost,view,menu,world,showVapour=true){
     const focus=depthOfField&&!menu&&!studioShot&&!flyover&&effectsBudget!==2;
     const simple=!studioShot&&(wm<3||effectsBudget===2);
     if((simple&&!focus)||!renderer.setRenderTarget){
@@ -14448,8 +14468,6 @@ function radiancePass(renderer){
     uniforms.aperture.value=studioShot?.blur??0;
     uniforms.focusRange.value=studioShot?Math.max(1,studioShot.range+studioShot.focus):0;
     uniforms.velocity.value=studioShot||flyover||menu||calmFX?0:Math.min(1,Math.max(0,(car.v-13)/24)+(boost>0?.18:0)+.23*Math.abs(car.airPulse||0));
-    // Only forward-facing replay rigs get the blue edge lines, including during a bank.
-    const showVapour=!replay||(!replay.photoView&&replayViews[replay.view].boostBorder);
     uniforms.vapour.value=showVapour?uniforms.velocity.value*Math.min(1,(boost>0?.68:0)+.44*Math.abs(car.lean||0)):0;
     renderer.setRenderTarget(full);renderer.render(scene,camera);
     if(simple){
@@ -15942,7 +15960,7 @@ ghost(El.ghostRun&&ghostVisible()&&(u==="race"||u==="pause"));rostrum(u==="end",
 }
 if(flyover&&u==="count")gridTour(i,r,P,v);
 if(studioShot)photoPose(i,P);
-if(n.visible=!y&&K>0&&M.carStrike!==M.strike,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world,u==="replay"?reel:null)}return{build:I,resize:Z,draw:D,fireMenuJets,
+if(n.visible=!y&&K>0&&M.carStrike!==M.strike,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world,showBoostBorder(u))}return{build:I,resize:Z,draw:D,fireMenuJets,
   still(){
     const canvas=document.createElement("canvas");
     const pixels=wm<3?1920:2560,ratio=pixels/Math.max(s,d);
@@ -17149,6 +17167,18 @@ function makeDriveSound(ctx){
   const wind=voice("bandpass"),jet=voice("bandpass"),rub=voice("bandpass");
   const cheers=voice("bandpass"),voices=voice("bandpass");
   const pass=voice("triangle",pan||bus),rush=voice("bandpass",pan||bus);
+  // Short asymmetric wall returns sit ahead of the longer tunnel echoes.
+  const returns=[-1,1].map(side=>{
+    const delay=ctx.createDelay(.1),filter=ctx.createBiquadFilter(),level=ctx.createGain();
+    const speaker=ctx.createStereoPanner?.();
+    delay.delayTime.value=side<0?.021:.029;
+    filter.type="lowpass";level.gain.value=0;
+    bus.connect(delay).connect(filter).connect(level);
+    if(speaker){speaker.pan.value=side*.84;level.connect(speaker).connect(master)}
+    else level.connect(master);
+    return {side,filter,level};
+  });
+  const rainBed=voice("bandpass",master),cavity=voice("bandpass",master);
   const signature=voice("sine"),airTop=voice("bandpass"),spray=voice("bandpass");
   const core=voice("sine"),harmonic=voice("triangle"),surge=voice("sine"),vent=voice("bandpass");
   let previous=0,changed=0;
@@ -17216,6 +17246,16 @@ function makeDriveSound(ctx){
     const fast=h$((speed-.60)/.48,0,1);
     mix(airTop,2100+2400*fast,fast*fast*(cockpit?.028:.071)*(covered?.43:1)*(1-.57*tow));
     const water=preview||covered?0:surfaceWet;
+    const ambient=apex.environmentAudio&&!preview;
+    const rain=ambient&&!enclosed?circuitWeather(Qi,Fe).rain:0;
+    const shelter=ambient&&enclosed?1:0;
+    for(const {side,filter,level} of returns){
+      const proximity=ambient?h$((side*El.x-.42)/.58,0,1):0;
+      tune(filter.frequency,1150+proximity*2400+shelter*600,.09);
+      tune(level.gain,(.105*proximity**2+.055*shelter)*speed,.085);
+    }
+    mix(rainBed,3800+speed*1350,rain*(cockpit?.028:.053)*(.85+.15*Math.sin(Vm*7)));
+    mix(cavity,160+speed*245,shelter*speed*speed*(tile.cave?.115:.074));
     mix(spray,1250+speed*2300,water*(.014+speed*.089)*(cockpit?.52:1));
     const crowd=preview||covered?0:(tile.grandstand||0)*(_l==="count"?.46:El.crossings===raceLaps()?1:.75);
     mix(cheers,1360+110*Math.sin(Vm*3.1),crowd*(.035+.009*Math.sin(Vm*8)));
@@ -18536,6 +18576,7 @@ pl("setup").onclick=()=>{
   $n("Race setup",
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   (paused?"":apexRows({sky:"Time of day",weather:"Weather"}))+
+  apexRows(presentationLabels)+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
   "<details><summary>Race guide &amp; credits</summary><p>Falmouth Riviera · VASTA Track 04 · © OpenStreetMap contributors (ODbL 1.0) · openstreetmap.org/copyright. Contains Environment Agency information © Environment Agency copyright and/or database right, Open Government Licence v3.0. Fictional race links and banking.</p><p>Choose a track on the title screen. The World Championship runs from Sky Carnival to Le Mans. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Depth of field gently softens distant scenery during races. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:paused?pauseMenu:It,Controls:()=>controlsMenu(pl("setup").onclick),"Driver settings":driverSettings,...(paused?{}:{"Offline play":offlineMenu})});
   pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>{$[i][3](l.selectedIndex);if(paused)pauseDrawn=false}});
@@ -19053,34 +19094,65 @@ const replayViews=[
   {name:"Front",side:3,height:4,distance:15,lead:0},
   {name:"Right flank",side:10,height:6,distance:-6,lead:1}
 ];
-function nextReplayView(){
+function showBoostBorder(mode,replay=reel){
+  if(mode==="demo")return false;
+  return mode!=="replay"||(!replay.shot&&!replay.photoView&&replayViews[replay.view].boostBorder===true);
+}
+// Reuse the highlights timeline so a full replay and its edit share camera cues.
+function directorShot(a){
+  if(!apex.raceDirector||calmFX||a.photoView||a.manual)return null;
+  return a.cuts.find(shot=>a.t>=shot.start&&a.t<shot.until)||null;
+}
+function replayRate(a){
+  if(!apex.slowFinish||endurance||calmFX)return 1;
+  const left=a.end-a.t;
+  if(a.photo&&left<=1.5)return .3;
+  if(apex.celebrateBest&&((a.bestFinish&&left<=.85)||Math.abs(a.t-a.bestLapAt)<.42))return .5;
+  return 1;
+}
+function nextReplayView(manual=true){
   if(!reel||_l!=="replay")return;
+  reel.manual=!!manual;
+  reel.shot=null;
   reel.view=(reel.view+1)%replayViews.length;
   reel.elapsed=0;
   reel.photoView=false;
 }
 pl("screen").addEventListener("click",nextReplayView);
 // Build a short, chronological edit without duplicating the replay buffer.
-function replayClips(frames){
+function replayClips(frames,bestAt){
   const end=frames.at(-1).t,clips=[];
   for(let i=1;i<frames.length;i++){
     const {t,cars}=frames[i],before=frames[i-1].cars,me=cars[0];
     if(t<4||t>end-5||t<(clips.at(-1)?.until??0)+2)continue;
     const impact=me.carStrike>0&&me.carStrike!==before[0].carStrike;
     const pass=cars.some((r,k)=>k&&!r.done&&before[0].s<before[k].s&&me.s>=r.s);
-    if(impact||pass)clips.push({start:t-1.65,until:t+1.65,view:impact?2:me.x<0?4:1,label:impact?"Contact":"Overtake"});
+    if(impact||pass)clips.push({start:t-1.65,until:t+1.65,side:me.x<0?1:-1,view:impact?2:me.x<0?4:1,label:impact?"Contact":"Overtake"});
   }
   if(clips.length>4){
     const picks=[0,1,2,3].map(k=>clips[Math.round(k*(clips.length-1)/3)]);
     clips.splice(0,clips.length,...picks);
   }
-  clips.push({start:Math.max(frames[0].t,end-4),until:end,view:3,label:"Finish"});
+  // Include an early best lap and trim overlapping tails so the edit never rewinds.
+  const finishStart=Math.max(frames[0].t,end-4);
+  if(bestAt>frames[0].t&&bestAt<finishStart){
+    const nearby=clips.find(c=>c.start<=bestAt&&c.until>=bestAt);
+    if(nearby)nearby.until=Math.max(bestAt+1.25,nearby.until);
+    else{
+      const previous=clips.filter(c=>c.until<bestAt).at(-1);
+      const start=Math.max(frames[0].t,bestAt-2,previous?.until??0);
+      clips.push({start,until:bestAt+1.25,view:0,label:"Best lap"});
+      clips.sort((a,b)=>a.start-b.start);
+    }
+  }
+  clips.push({start:finishStart,until:end,view:3,label:"Finish"});
+  for(let i=1;i<clips.length;i++)clips[i-1].until=Math.min(clips[i-1].until,clips[i].start);
   return clips;
 }
 function replayChapter(a,index){
   const clip=a.clips[index];
   a.chapter=index;a.t=clip.start;a.view=clip.view;a.elapsed=a.hold=0;
-  a.playing=true;a.photoView=false;
+  a.playing=true;a.photoView=false;a.manual=false;
 }
 function openReplay(back){
   const end=highlights.at(-1).t;
@@ -19089,20 +19161,31 @@ function openReplay(back){
   const gap=!nearest?"":delta<.0005?" · Level with "+nearest.name+" to 1 ms":
     " · "+delta.toFixed(3)+"s "+(nearest.done>end?"ahead of ":"behind ")+nearest.name;
   reel={t:highlights[0].t,end,playing:true,gap,photo:delta<.25,pass:replayPass(highlights,end),hold:0,view:0,elapsed:0,photoView:false};
+  reel.edit=replayClips(highlights,apex.celebrateBest?El.bestMoments?.lap?.at:null);
+  reel.cuts=[];
+  reel.bestFinish=!!El.bestMoments?.race;
+  reel.bestLapAt=El.bestMoments?.lap?.at;
+  for(const clip of reel.edit){
+    if(clip.label==="Finish"){
+      if(!endurance)reel.cuts.push({start:end-.72,until:end+1,line:true,name:"Trackside",side:highlights.at(-1).cars[0].x>0?-1:1});
+    }else if(clip.label==="Overtake"){
+      reel.cuts.push({start:clip.start,until:clip.until,name:"Low pass",side:clip.side});
+    }else if(clip.label==="Contact")reel.cuts.push({...clip,name:"Contact cam",high:true});
+  }
   _l="replay";Ba();pl("replayUI").hidden=false;
   const director=pl("director");
   director.textContent="Highlights";
   director.onclick=()=>{
     if(reel.clips){
-      reel.clips=null;reel.t=highlights[0].t;reel.view=0;reel.hold=reel.elapsed=0;reel.playing=true;reel.photoView=false;
+      reel.manual=false;reel.clips=null;reel.t=highlights[0].t;reel.view=0;reel.hold=reel.elapsed=0;reel.playing=true;reel.photoView=false;
       director.textContent="Highlights";
     }else{
-      reel.clips=replayClips(highlights);replayChapter(reel,0);director.textContent="Full race";
+      reel.clips=reel.edit;replayChapter(reel,0);director.textContent="Full race";
     }
   };
   pl("replayToggle").onclick=()=>{
     if(reel.clips&&reel.t>=end)return replayChapter(reel,0);
-    if(reel.t>=end){reel.view=0;reel.elapsed=0;reel.photoView=false;reel.hold=0;reel.t=highlights[0].t;reel.playing=true}
+    if(reel.t>=end){reel.manual=false;reel.view=0;reel.elapsed=0;reel.photoView=false;reel.hold=0;reel.t=highlights[0].t;reel.playing=true}
     else reel.playing=!reel.playing;
   };
   pl("finishPhoto").hidden=!!endurance;
@@ -19117,11 +19200,11 @@ function drawReplay(dt){
     a.elapsed+=dt;
     if(a.elapsed>=10){
       const extra=a.elapsed-10;
-      nextReplayView();
+      nextReplayView(false);
       a.elapsed=extra;
     }
   }
-  const rate=a.end-a.t<=1.5 ? .3 : 1;
+  const rate=replayRate(a);
   if(a.playing)a.t=Math.min(a.end,a.t+dt*rate);
   if(a.playing&&a.clips&&a.chapter+1<a.clips.length&&a.t>=a.clips[a.chapter].until)replayChapter(a,a.chapter+1);
   const finish=a.t>=a.end;
@@ -19130,9 +19213,17 @@ function drawReplay(dt){
     a.hold+=dt;
     if(a.hold>=1)return pl("leaveReplay").onclick();
   }
+  a.shot=directorShot(a);
   renderCut(a,highlights,Math.max(0,Math.min(.1,a.t-old)));
   const action=a.clips?a.clips[a.chapter].label:a.pass&&Math.abs(a.t-a.pass.t)<.48?"Overtake":"Replay";
-  pl("replayTitle").textContent=finish?(endurance?"Time up":a.photo?"Photo finish":"Finish line"):action+" · "+replayViews[a.view].name;
+  pl("replayTitle").textContent=finish?(endurance?"Time up":a.photo?"Photo finish":"Finish line"):action+" · "+(a.shot?.name||replayViews[a.view].name);
+  const moment=apex.celebrateBest&&["race","lap"].find(k=>{
+    const mark=El.bestMoments?.[k];
+    return mark&&a.t>=mark.at-.8&&a.t<=mark.at+1.2;
+  });
+  const badge=pl("replayBest");
+  badge.hidden=!moment;
+  if(moment)hudText("replayBest",bestLabel(moment,El.bestMoments[moment]));
   pl("replayTime").textContent=clockText(a.t)+(finish?" · P"+ca+a.gap:rate<1?" · "+rate+"×":"");
   pl("replayToggle").textContent=finish?"Play again":a.playing?"Pause":"Resume";
 }
@@ -19171,10 +19262,23 @@ function replayCamera(camera,track,ship,racer){
   const up=new hi(0,1,0).applyQuaternion(ship.quaternion);
   const forward=new hi(0,0,-1).applyQuaternion(ship.quaternion);
   const right=new hi(1,0,0).applyQuaternion(ship.quaternion);
-  const view=replayViews[reel.view];
+  const shot=reel.shot;
+  let view=replayViews[reel.view];
+  if(shot&&!shot.line){
+    // Travel from the rear quarter to the front wheel while keeping the pass in frame.
+    const t=(reel.t-shot.start)/(shot.until-shot.start);
+    view=shot.high?replayViews[2]:{side:shot.side*11,height:1.8+Math.sin(t*Math.PI),distance:-8+13*t,lead:1};
+  }
   camera.up.copy(up);
   camera.fov=camera.aspect<1?79:59;
-  if(reel.photoView&&!endurance){
+  if(shot?.line&&!reel.photoView){
+    // Fixed timing-line camera, panning with the player rather than changing banks.
+    const line=track[11];
+    camera.up.copy(line.u);
+    camera.position.copy(line.pos).addScaledVector(line.u,4.8)
+      .addScaledVector(line.right,shot.side*De*line.width*.82).addScaledVector(line.f,4);
+    camera.fov=camera.aspect<1?75:52;
+  }else if(reel.photoView&&!endurance){
     const line=track[11];
     camera.up.copy(line.u);
     camera.position.copy(line.pos).addScaledVector(line.u,8)
@@ -19187,7 +19291,7 @@ function replayCamera(camera,track,ship,racer){
     camera.position.copy(ship.position).addScaledVector(up,height)
       .addScaledVector(forward,distance).addScaledVector(right,side);
   }
-  const lead=reel.photoView?0:view.lead*(tight?.5:1);
+  const lead=reel.photoView||shot?.line?0:view.lead*(tight?.5:1);
   camera.lookAt(ship.position.clone().addScaledVector(up,1.3).addScaledVector(forward,lead));
   camera.updateProjectionMatrix();
 }
@@ -19702,7 +19806,7 @@ function finishTrial(){
     catch{message="Ghost saved for this tab only."}
   }else if(trial.full)message="Run too long to save a ghost.";
   const delta=previous?((Fe<previous?"−":"+")+Math.abs(Fe-previous).toFixed(3)+" s"):"First run";
-  trial.showResult=()=>$n(newBest?"Personal best":"Time trial","<p>"+Je[Qi][0]+" · "+de[le][0]+"</p><h2>"+clockText(Fe)+
+  trial.showResult=()=>$n(newBest?"Personal best":"Time trial","<p>"+Je[Qi][0]+" · "+de[le][0]+"</p><h2"+(newBest&&apex.celebrateBest?' class="bestMetal"':"")+">"+clockText(Fe)+
     "</h2><p>"+delta+" · Standing start</p><p>"+message+"</p>",
     trial.daily?{"Retry daily":beginTrial,"Main menu":It}:{"Race ghost":beginTrial,Leaderboard:()=>leaderboard(true),"Main menu":It});
   trial.showResult();
@@ -19891,6 +19995,9 @@ function logTime(type,time){
   (El.placedTimes??=[]).push(result);
   // Only a new first place replaces the best-time ghost and earns a record call.
   if(rows[0]!==result){saveBests(Qi,book);return false}
+  // Keep the original benchmark if several laps improve it in a single race.
+  const previous=El.bestMoments?.[type]?.previous??book[type]??0;
+  (El.bestMoments??={})[type]={previous,time,at:Fe};
   book[type]=time;
   if(type==="race")book.raceModel=le;
   delete book[type+"Tag"];
@@ -20044,7 +20151,14 @@ pl("showRecords").onclick=()=>{
   else showMenuRecords();
 };
 // Keep the entry attached to this finish when the live podium becomes final.
+function bestLabel(type,{previous,time}){
+  return "Best "+type+"  "+clockText(time)+(previous>time?"  −"+(previous-time).toFixed(3)+"s":"");
+}
 function podiumRecord(){
+  const banner=pl("bestBanner");
+  const best=apex.celebrateBest?["lap","race"].filter(k=>El.bestMoments?.[k]):[];
+  banner.hidden=!best.length;
+  banner.textContent=best.map(k=>bestLabel(k,El.bestMoments[k])).join("  •  ");
   const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
   const save=pl("recordSave"),caption=pl("recordCaption");
   const earned=["lap","race"].filter(type=>El.recordTimes?.[type]===book[type]&&!book[type+"Tag"]);
@@ -20577,6 +20691,15 @@ function gridTour(cam,track,craft,dt){
   const t=shot.t;
   if(t>=8){endTour();return}
   const view=t<3?0:t<5.8?1:2;
+  if(shot.view!==view){
+    shot.view=view;
+    const weather=circuitWeather(Qi,0);
+    const sky=weather.rain>.1?"Rain":weather.sand>.1?"Sand":weather.mist>.1?"Mist":weather.cloud>.4?"Cloudy":"Clear";
+    pl("tourRegion").textContent=view===2?constructorFor().name:Je[Qi][1];
+    pl("tourStats").textContent=(track.step*track.length/1000).toFixed(2)+" km  ·  "+
+      (endurance?endurance.seconds/60+" min":trial?"1 lap":raceLaps()+" laps")+"  ·  "+sky;
+    if(!calmFX)pl("tourCard").animate?.([{opacity:0,transform:"translateX(-24px)"},{opacity:1,transform:"none"}],{duration:430,easing:"ease-out"});
+  }
   const caption=pl("tourTitle");
   if(shot.choice===undefined){
     const crossing=track.findIndex(tile=>tile.crossing);
@@ -20592,7 +20715,7 @@ function gridTour(cam,track,craft,dt){
   cam.up.set(0,1,0);
   cam.lookAt(view===1?subject.clone().addScaledVector(tile.f,48):subject.clone().add(new hi(0,1,0)));
   cam.fov=view===0?56:62;craft.visible=true;
-  caption.textContent=view===0?Je[Qi][0]+"  /  "+(track.step*track.length/1000).toFixed(2)+" KM":
+  pl("tourTitle").textContent=view===0?Je[Qi][0]:
     view===1?(track.riviera?"High Street":tile.sector||Je[Qi][0]):de[le][0]+"  /  P"+El.slot;
 }
 function endTour(){
@@ -20616,6 +20739,7 @@ function changeGridCar(event){
   event.target.blur?.();
   Om();
 }
+const introducedCircuits=new Set();
 function gridIntro(){
   const team=pl("gridTeam");
   team.style.color=constructorFor().accent;
@@ -20630,6 +20754,11 @@ function gridIntro(){
   }
   if(endurance){endurance.cue=0;endurance.front=0}
   gridWaiting=true;
+  // Leave retries, qualifying returns and solo ghost runs on the normal grid.
+  if(apex.circuitIntro&&!calmFX&&!trial&&!qualifiedGrid&&!introducedCircuits.has(Qi)){
+    introducedCircuits.add(Qi);
+    pl("tourStart").onclick();
+  }
   syncRaceMusic(true);
   pl("gridStart").textContent=trial?.qualifying?(mobileInput?"Tap to qualify":"Space to qualify"):mobileInput?"Tap to start":"Press Space to start";
   d2();
