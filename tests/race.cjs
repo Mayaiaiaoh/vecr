@@ -173,7 +173,39 @@ function exerciseGrid(){
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
 }
-const tests='('+(process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+function exerciseSensitivity(){
+  const prefs=new Map();
+  localStorage={getItem:k=>prefs.get(k)??null,setItem:(k,v)=>prefs.set(k,v)};
+  window.isSecureContext=true;window.DeviceOrientationEvent={};window.screen={};window.performance={now:()=>100};
+  controlsMenu();
+  const bar=pl("tiltTrack"),held=(a,b)=>!!(aa.has(a)||N6[a]||N6[b]);
+  assert.equal(bar.value,"100");assert(!bar.disabled);
+  bar.value="60";bar.oninput();assert.equal(readTouchSensitivity(),60);
+  for(const side of [-1,1]){
+    const arrow=side<0?"ArrowLeft":"ArrowRight";
+    aa.add(arrow);assert.equal(steeringInput(held),side*.6);
+    N6[arrow]=true;assert.equal(steeringInput(held),side);
+    aa.clear();assert.equal(steeringInput(held),side);N6[arrow]=false;
+  }
+  pl("enableTilt").onclick();assert(tiltPending&&bar.disabled);
+  readTilt({beta:0,gamma:0});assert.equal(bar.value,"0");
+  readTilt({beta:0,gamma:30});assert.equal(bar.value,"32");
+  assert.equal(steeringInput(held),.32);
+  assert.equal(pl("steerTitle").textContent,"Tilt input");
+  pl("useTouch").onclick();assert(!bar.disabled&&bar.value==="60");
+  assert.equal(pl("steerTitle").textContent,"Touch sensitivity");
+  window.isSecureContext=false;pl("enableTilt").onclick();assert(!bar.disabled&&bar.value==="60");
+  controlsMenu();assert.equal(bar.value,"60");
+  assert.equal(readTouchSensitivity(),60);
+  an(false);_l="race";tn();
+  const panel=pl("panel");
+  for(const label of ["Controls","Driver settings"]){
+    panel.children.findLast(b=>b.textContent===label).onclick();
+    pl("setupDone").onclick();assert.equal(panel["aria-label"],"Paused");
+  }
+  console.log("Touch sensitivity persistence, keyboard isolation, live tilt and fallback passed");
+}
+const tests='('+(process.argv.includes('--sensitivity')?exerciseSensitivity:process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -1905,11 +1937,16 @@ function exerciseMenu(){
   const action=name=>pl("panel").children.findLast(b=>b.textContent===name).onclick();
   pl("setup").onclick();action("Controls");
   assert(pl("panel").innerHTML.includes("pedalMode"));
-  action("Done");assert(pl("panel").innerHTML.includes("setupDone"));
+  const done=title=>{
+    assert(pl("panel").innerHTML.includes('<h2>'+title+'</h2><button type="button" id="setupDone">Done</button>'));
+    pl("setupDone").onclick();
+  };
+  action("Pilot guide");done("Pilot controls");
+  done("Pilot controls");assert(pl("panel").innerHTML.includes("setupDone"));
   action("Driver settings");action("Controls");
   assert(pl("panel").innerHTML.includes("pedalMode"));
-  action("Done");assert(pl("panel").innerHTML.includes("Standard gamepad"));
-  action("Done");pl("setupDone").onclick();
+  done("Pilot controls");assert(pl("panel").innerHTML.includes("Standard gamepad"));
+  done("Driver settings");done("Race setup");
   const toggle=pl("showRecords"),board=pl("menuRecords"),initial=Qi;
   toggle.onclick();assert(!board.hidden&&board["aria-label"]===Je[initial][0]+" records");
   assert(!/recordCircuit|This device|This tab|Close records/.test(board.innerHTML));

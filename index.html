@@ -300,8 +300,10 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #steerOptions{display:flex;gap:6px}
 #steerOptions button{flex:1;margin:0;padding:12px 4px;font-size:14px}
 #useTouch[aria-pressed=true],#useTouch[aria-pressed=false]+button:not(:disabled){background:var(--acid);color:#061127}
-#tiltTrack{height:6px;background:linear-gradient(90deg,#304363 49%,white 49% 51%,#304363 51%);margin:16px 6px;position:relative}
-#tiltDot{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:14px;height:14px;border-radius:50%;background:var(--acid)}
+#steerLabel{display:flex;justify-content:space-between;align-items:center;gap:8px;font:700 14px Arial;color:#dbedff}
+#steerValue{color:var(--acid);font-variant-numeric:tabular-nums}
+#panel #tiltTrack{display:block;width:100%;height:40px;margin:0;accent-color:var(--acid);touch-action:none;cursor:pointer}
+#panel #tiltTrack:disabled{opacity:1;cursor:default}
 #tiltStatus{color:#b7f6ff;letter-spacing:0}
 #panel button{margin-bottom:6px;max-width:calc(100% - 4px);overflow-wrap:anywhere}
 #panel button.main{min-width:min(306px,calc(100% - 4px));padding-inline:16px}
@@ -309,7 +311,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #panel details summary{cursor:pointer;padding:12px 0;color:#94eaff;font-size:14px}
 #panel[aria-label="Race setup"] section{padding:4px 0}
 #panel[aria-label="Race setup"] select{padding-block:8px}
-#panel[aria-label="Race setup"]{padding-top:0;scroll-padding-top:66px}
+#panel:is([aria-label="Race setup"],[aria-label="Pilot controls"],[aria-label="Driver settings"]){padding-top:0;scroll-padding-top:66px}
 #panel .setupHeader{position:sticky;top:0;z-index:1;background:#080e23;padding:8px 0;border-bottom:1px solid #46647d;display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:10px}
 #panel .setupHeader h2{font-size:clamp(17px,5vw,24px);margin:0}
 #panel #setupQuit{margin:0;padding:10px 12px;min-height:44px;color:#ffac98}
@@ -928,7 +930,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   body:has(#timingTower.finishBoard.expanded){--boardWidth:min(55vw,440px)}
   #timingTower.finishBoard{
     left:var(--boardLeft);width:var(--boardWidth);top:max(6px,env(safe-area-inset-top));
-    bottom:max(6px,env(safe-area-inset-bottom),var(--actionsClearance,0px));max-height:none;
+    bottom:max(6px,env(safe-area-inset-bottom),var(--podiumClearance,0px));max-height:none;
     transform:translateX(calc(-125% - env(safe-area-inset-left)))
   }
   #timingTower.finishBoard.show{transform:translateX(0)}
@@ -940,17 +942,12 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
     margin-right:calc(110px + env(safe-area-inset-right))
   }
   #ceremony footer{position:absolute;bottom:0;left:0;right:0;padding-bottom:max(6px,env(safe-area-inset-bottom))}
-  body:has(#timingTower.finishBoard.show) #podiumSummary{
-    margin-left:calc(var(--boardLeft) + var(--boardWidth) + 6px);
-    margin-right:max(6px,env(safe-area-inset-right))
-  }
-  body:has(#timingTower.finishBoard.show) :is(#winners,#recordStrip){max-width:100%}
   @media(max-width:720px){
     body:has(#timingTower.finishBoard.expanded.show) #ceremony header{margin-right:65px}
     body:has(#timingTower.finishBoard.expanded.show) #ceremony header :is(h2,small){margin-right:36px}
     body:has(#timingTower.finishBoard.expanded.show) #summaryTime{display:block;margin-top:10px;letter-spacing:0}
-    body:has(#timingTower.finishBoard.expanded.show) #winners div{min-width:0;overflow:hidden}
-    body:has(#timingTower.finishBoard.expanded.show) #winners small{letter-spacing:0;overflow-wrap:anywhere;font-size:9px}
+    #ceremony #winners div{min-width:0;overflow:hidden}
+    #ceremony #winners small{letter-spacing:0;overflow-wrap:anywhere;font-size:9px}
     body:has(#timingTower.finishBoard.expanded.show) #ceremony h2{font-size:20px}
     body:has(#timingTower.finishBoard.expanded.show) #finishLapCall{font-size:12px}
   }
@@ -18878,7 +18875,7 @@ function ym($,l=!1){
   if(Math.ceil(_e)!==before)gridCue(Math.ceil(_e));
   if(!_e){_l="race";K$("GO!");launchControl();if(!trial&&!knockout)recordFrame()}
   return;
-}if(_l!=="race"&&_l!=="finishing")return;if(endurance)$=Math.min($,endurance.seconds-Fe);Fe+=$,surfaceWet=circuitWeather(Qi,Fe).wet,xe=ue(0,xe-$),E6-=$,me-=$;if(!l&&Fe<=.13)launchControl();let i=c=>N6[c]||aa.has(c)||!!padState.keys[c],e=(c,n)=>!!(i(c)||i(n)),t=(+e("ArrowRight","KeyD")-e("ArrowLeft","KeyA"))||padState.x||tiltSteer(),a=e("ArrowDown","KeyS");
+}if(_l!=="race"&&_l!=="finishing")return;if(endurance)$=Math.min($,endurance.seconds-Fe);Fe+=$,surfaceWet=circuitWeather(Qi,Fe).wet,xe=ue(0,xe-$),E6-=$,me-=$;if(!l&&Fe<=.13)launchControl();let i=c=>N6[c]||aa.has(c)||!!padState.keys[c],e=(c,n)=>!!(i(c)||i(n)),t=steeringInput(e),a=e("ArrowDown","KeyS");
 // Finer stick and tilt control near centre at speed, preserving full lock.
 t*=1-.19*h$((El.v-18)/14,0,1)*(1-Math.min(1,Math.abs(t)));
 t=h$(t*[.78,1,1.16][apex.steering],-1.16,1.16);
@@ -19015,6 +19012,7 @@ if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();
   e.hidden=false;e.scrollTop=0;
   e.setAttribute("role","dialog");e.setAttribute("aria-label",$);
   const setup=$==="Race setup";
+  const headerDone=setup||$==="Driver settings"||$==="Pilot controls";
   if(_l==="menu"){
     const logo=pl("setupLogo");
     logo.classList.toggle("doneLogo",setup);
@@ -19028,7 +19026,10 @@ if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();
     pause.title=resume?"Resume":"Pause";
     pause.setAttribute("aria-label",pause.title);
   }
-  e.innerHTML=(heading||(setup?'<header class="setupHeader"><h2>Race setup</h2><button type="button" id="setupDone">Done</button><button type="button" id="setupQuit">Quit</button></header>':"<h2>"+$+"</h2>"))+l;
+  const title="<h2>"+$+"</h2>";
+  const quit=setup?'<button type="button" id="setupQuit">Quit</button>':"";
+  e.innerHTML=(heading||(headerDone?'<header class="setupHeader">'+title+
+    '<button type="button" id="setupDone">Done</button>'+quit+'</header>':title))+l;
   if(setup)pl("setupQuit").onclick=()=>{
     try{window.close()}catch{}
     // Normal user-opened tabs can deny close(), without throwing.
@@ -19039,7 +19040,7 @@ if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();
     }
   };
   for(let[t,a]of Object.entries(i)){
-    if(setup&&t==="Done"){pl("setupDone").onclick=a;continue}
+    if(headerDone&&t==="Done"){pl("setupDone").onclick=a;continue}
     let H=document.createElement("button");H.textContent=t,H.onclick=a,(t==="Resume"||!e.querySelector("button"))&&(H.className="main"),e.append(H)}
   if(_l==="menu"){
     e.tabIndex=-1;
@@ -19103,7 +19104,30 @@ function placeCamera(){
 }
 placeCamera();
 touchBar.addEventListener?.("change",placeCamera);
+function readTouchSensitivity(){
+  try{
+    const value=Number(localStorage.getItem("vecr.touch.sensitivity"));
+    if(value>=25&&value<=115&&value%5===0)return value;
+  }catch{}
+  return 100;
+}
+let touchSensitivity=readTouchSensitivity();
 let tiltOn = false, tiltInput = 0, tiltBase = null, tiltAngle = null;
+function updateSteeringBar(){
+  const bar=pl("tiltTrack");
+  if(!bar)return;
+  const live=tiltOn||tiltPending;
+  if(bar.disabled!==live||!bar.dataset.mode){
+    bar.dataset.mode=live?"tilt":"touch";
+    bar.disabled=live;
+    bar.min=live?"-100":"25";bar.max=live?"100":"115";bar.step=live?"1":"5";
+    pl("steerTitle").textContent=live?"Tilt input":"Touch sensitivity";
+  }
+  const value=live?Math.round(tiltInput*100):touchSensitivity;
+  if(bar.value!==String(value))bar.value=String(value);
+  pl("steerValue").textContent=value+"%";
+  bar.setAttribute("aria-valuetext",value+"%");
+}
 let tiltLast = 0, tiltTimer, tiltRequest = 0, tiltPending = false;
 function showTilt(message,feedback) {
   syncGridSwitches();
@@ -19119,6 +19143,8 @@ function showTilt(message,feedback) {
     button.textContent = tiltOn ? "Re-centre" : "Enable tilt";
   }
   pl("useTouch")?.setAttribute("aria-pressed", String(!tiltOn && !tiltPending));
+  button?.setAttribute("aria-pressed",String(tiltOn||tiltPending));
+  updateSteeringBar();
 }
 function stopTilt(message,feedback) {
   ++tiltRequest;
@@ -19127,7 +19153,6 @@ function stopTilt(message,feedback) {
   tiltOn = tiltPending = false;
   tiltBase = null;
   tiltInput = 0;
-  if (pl("tiltDot")) pl("tiltDot").style.left = "50%";
   showTilt(message,feedback);
 }
 function readTilt({beta, gamma}) {
@@ -19152,8 +19177,14 @@ function readTilt({beta, gamma}) {
   const target = Math.sign(delta)*Math.min(1, Math.max(0, (Math.abs(delta)-3)/17));
   tiltInput += (target-tiltInput)*.32;
   if (Math.abs(tiltInput)<.005) tiltInput = 0;
-  const dot = pl("tiltDot");
-  if (dot) dot.style.left = (50+46*tiltInput)+"%";
+  updateSteeringBar();
+}
+function steeringInput(held){
+  const direction=+held("ArrowRight","KeyD")-held("ArrowLeft","KeyA");
+  if(!direction)return padState.x||tiltSteer();
+  const arrow=direction>0?"ArrowRight":"ArrowLeft",key=direction>0?"KeyD":"KeyA";
+  return aa.has(arrow)&&!N6[arrow]&&!N6[key]&&!padState.keys[arrow]&&!padState.keys[key]
+    ?direction*touchSensitivity/100:direction;
 }
 function tiltSteer() {
   return tiltOn && performance.now()-tiltLast < 600 ? tiltInput : 0;
@@ -19188,7 +19219,8 @@ function controlsMenu(returnTo) {
     <section>Throttle<select id="pedalMode" aria-label="Throttle"><option>Auto</option><option>Manual</option></select></section>
     <p id="pedalHint"></p>
     <div id="steerOptions"><button id="useTouch">Touch</button><button id="enableTilt">Enable tilt</button></div>
-    <div id="tiltTrack"><i id="tiltDot"></i></div>
+    <label id="steerLabel" for="tiltTrack"><span id="steerTitle">Touch sensitivity</span><span id="steerValue"></span></label>
+    <input id="tiltTrack" type="range" min="25" max="115" step="5" value="100">
     <small id="tiltStatus" role="status"></small>
     <p>Z / X brake left / right. Hold both to slow straight ahead. On touch, steer while braking. In flight use R / T or slide down / up to raise / lower the nose. Aim slightly down for a soft landing.</p>
     <p>Press ${keyLabel(bindings.KeyN)} for the next music track.</p>
@@ -19201,7 +19233,7 @@ function controlsMenu(returnTo) {
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
-  `,{Done:back,"Driver settings":driverSettings,"Pilot guide":()=>{if(tiltPending) stopTilt("");pilotGuide()}});
+  `,{Done:back,"Driver settings":driverSettings,"Pilot guide":()=>{if(tiltPending) stopTilt("");pilotGuide(returnTo)}});
   pl("panel").scrollTop = 0;
   const mode = pl("pedalMode");
   mode.selectedIndex = Ym ? 0 : 1;
@@ -19212,6 +19244,13 @@ function controlsMenu(returnTo) {
   }
   hint();
   mode.onchange = () => { setThrottle(mode.selectedIndex === 0); hint(); };
+  const bar=pl("tiltTrack");
+  bar.oninput=()=>{
+    if(tiltOn||tiltPending)return;
+    touchSensitivity=Number(bar.value);
+    updateSteeringBar();
+    try{localStorage.setItem("vecr.touch.sensitivity",String(touchSensitivity))}catch{}
+  };
   pl("useTouch").onclick = () => stopTilt("Touch steering active.");
   pl("enableTilt").onclick = enableTilt;
   showTilt(tiltOn ? "Tilt active · Tap Re-centre to reset your grip." : "Touch steering active.");
@@ -19291,7 +19330,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Morph<b>E / Morph</b></section><section>Use pickup<b>F / Fire / Left + Right</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Morph to deploy or retract your Garage ability. Activation needs 40 energy and retraction takes place at the 20% reserve. Extra charge stores up to 30 for Morph or held Boost. Cannons automatically fire at racers ahead. Press both steering directions together or tap Fire to use a pickup, including shields and single, double or triple mines. Turn off Weapon wireframes to hide the icons above racers. Switch Pickups off for pure racing. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Falmouth Riviera has five between the town, countryside and coast. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 21.6% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(returnTo){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Morph<b>E / Morph</b></section><section>Use pickup<b>F / Fire / Left + Right</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Morph to deploy or retract your Garage ability. Activation needs 40 energy and retraction takes place at the 20% reserve. Extra charge stores up to 30 for Morph or held Boost. Cannons automatically fire at racers ahead. Press both steering directions together or tap Fire to use a pickup, including shields and single, double or triple mines. Turn off Weapon wireframes to hide the icons above racers. Switch Pickups off for pure racing. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Falmouth Riviera has five between the town, countryside and coast. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 21.6% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Done:()=>controlsMenu(returnTo)});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[5,4,6,1,0,2,3];
 var Oc=["High Nose","Nose","Cockpit","Close","Chase","Wide","Far"];
@@ -19756,17 +19795,22 @@ function fitMenuNames(){
   }
 }
 if(typeof ResizeObserver!=="undefined"){
-  // Keep the centred buttons stationary. Shorten the board only where it would cover them.
-  const actions=pl("podiumActions"),towerPanel=pl("timingTower");
+  // Keep the footer centred. End the board above the first item in its path.
+  const actions=pl("podiumActions"),summary=pl("podiumSummary"),towerPanel=pl("timingTower");
   const fitPodium=new ResizeObserver(()=>{
-    const row=actions.getBoundingClientRect();
     const right=towerPanel.offsetLeft+towerPanel.offsetWidth;
-    const overlaps=row.height&&Array.from(actions.children).some(button=>
-      !button.hidden&&button.getBoundingClientRect().left<right+5);
-    towerPanel.style.setProperty("--actionsClearance",overlaps?Math.ceil(innerHeight-row.top+5)+"px":"0px");
+    let clearance=0;
+    for(const item of [...summary.children,...actions.children]){
+      const rect=item.getBoundingClientRect();
+      if(rect.height&&rect.width&&rect.left<right+5)
+        clearance=Math.max(clearance,Math.ceil(innerHeight-rect.top+5));
+    }
+    towerPanel.style.setProperty("--podiumClearance",clearance+"px");
   });
   fitPodium.observe(actions);
+  fitPodium.observe(summary);
   fitPodium.observe(towerPanel);
+  for(const item of [...summary.children,...actions.children])fitPodium.observe(item);
   const resizeNames=new ResizeObserver(fitMenuNames);
   resizeNames.observe(pl("menu"));
   resizeNames.observe(pl("menuRecords"));

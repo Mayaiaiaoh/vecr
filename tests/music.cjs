@@ -28,7 +28,7 @@ const state={innerWidth:1024,innerHeight:800,getComputedStyle:()=>({rowGap:"8px"
   soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'function pilotGuide()')+extract("function yr(){","// Register after the game")+`
+vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'function pilotGuide(')+extract("function yr(){","// Register after the game")+`
   for(const [,file] of raceTracks)check(file);
   assert.equal(raceTracks.length,28);
   assert.equal(savedSong("5"),0);
