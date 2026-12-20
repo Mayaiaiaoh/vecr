@@ -172,7 +172,7 @@ function exerciseGrid(){
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
 }
-const tests='('+(process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -289,7 +289,7 @@ function exercise(){
  xm(Oc.indexOf("Far"));assert.equal(Oc[preferredView()],"Far");
  localStorage=storage;
  console.log("Far camera, saved views and unavailable storage passed");
- assert.equal(raceTracks.length,29);
+ assert.equal(raceTracks.length,28);
  for(let cycle=0;cycle<4;cycle++){
    const songs=new Set();
    for(let i=0;i<raceTracks.length;i++){
@@ -2277,6 +2277,8 @@ function exerciseEvents(){
  assert.equal((recordRanks(Qi,"lap").match(/<li /g)||[]).length,5);
  assert.equal((recordRanks(Qi,"race").match(/class="vacant"/g)||[]).length,3);
  assert(recordRanks(Qi,"lap").includes('Fastest lap</small><span class="arcadeLabel">0042</span>'));
+ assert(!arcadeFace("MAYA","tag-0").includes("skew"));
+ assert(arcadeFace("00:10.888","clock-0").includes('preserveAspectRatio="none"'));
  assert(!arcadeFace("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.", "all").includes("undefined"));
  assert(recordRanks(Qi,"lap").includes('class="arcadeSide"'));
  assert(recordRanks(Qi,"lap").includes('class="arcadeLabel">MAYA</span>'));
@@ -3781,6 +3783,82 @@ function exerciseDesign(){
   console.log("Design migration, paints, patterns, race numbers, lighting, team switches, season, daily and storage fallback passed");
 }
 
+function exerciseCups(){
+  finishLoad();pl("panel").hidden=true;
+  const storage=new Map();
+  localStorage={getItem:k=>storage.get(k)??null,setItem:(k,v)=>storage.set(k,v),removeItem:k=>storage.delete(k)};
+  const action=label=>pl("panel").children.findLast(b=>b.textContent===label).onclick();
+  an(true);It();
+  const world=storage.get(seasonKey),home=[ma,Ne,Qi];
+  assert(world);
+  trialMenu();action("Cups");pl("cupPick0").onclick();action("Start cup");
+  assert.equal(raceLaps(),2);assert.equal(conditions().sky,3);
+  assert.equal(Qi,31);assert(!El.ghostRun);
+  assert.equal(logTime("race",12),false);
+  for(let round=0;round<4;round++){
+    assert.equal(dt,round);assert.equal(Qi,cupTypes[0].order[round]);
+    for(const car of re){
+      for(let i=0;i<=2;i++){
+        car.s=11+i*Gc;
+        dB(car,car.s-1,1+40*i+car.i*i*.1,.01);
+        assert.equal(!!car.done,i===2);
+      }
+    }
+    Fe=El.done;I2();
+    assert.equal(u6[0],26*(round+1));
+    if(!round){
+      It();assert.deepEqual([ma,Ne,Qi],home);
+      cupSaves.clear();cupMenu();pl("cupPick0").onclick();action("Resume round 2");
+    }else if(round<3)pl("advance").onclick();
+  }
+  assert.equal(readSeason(0),null);
+  assert.equal(readPilot().cupWins[0],1);
+  assert.equal(pilotLog.titles,0);assert.equal(pilotLog.cups,0);
+  assert(El.reward.includes("Sea glass"));It();
+  Tr();showGaragePage("Trophies");pl("award32").onclick();f2(.016);
+  assert.equal(window.lastScene.name,"Trophy Room");
+  pl("wearCup").onclick();assert.equal(Uc,17);It();
+  cupMenu();pl("cupPick6").onclick();pl("clearCup").onclick();
+  pl("calendar15").onclick();assert(pl("reviewCup").disabled);
+  pl("calendar31").onclick();assert(!pl("reviewCup").disabled);
+  for(const [key,v] of Object.entries({laps:5,level:2,sky:4,weather:2,pickups:0}))pl("cup-"+key).value=String(v);
+  pl("reviewCup").onclick();action("Start cup");assert.deepEqual(seasonOrder,[15,31]);
+  assert.equal(raceLaps(),5);assert(!Ne);assert.equal(conditions().weather,2);
+  It();cupSaves.clear();restoreSeason(readSeason(customCup));assert.equal(raceLaps(),5);
+  for(const n of [1,2,3,4,5]){
+    activeCup.laps=n;
+    const car={s:0,crossings:0,laps:[]};
+    for(let i=0;i<=n;i++){
+      car.s=11+i*Gc;dB(car,car.s-1,10+i*20,.01);assert.equal(!!car.done,i===n);
+    }
+    assert.equal(car.laps.length,n);
+  }
+  It();assert.equal(storage.get(seasonKey),world);assert.equal(raceLaps(),3);
+  assert(!cupRules(customCup,{...readSeason(customCup).cup,order:[31,31]}));
+  assert.equal(cupTypes.length,6);
+  assert(arcadeFace("MAYA","tag-0").includes("arcadeCase"));
+  assert(!arcadeFace("00:12.345","clock-0").includes("arcadeCase"));
+  const frames=[0,6,12,21].map(t=>({t,cars:[{s:t*2,carStrike:t>=12?12:null},{s:5+t}]}));
+  assert.equal(replayClips(frames).map(x=>x.label).join(),"Overtake,Contact,Finish");
+  const oldWeather=apex.weather;apex.weather=0;
+  assert(circuitWeather(31,49).wet>circuitWeather(31,115).wet);
+  apex.weather=oldWeather;
+  const drive={i:0,v:23,crossings:1,lastLine:0};
+  for(let i=1;i<=3;i++){
+    Fe=i*10;drive.s=11+Gc*i/3;
+    measureDrive(drive,drive.s-1,.01);
+  }
+  assert(drive.driveStats.clean);assert.deepEqual(drive.driveStats.best,[10,10,10]);
+  El.driveStats=drive.driveStats;El.laps=[30];El.s=11+Gc;
+  logMastery(pilotLog,1,El,[]);
+  assert.equal(pilotLog.goals[Qi],7);assert(masterySummary(Qi).includes("00:30.000"));
+  savePilot();assert.equal(readPilot().sectors[3*Qi],10000);
+  pilotLog.teams[le]=30;Tr();pl("masterPaint").onclick();
+  assert(paintNames[Uc].endsWith("Chrome"));It();
+  for(const c of cupTypes)assert(c.order.every(id=>schedule.includes(id)));
+  console.log("Cup grid, restart storage, championship isolation, trophies, livery and custom 1–5 lap races passed");
+}
+
 function exerciseTrophies(){
   finishLoad();pl("panel").hidden=true;
   const paths=[];
@@ -3795,7 +3873,7 @@ function exerciseTrophies(){
   assert.equal(window.lastScene.name,"Trophy Room");
   assert.equal(featuredAward.rank,0);
   assert(pl("awardInfo").textContent.includes("top three"));
-  assert.equal(collection().length,32);
+  assert.equal(collection().length,38);
   pilotLog.titles=2;pilotLog.cups=1;
   schedule.forEach((id,k)=>pilotLog.medals[id]=k%4);
   const before=JSON.stringify(pilotLog);
