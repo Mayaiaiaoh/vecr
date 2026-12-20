@@ -6,6 +6,7 @@ const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),
 const mainActions=html.split('<div id="menuActions">')[1].split('<button id="mapPanel"')[0];
 assert.deepEqual(Array.from(mainActions.matchAll(/<button [^>]*id="([^"]+)"/g),m=>m[1]),
   ["single","showRecords","trial","start","setup","garage"]);
+assert(!html.includes('id="tip"')&&!html.includes("Pinch to zoom · Tap to close"));
 assert(!html.includes("towWake("));
 assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
@@ -1921,7 +1922,6 @@ function exerciseMenu(){
   assert(board.hidden&&_l==="menu");
   toggle.onclick();pl("setup").onclick();assert(board.hidden);pl("setupDone").onclick();
   console.log("Records toggle, live circuit switch, race tab and both settings routes passed");
-  assert.equal(pl("tip").textContent,"");
   assert.equal(pl("tracks").children.length,16);
   assert(!schedule.includes(4));
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,31,8,6,10,11,12,13,15,14,2,9");
@@ -1962,7 +1962,6 @@ function exerciseMenu(){
   if(page)pageButton.onclick();
   for(const button of trackButtons){
    button.onclick();assert(d$);assert.equal(Qi,+button.dataset.n);
-   assert(pl("tip").textContent.includes("Tap to close"));
    assert(pl("menu").classList.contains("previewing"));
    assert(pl("raceCaption").textContent.endsWith(Je[Qi][0]));
    f2(.016);

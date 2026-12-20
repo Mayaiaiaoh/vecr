@@ -243,10 +243,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #tracks button{min-width:0;overflow-wrap:anywhere}
 #tracks button:first-child svg{max-width:25%}
 @media(max-width:760px){#tracks button:first-child{font-size:11px}}
-#tip{color:#c5e3fa;font:bold 11px Arial;text-transform:uppercase;letter-spacing:1px;margin-top:6px}
 #tracks{margin-top:6px}
-#tip:empty{display:none}
-#menu.previewing #tip{color:var(--acid)}
 @media(min-aspect-ratio:1/1){#menu{width:min(370px,45vw)}}
 @media(max-height:740px) and (orientation:landscape){#tracks svg{height:22px}#menu h1 svg{max-height:12vh}#tracks button{padding:3px}}
 
@@ -268,13 +265,13 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #panel #setupQuit{margin:0;padding:10px 12px;min-height:44px;color:#ffac98}
 #panel #setupDone{margin:0;padding:10px 16px;min-height:44px;background:var(--acid);color:#081328;font:bold italic 16px Arial}
 #menu{background:linear-gradient(0deg,#050b1ad9 0,#050b1ac9 185px,#050b1a00 245px)}
-#menu #description,#menu #records,#menu #tip,#menu .label{text-shadow:0 1px 4px #02061a,0 0 3px #02061a}
+#menu #description,#menu #records,#menu .label{text-shadow:0 1px 4px #02061a,0 0 3px #02061a}
 #menu #records{color:#deedff}
 @media(max-height:550px) and (orientation:landscape){
  #menu{background:linear-gradient(0deg,#050b1ade 0,#050b1ac9 112px,#050b1a00 160px)}
 }
 #menu[inert]{opacity:.32;pointer-events:none}
-#menu[inert] :is(#single,#showRecords)::before{animation:none}
+#menu[inert] #single::before{animation:none}
 #menu button:focus-visible,#panel :is(button,select):focus-visible,#garageBox button:focus-visible{outline:2px solid white;outline-offset:-3px}
 @media(max-width:380px){
   #panel{padding:15px}
@@ -574,7 +571,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
  #menuRecords .recordTabs{margin:4px 0}
  #menuRecords .recordTabs button{padding:6px}
  #menu.withRecords:not([hidden]){top:50%;transform:none;height:48vh;height:48dvh;max-height:48dvh;overflow-y:auto}
- #menu.withRecords :is(h1,.label,#tip,#description,#records){display:none}
+ #menu.withRecords :is(h1,.label,#description,#records){display:none}
  #menu.withRecords #tracks button{min-height:32px}
  #menu.withRecords #tracks button svg{max-height:32px}
 }
@@ -659,7 +656,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
  #menu #tracks button svg{width:27%;height:5vh}
  #menu #tracks button span{min-width:0;overflow-wrap:anywhere}
  #menu .row button{padding:4px 0;font-size:11px}
- #menu #tip,#menu>.label:first-child,#menu h1 svg:first-child{display:none}
+ #menu>.label:first-child,#menu h1 svg:first-child{display:none}
  #menu h1 svg.wideLogo{display:block;max-height:9dvh}
  #menu #description{display:block;margin:1px 0 0;font:700 clamp(10px,2.9vh,12px)/1.25 Arial;letter-spacing:.04em}
  #menu #records{margin-top:3px}
@@ -695,7 +692,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <g transform="translate(13 5) skewX(-10)"><use href="#vectorWord"/><use href="#rushWord" x="392"/></g>
 </svg></h1>
 <div class="label"><span id="info"></span></div>
-<div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
+<div id="tracks" role="group" aria-label="Select circuit"></div>
 <small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button class="main" id="showRecords" aria-controls="menuRecords" aria-expanded="false"><span id="recordsCaption">Records</span></button></div>
 <div class="row"><button id="trial">Race modes</button><button id="start">Championship</button></div>
 <div class="row"><button id="setup">Race setup</button><button id="garage">Garage</button></div>
@@ -751,7 +748,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 }
 #raceModes button>span{position:relative;width:max-content;font:inherit;letter-spacing:inherit}
 @media(prefers-reduced-motion:no-preference){
-  #menu:not(.previewing) :is(#single,#showRecords)::before{
+  #menu:not(.previewing) #single::before{
     content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(112deg,transparent 32%,#fff8 47%,#fffc 49%,transparent 50%,#fff7 52%,transparent 63%);
     animation:raceSweep 4.6s ease-in-out infinite
@@ -18945,7 +18942,7 @@ function h6(){
   pl("start").textContent=save?"Resume · R"+(save.round+1):"Championship";
   document.title="Vector Rush 3D • "+Je[Qi][0];mapRecords(Qi);pl("menu").classList.toggle("previewing",d$);
   pl("mapPanel").style.setProperty("--route","#"+Je[Qi][3].toString(16).padStart(6,"0"));
-  pl("tip").textContent=d$?"Drag to rotate · Pinch to zoom · Tap to close":"",Ha[0]!==le&&(Ha=Um());let $=[Qi,le,teamIndex,...fitted.map(e=>e.id),paintKey(),Ne,conditions().sky,conditions().weather,trial?"solo":"grid",El.ghostRun?.time,El.ghostRun?.model,El.ghostRun?.pace,...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,re.forEach(car=>{if(!Fe)Object.assign(car,sa(car.slot,qi))}),ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of trackButtons)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=constructorFor().name+" · "+de[le][0]+" <b>//</b> "+["Rookie","Pro","Elite","Phantom"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race");fitMenuNames()}// Save render data only. Replays never step the simulation or award points.
+  Ha[0]!==le&&(Ha=Um());let $=[Qi,le,teamIndex,...fitted.map(e=>e.id),paintKey(),Ne,conditions().sky,conditions().weather,trial?"solo":"grid",El.ghostRun?.time,El.ghostRun?.model,El.ghostRun?.pace,...Ha].join("/");qr!==$&&(qi=yc(Qi),Gc=qi.length,re.forEach(car=>{if(!Fe)Object.assign(car,sa(car.slot,qi))}),ln.build(Qi,qi,le,Uc,(trial?Pr.slice(0,1):Pr).map((_,i)=>teamColour(i)),Ne,Ha),qr=$);for(let l of trackButtons)l.setAttribute("aria-pressed",String(+l.dataset.n===Qi));pl("description").textContent=Je[Qi][1].replace("Mount Panorama","MNT Panorama").replace("Tidal islands","Tidal ISL")+"   /   "+(qi.step*qi.length/1000).toFixed(qi.spa||Qi===2?3:2)+" km",pl("raceCaption").textContent="Race \xB7 "+Je[Qi][0],pl("info").innerHTML=constructorFor().name+" · "+de[le][0]+" <b>//</b> "+["Rookie","Pro","Elite","Phantom"][ma]+" <b>//</b> "+(Ne?"Pickups on":"Pure race");fitMenuNames()}// Save render data only. Replays never step the simulation or award points.
 // Capture split times on physics ticks, including the last lap before the podium.
 function measureDrive(car,old,step){
   const data=car.driveStats??={speed:0,passes:0,ahead:0,clean:false,marks:[],best:[]};
