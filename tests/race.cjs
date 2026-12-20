@@ -173,7 +173,7 @@ function exerciseGrid(){
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
 }
-const tests='('+(process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -3451,9 +3451,47 @@ function exerciseMomentum(){
 }
 
 function exerciseRoads(){
+  function checkBaySpiral(track,scene){
+    const upper=track.filter(t=>t.sector==="Upper spiral"),lower=track.filter(t=>t.sector==="Lower spiral");
+    assert(upper.length>180&&upper.length===lower.length);
+    assert(timeKey(0).endsWith(".double-spiral"));
+    assert(scene.getObjectByName("Kairo double deck bridge"));
+    for(const level of [upper,lower]){
+      let rotation=0;
+      for(let j=0;j<level.length;j++){
+        const a=level[j],b=level[(j+1)%level.length];
+        const u=a.f.clone().setY(0).normalize(),v=b.f.clone().setY(0).normalize();
+        const angle=Math.atan2(u.clone().cross(v).y,u.dot(v));
+        assert(angle>0&&angle<.05);
+        rotation+=angle;
+      }
+      assert(Math.abs(rotation-2*Math.PI)<.001);
+      assert(level[0].pos.distanceTo(level[level.length/2].pos)>590);
+    }
+    for(let j=0;j<upper.length;j++){
+      const gap=upper[j].pos.clone().sub(lower[j].pos);
+      assert(Math.hypot(gap.x,gap.z)<.01&&gap.y>75);
+    }
+    const deck=track.filter(a=>a.bridge);
+    for(let i=0;i<deck.length;i++){
+      const a=deck[i];
+      if(i){
+        const b=deck[i-1];
+        assert(Math.abs(a.pos.distanceTo(b.pos)-track.step)<1);
+        assert(a.f.angleTo(b.f)<.08,"Ramp kink at "+i);
+      }
+      for(let j=i+14;j<deck.length;j++){
+        const b=deck[j];
+        if(Math.hypot(a.pos.x-b.pos.x,a.pos.z-b.pos.z)<55)assert(a.pos.y-b.pos.y>45);
+      }
+    }
+    console.log("Kairo Bay double spiral, ramp joins and clearance passed");
+  }
+
   for(const id of schedule){
     const track=yc(id),scene=new it(),n=track.length;
     or(scene,id,track,true);
+    if(id===0)checkBaySpiral(track,scene);
     const roads=scene.children.filter(m=>m.name==="Racing surface");
     assert(roads.length);
     const rows=new Map(),surface=track.ribbon||track;
@@ -3698,6 +3736,7 @@ function exerciseUpgrade(){
   tn();
   assert.equal(_l,"pause");
   assert(!panel.innerHTML.includes("Touch or keyboard steering"));
+  assert(panel.innerHTML.endsWith(pauseShortcuts()));
   assert(panel.innerHTML.includes("Driver aids"));
   for(const [id,key,read] of gridSwitches){
     const shortcut=pl("pause-"+id),before=!!read();
@@ -4299,4 +4338,35 @@ function exerciseContact(){
     assert(side*(b.x-start)*De>1,"Rival held its line "+de[model][0]);
   }
   console.log("Rider lean, boost tuck, sideswipes, recovery, shields and phase passed");
+}
+
+function exerciseNewYork(){
+  const track=yc(22),scene=new it;
+  or(scene,22,track,true);
+  const p=new hi();
+  for(const name of ["Manhattan office lights","New York rooftops","Times Square","Times Square ticker",
+      "Broadway marquees","Duffy Square red steps","New York streets and piers"]){
+    const mesh=scene.getObjectByName(name);
+    assert(mesh,name);
+    const points=mesh.geometry.attributes.position;
+    let min=Infinity,at=0;
+    for(let i=0;i<points.count;i++){
+      p.fromBufferAttribute(points,i);
+      assert(Number.isFinite(p.x+p.y+p.z));
+      for(let j=0;j<track.length;j++){
+        const q=track[j].pos,d=(p.x-q.x)**2+(p.z-q.z)**2;
+        if(d<min){min=d;at=j}
+      }
+    }
+    const clearance=name==="Times Square"?35:25;
+    assert(min>clearance**2,name+" encroaches on route at "+at);
+  }
+  const spill=scene.getObjectByName("Broadway light spill");
+  assert(spill&&!spill.material.depthWrite&&spill.material.transparent);
+  const strip=scene.getObjectByName("Times Square ticker").material.map;
+  assert.equal(strip.wrapS,1000,"News must repeat without mirroring");
+  scene.userData.timesSquare(2,false);assert(strip.offset.x>0);
+  scene.userData.timesSquare(2,true);assert.equal(strip.offset.x,0);
+  console.log("New York landmarks, clearance, LED spill and reduced motion passed");
+  Mm(scene);
 }

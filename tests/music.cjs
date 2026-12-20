@@ -6,7 +6,7 @@ for(const selector of ["#nowPlaying strong","#songList .trackName"]){
   const css=html.split(selector+"{")[1].split("}")[0];
   assert(css.includes("white-space:nowrap")&&css.includes("text-overflow:ellipsis"));
 }
-assert.match(html,/<div id="toolDock"><div id="tools">.*?<\/button><\/div><div id="musicShelf"><div id="nowPlaying".*?id="musicButton".*?<\/div>\s*<section id="musicPicker"/);
+assert.match(html,/<div id="toolDock"><div id="tools"><button id="musicButton".*?<\/button><\/div><div id="musicShelf"><div id="nowPlaying".*?id="full".*?<\/div>\s*<section id="musicPicker"/);
 assert.match(html,/#toolDock\{[^}]*display:flex;flex-direction:column;align-items:flex-end/);
 assert(!/#(?:nowPlaying|musicShelf|songDrawer|musicPicker)\{[^}]*position:(absolute|fixed)/.test(html));
 assert.match(html,/#musicShelf\{[^}]*overflow:hidden/);
@@ -100,6 +100,8 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   pl("musicButton").onclick();
   const picker=pl("musicPicker"),shelf=pl("musicShelf"),list=pl("songList");
   assert(!picker.hidden&&shelf.hidden);
+  pl("musicButton").onclick();assert(picker.hidden&&!shelf.hidden);
+  pl("musicButton").onclick();assert(!picker.hidden&&shelf.hidden);
   picker.style={setProperty(k,v){this[k]=v}};
   const grid={width:370,right:420,top:150,bottom:560},tools={right:760,bottom:72};
   pl("tools").getBoundingClientRect=()=>tools;
