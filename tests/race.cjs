@@ -91,13 +91,11 @@ assert(html.includes("#time:has(#countDigit:not([hidden])) #bulbs{display:flex}"
 function exerciseMorph(){
   finishLoad();Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=3;Ne=true;
   const keyE={code:"KeyE",target:{tagName:"BODY"}};
-  Ne=true;El.energy=39;onkeydown(keyE);assert(!El.morph);
-  El.energy=60;onkeydown(keyE);onkeydown({...keyE,repeat:true});
-  assert(El.morph);stepMorph(El,.1);assert(El.energy<60);
-  onkeydown(keyE);assert(!El.morph);
-  onkeydown(keyE);assert(!El.morph);
+  El.energy=0;onkeydown(keyE);onkeydown({...keyE,repeat:true});
+  Fe+=120;stepMorph(El,.25);assert(El.morph);assert.equal(El.energy,0);assert.equal(El.sizeFactor,.8);
+  onkeydown(keyE);assert(!El.morph);morphReadout();assert.equal(pl("protectTime").textContent,"Off");
   const guard=pl("protect");guard.dataset.k="KeyE";br(guard,false);
-  Fe+=2;guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
+  guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
   assert.equal(El.morph.type,"compact");
   H2(.25);assert.equal(El.sizeFactor,.8);
   toggleMorph();H2(.25);assert.equal(El.sizeFactor,1);
@@ -116,15 +114,16 @@ function exerciseMorph(){
     t2();El.model=model;El.energy=100;El.s=15;re[1].s=22;
     toggleMorph();assert.equal(El.morph.type,morphSpecs[model][1]);
     Fe+=.4;stepMorph(El,.02);paint([],[El],Fe,false);
-    assert(El.energy<100);
+    assert.equal(El.energy,100);
     if(El.morph.type==="guns")assert(G$.some(f=>f.owner===El));
     if(El.morph.type==="guard")assert(blocked(El));
     if(El.morph.type==="grip")assert(traction(El)>1);
-    El.energy=20;stepMorph(El,.02);assert.equal(El.morph,null);
+    El.energy=0;El.bank=12;Fe+=60;stepMorph(El,.02);assert(El.morph);assert.equal(El.bank,12);
+    toggleMorph();assert.equal(El.morph,null);
   }
   t2();El.energy=95;bankCharge(El,50);assert.equal(El.bank,30);
   me=0;energyBoost(El,.5,true);assert.equal(El.energy,100);assert(Math.abs(El.bank-19.2)<.001);
-  morphMode=3;Ne=false;t2();El.energy=90;El.noseYaw=0;El.hullYaw=0;
+  morphMode=3;Ne=false;t2();El.energy=0;El.noseYaw=0;El.hullYaw=0;
   prepareHull(El);const full=Array.from(El.corners);
   guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:9}]});
   H2(.125);assert.equal(El.sizeFactor,.9);
@@ -3596,7 +3595,7 @@ function exerciseRoads(){
   function checkBaySpiral(track,scene){
     const upper=track.filter(t=>t.sector==="Upper spiral"),lower=track.filter(t=>t.sector==="Lower spiral");
     assert(upper.length>180&&upper.length===lower.length);
-    assert(timeKey(0).endsWith(".double-spiral"));
+    assert(timeKey(0).endsWith(".breakwater"));
     assert(scene.getObjectByName("Kairo double deck bridge"));
     const stage=scene.getObjectByName("Kairo · Breakwater");
     const eye=upper[0].pos,arena=new it(),fight=bayDuel(arena);
@@ -3610,13 +3609,40 @@ function exerciseRoads(){
       poses.add(fist.rotation.z);bites.add(jaw.rotation.z);
       for(const name of ["Silverback","Reefbreaker","Reefbreaker tail"]){
         const part=centre.getObjectByName(name);
-        const box=new t$().setFromObject(part);
+        const box=new t$().setFromObject(part,true);
         const x=Math.max(Math.abs(box.min.x-stage.position.x),Math.abs(box.max.x-stage.position.x));
         const z=Math.max(Math.abs(box.min.z-stage.position.z),Math.abs(box.max.z-stage.position.z));
         assert(Math.hypot(x,z)<baySpan.radius-30,name+" clears the road");
       }
     }
     assert(poses.size>20&&bites.size>5);
+    // Project the animated heads from the standard widescreen chase position
+    // and ray-test the course so a tower or bridge cannot hide the fight.
+    const chase=new te(61,16/9,.1,2000);
+    scene.updateMatrixWorld(true);
+    for(const j of [45,55,65,75,85]){
+      const road=track[baySpan.start+j];
+      chase.position.copy(road.pos).addScaledVector(road.f,-16.8).addScaledVector(road.u,7);
+      chase.up.copy(road.u);
+      chase.lookAt(road.pos.clone().addScaledVector(road.f,31).addScaledVector(road.u,2));
+      chase.updateMatrixWorld(true);
+      fight(j/10,chase.position,{raceTime:j/10},"replay");
+      centre.updateMatrixWorld(true);
+      for(const name of ["Silverback brow","Coral crest"]){
+        const target=centre.getObjectByName(name).getWorldPosition(new hi());
+        const screen=target.clone().project(chase);
+        assert(Math.abs(screen.x)<.35&&Math.abs(screen.y)<.55&&screen.z<1,name+" framing at "+j);
+        const ray=new Tt(chase.position,target.clone().sub(chase.position).normalize());
+        const probe={ray,near:0,far:chase.position.distanceTo(target)};
+        scene.traverseVisible(mesh=>{
+          if(mesh===stage||!mesh.isMesh||stage.getObjectById(mesh.id))return;
+          const hits=[];
+          mesh.raycast(probe,hits);
+          assert(!hits.length,name+" blocked at "+j+" by "+mesh.name+" at "+hits[0]?.distance);
+        });
+      }
+    }
+
     fight(0,new hi(2100,50,1800),{},"menu");assert(!centre.visible);
     const ends=[],quad=(...q)=>ends.push(q);
     for(const side of [-1,1]){
