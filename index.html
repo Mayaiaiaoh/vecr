@@ -71,7 +71,7 @@
 #panel [data-bind]{padding:6px 12px;min-width:90px}
 #panel select{max-width:57%;text-overflow:ellipsis}
 *{box-sizing:border-box;user-select:none;touch-action:none}body{margin:0;background:#0a1024;color:white;font:700 16px Arial,sans-serif;overflow:hidden;--acid:#e1ff39}canvas,#shade{position:fixed;inset:0;width:100%;height:100%}#shade{background:linear-gradient(90deg,#060b22ef,transparent 63%),linear-gradient(transparent 60%,#030919be);pointer-events:none}
-button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a1129cf;padding:12px 18px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid #ffffff45}button:hover,select:hover,button:focus-visible{color:var(--acid);background:#283357}button:active{transform:scale(.96)}button,select,#menu,#panel,#hud,#tools,#touch,#readout{position:relative}#menu{position:absolute;left:6vw;top:50%;transform:translateY(-48%)}h1{font:1000 italic min(10.3vw,16vh)/.79 Arial;letter-spacing:-.082em;transform:skew(-6deg) scaleX(1.08);transform-origin:left;margin:3vh 0 5vh;-webkit-text-stroke:.028em;text-shadow:0 .05em #0a1024}em,b{color:var(--acid)}h1 em{display:block;margin-left:-.06em}small,.label{font:bold 14px monospace;letter-spacing:.13em;text-transform:uppercase}.label{display:flex;gap:12px;align-items:center}.mark{display:inline-block;background:repeating-linear-gradient(90deg,var(--acid) 0 8px,transparent 8px 12px);width:34px;height:16px;transform:skew(-25deg)}
+button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a1129cf;padding:12px 18px;letter-spacing:1px;text-transform:uppercase;border-bottom:2px solid #ffffff45}button:hover,select:hover,button:focus-visible{color:var(--acid);background:#283357}button:active{transform:scale(.96)}button,select,#menu,#panel,#hud,#tools,#touch,#readout{position:relative}#menu{position:absolute;left:6vw;top:50%;transform:translateY(-48%)}h1{font:1000 italic min(10.3vw,16vh)/.79 Arial;letter-spacing:-.082em;transform:skew(-6deg) scaleX(1.08);transform-origin:left;margin:3vh 0 5vh;-webkit-text-stroke:.028em;text-shadow:0 .05em #0a1024}em,b{color:var(--acid)}h1 em{display:block;margin-left:-.06em}small,.label{font:bold 14px monospace;letter-spacing:.13em;text-transform:uppercase}.label{display:flex;gap:12px;align-items:center}.mark{display:inline-block;background:repeating-linear-gradient(90deg,var(--acid) 0 8px,transparent 8px 12px);flex:0 0 32px;margin-left:4px;height:16px;transform:skew(-25deg)}
 .main{display:block;background:var(--acid);color:#0a1120;padding:16px 36px;font:bold italic 22px Arial;letter-spacing:1px;clip-path:polygon(12px 0,100% 0,calc(100% - 12px) 100%,0 100%);margin:3vh 0 12px;min-width:277px}.main:hover,.main:focus-visible{background:white;color:#101434}.row{display:flex;gap:6px;flex-wrap:wrap}.row>*{font-size:14px}#tools{display:flex;gap:7px}#tools button{padding:10px;width:46px;height:44px}svg{fill:none;stroke:currentColor;stroke-width:2;width:22px;height:22px}#panel{margin:auto;position:fixed;inset:0;width:min(92vw,470px);height:fit-content;max-height:94vh;overflow:auto;padding:26px;background:#080e23f5;border-top:4px solid var(--acid);touch-action:pan-y}h2{font:bold italic 34px Arial;margin:0 0 16px}p{line-height:1.45;color:#c9d2ea}section{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #ffffff26;padding:7px 0}#hud{position:absolute;inset:4%;pointer-events:none;font:italic 900 28px Arial;text-shadow:0 2px 6px #04081e}#hud strong{font-size:55px}#readout{position:absolute;right:0;bottom:0;text-align:right}#meter{position:relative;height:9px;background:#273353;width:200px;margin:6px 0;transform:skew(-22deg)}#bar{height:100%;background:var(--acid)}#meter::after{content:"";position:absolute;left:20%;top:-2px;bottom:-2px;width:2px;background:white;box-shadow:0 0 2px #071223}#time{position:absolute;left:50%;top:0;transform:translateX(-50%)}:root{--touch-height:64px;--touch-bottom:calc(4px + env(safe-area-inset-bottom,0px))}[hidden]{display:none!important}
 @media(pointer:fine){#touch{display:none}}@media(max-width:650px){#menu{top:12%;transform:none}h1{font-size:16vw;margin:2vh 0 3vh}.label,small{font-size:12px}.main{margin:2vh 0 6px;min-width:230px;padding:12px}#time{top:95px;left:0;transform:none;font-size:18px}#hud strong{font-size:38px}#meter{width:135px}#shade{background:linear-gradient(#09102a99,transparent 84%)}}
 @media(max-height:500px){#menu{top:50%;transform:translateY(-50%)}h1{font-size:16vh}.main{padding:10px}#time{top:0;left:50%}}
@@ -97,6 +97,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
 #menu{width:min(370px,92vw);transform:translateY(-50%)}#menu h1{font-size:min(8.2vw,11.6vh);margin:2vh 0 3vh}
 #tracks{display:grid;grid-template-columns:1fr 1fr;gap:5px;margin:1.8vh 0 1.2vh}
 #tracks button{display:flex;gap:8px;align-items:center;text-align:left;font:700 14px Arial;letter-spacing:0;text-transform:none;padding:8px 7px;border:1px solid #ffffff40;background:#0c1429ed}
+#tracks button[data-n="15"] svg{transform:rotate(180deg)} /* Fuji thumbnail only */
 #tracks svg{width:44px;height:35px;stroke-width:5;stroke:var(--track,#fff);flex-shrink:0}
 #tracks button[aria-pressed=true]{color:var(--acid);border-color:var(--acid);background:#1c2a32f7;box-shadow:inset 3px 0 var(--acid)}
 #tracks button:hover{border-color:white}
@@ -491,9 +492,9 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   font:1000 clamp(18px,min(4.65vw,5.2vh),40px)/1.08 "Arial Black",Arial,sans-serif;
   color:var(--metal);--metal:var(--fourth);--edge:color-mix(in srgb,var(--metal) 44%,#090512)
 }
-.recordRanks li:first-child{--metal:#ffcf47;--edge:#804106;font-size:clamp(20px,min(4.8vw,5.7vh),43px)}
-.recordRanks li:nth-child(2){--metal:#e5f2ff;--edge:#4f6380}
-.recordRanks li:nth-child(3){--metal:#ffa474;--edge:#713117}
+.recordRanks li:first-child{--metal:#ffc42e;--glint:#fff8bf;--edge:#9a5506;font-size:clamp(20px,min(4.8vw,5.7vh),43px)}
+.recordRanks li:nth-child(2){--metal:#cad9ec;--glint:#fff;--edge:#61758e}
+.recordRanks li:nth-child(3){--metal:#e49358;--glint:#ffe2be;--edge:#883d19}
 .recordRanks li:nth-child(5){--metal:var(--fifth)}
 .recordRanks li.vacant{--metal:#b4c6db;opacity:.72}
 .recordRanks b{text-align:center;font-size:.72em;text-shadow:0 2px 0 #17202e,0 3px 6px #000}
@@ -502,21 +503,14 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 /* Reset the global icon stroke. Only the outer bevel layers carry an outline. */
 .recordRanks .arcadeFace{stroke:none;stroke-width:0;display:block;overflow:visible;height:1em;fill:currentColor;filter:drop-shadow(-.05em .1em .06em #030817)}
 .recordRanks .clock{font-size:.82em}
-/* Broad die-cut names with recessed enamel and a cool metal surround. */
-.recordRanks .arcadeFace{stroke-linejoin:bevel;--rim:0;--inset:.38}
-.recordRanks .enamel{fill:color-mix(in srgb,var(--edge) 65%,#070e1c)}
-.recordRanks .champion .enamel{fill:#9c240e}
-.recordRanks .arcadeCase{fill:#d6dfed}
-.recordRanks .arcadeDepth{fill:#49556b}
-.recordRanks strong .arcadeFrame{fill:var(--edge)}
-.recordRanks .clock .arcadeFace{--rim:.62;--inset:.34}
-.recordRanks strong .arcadeSide{fill:#6c1c16}
-.recordRanks .arcadeSide{fill:#435066;stroke:#435066;stroke-width:var(--rim)}
-.recordRanks .arcadeFrame{fill:#e2e6ee;stroke:#e2e6ee;stroke-width:var(--rim)}
-.recordRanks .arcadeRecess{fill:var(--edge);stroke:var(--edge);stroke-width:var(--inset)}
-.recordRanks .champion .arcadeRecess{fill:#a4210c;stroke:#a4210c}
-.recordRanks .arcadeLip{fill:color-mix(in srgb,var(--metal) 58%,white)}
-.recordRanks .arcadeFront{fill:currentColor;stroke:none}
+/* Dark inset lettering keeps the polished plate legible through its reflections. */
+.recordRanks .arcadeFace{stroke-linejoin:bevel}
+.recordRanks .arcadeCase{fill:#f3f7ff}
+.recordRanks .arcadeDepth{fill:var(--edge)}
+.recordRanks strong .arcadeSide{fill:var(--glint,white)}
+.recordRanks strong .arcadeFront{fill:#091121}
+.recordRanks .clock .arcadeSide{fill:var(--edge);stroke:var(--edge);stroke-width:.82}
+.recordRanks .clock .arcadeFront{stroke:var(--metal);stroke-width:.36}
 .recordRanks strong .arcadeFace{height:1.08em}
 .recordRanks strong .arcadeSide{transform:translateX(.25px)}
 @media(prefers-reduced-motion:no-preference){
@@ -535,8 +529,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
     50%{transform:perspective(26em) rotateY(8deg) rotateX(-4deg)}
   }
 }
-.recordRanks small,.recordRanks .stamp{display:block;font:900 clamp(10px,1.55vh,14px)/1.25 Arial;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 1px 2px #000;-webkit-text-stroke:0}
-.recordRanks small{margin-bottom:.18em}
+.recordRanks .stamp{display:block;font:900 clamp(10px,1.55vh,14px)/1.25 Arial;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 1px 2px #000;-webkit-text-stroke:0}
 .recordRanks .stamp{text-align:right;white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){
  .recordRanks li{grid-template-columns:1.25em 1fr auto;gap:.18em .4em;font-size:5.85vw;padding:.48em .16em}
@@ -700,8 +693,8 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 </svg></h1>
 <div class="label"><span id="info"></span></div>
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
-<small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button class="main" id="showRecords" aria-controls="menuRecords" aria-expanded="false"><span>Records</span></button></div>
-<div class="row"><button id="start">Championship</button><button id="trial">Race modes</button></div>
+<small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button class="main" id="showRecords" aria-controls="menuRecords" aria-expanded="false"><span id="recordsCaption">Records</span></button></div>
+<div class="row"><button id="trial">Race modes</button><button id="start">Championship</button></div>
 <div class="row"><button id="setup">Race setup</button><button id="garage">Garage</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <aside id="menuRecords" aria-label="Circuit records" hidden></aside>
@@ -736,10 +729,8 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 #menu #raceModes button{min-width:0;width:auto;margin:0 0 5px;padding:10px 4px;font-size:clamp(11px,2vh,15px);letter-spacing:.3px}
 #raceModes #single{flex:1.8}
 #raceModes #showRecords{flex:1}
-#menu #trial{color:#87f6ff}
 #menu #raceModes #showRecords[aria-expanded=true]{color:#07132b;background:#71efff;border-color:#298ca5}
-#showRecords span,#ceremony #podiumRecords{position:relative;font:900 1em "Arial Black",Arial,sans-serif;letter-spacing:.055em}
-#showRecords span{font-size:clamp(11px,1.65vw,16px)}
+#ceremony #podiumRecords{position:relative;font:900 1em "Arial Black",Arial,sans-serif;letter-spacing:.055em}
 #menu .row{flex-wrap:nowrap}
 #menu .row button{min-width:0;flex:1}
 @media(max-height:550px),(max-aspect-ratio:1/1) and (max-height:850px){
@@ -753,7 +744,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   min-height:clamp(46px,6vh,54px);font-size:clamp(14px,2vh,17px);
   border-bottom:3px solid #adc525
 }
-#raceCaption{position:relative;width:max-content}
+#raceModes button>span{position:relative;width:max-content;font:inherit;letter-spacing:inherit}
 @media(prefers-reduced-motion:no-preference){
   #menu:not(.previewing) :is(#single,#showRecords)::before{
     content:"";position:absolute;inset:0;pointer-events:none;
@@ -18917,8 +18908,9 @@ function fitMenuNames(){
     const bounds=pl("menu").getBoundingClientRect?.();
     if(bounds)pl("menuRecords").style.setProperty("--boardStart",(bounds.right+12)+"px");
   }
-  const race=pl("single"),caption=pl("raceCaption");
-  if(race.clientWidth&&caption.offsetWidth)caption.style.transform="scaleX("+Math.min(1,(race.clientWidth-18)/caption.offsetWidth)+")";
+  for(const [button,caption] of [[pl("single"),pl("raceCaption")],[pl("showRecords"),pl("recordsCaption")]]){
+    if(button.clientWidth&&caption.offsetWidth)caption.style.transform="scaleX("+Math.min(1,(button.clientWidth-18)/caption.offsetWidth)+")";
+  }
   const info=pl("info");
   if(info.clientWidth&&info.scrollWidth)info.style.transform="scaleX("+Math.min(1,info.clientWidth/info.scrollWidth)+")";
   const description=pl("description");
@@ -19959,30 +19951,34 @@ function arcadeFace(text,id){
   }).join("");
   const clock=id.includes("clock-"),stretch=clock?1.12:1.27;
   // One chamfered housing for the whole pilot tag. Keep the clock unboxed.
-  const shell=(inset,style,offset=0)=>{
+  const shell=(inset,style,offset=0,paint="")=>{
     const left=-2.4+inset+offset,right=width+.12-inset+offset,top=-1.6+inset,bottom=11.6-inset;
     const cut=3.2-inset*.58;
-    return '<path class="'+style+'" d="M'+(left+cut)+' '+top+'H'+(right-cut)+'l'+cut+' '+cut+
+    return '<path class="'+style+'"'+paint+' d="M'+(left+cut)+' '+top+'H'+(right-cut)+'l'+cut+' '+cut+
       'V'+(bottom-cut)+'l-'+cut+' '+cut+'H'+(left+cut)+'l-'+cut+' -'+cut+'V'+(top+cut)+'Z"/>';
   };
-  const casework=clock?"":shell(0,"arcadeDepth",1.25)+shell(0,"arcadeCase")+shell(.86,"enamel");
-  const layer=(x,y,style)=>'<use href="#'+id+'" class="'+style+'" x="'+x+'" y="'+y+'"/>';
+  // Inset the name around its centre without shrinking the surrounding plate.
+  const inset=clock?"":' transform="translate('+((width-2.3)*.045)+' .7) scale(.91 .86)"';
+  const shine='<linearGradient id="'+id+'-shine" x1="0%" y1="0%" x2="32%" y2="100%">'+
+    '<stop stop-color="var(--glint,white)"/><stop offset=".26" stop-color="var(--metal)"/>'+
+    '<stop offset=".72" stop-color="color-mix(in srgb,var(--metal) 62%,var(--edge))"/><stop offset="1" stop-color="var(--glint,white)"/></linearGradient>';
+  const polish=' fill="url(#'+id+'-shine)"';
+  const casework=clock?"":shell(0,"arcadeDepth",1.25)+shell(0,"arcadeCase")+shell(.72,"enamel",0,polish);
+  const layer=(x,y,style,paint="")=>'<use href="#'+id+'" class="'+style+'"'+paint+' x="'+x+'" y="'+y+'"/>';
   return '<span class="arcadeLabel">'+text+'</span><svg aria-hidden="true" class="arcadeFace" preserveAspectRatio="none" viewBox="-1 -1 '+(width+3)+' 12.7" style="width:'+(width+3)*stretch/12+'em" fill-rule="evenodd">'+
-    casework+'<defs><g id="'+id+'">'+paths+'</g></defs>'+
-    layer(clock ? .28:.65,clock ? .45:.78,"arcadeSide")+layer(0,0,"arcadeFrame")+
-    layer(0,0,"arcadeRecess")+layer(0,-.08,"arcadeLip")+layer(0,.12,"arcadeFront")+'</svg>';
+    '<defs>'+shine+'<g id="'+id+'"'+inset+'>'+paths+'</g></defs>'+casework+
+    layer(clock ? .36:0,clock ? .64:.32,"arcadeSide")+layer(0,0,"arcadeFront",clock?polish:"")+'</svg>';
 }
 function recordRanks(id,type,prefix=""){
   const rows=circuitBook(id).top[type],lap=type==="lap";
   return '<ol aria-label="'+(lap?'Fastest laps':'Fastest race times')+'">'+Array.from({length:5},(_,i)=>{
     const row=rows[i],leader=i===0&&row;
-    const title=leader?'<small>'+(lap?'Fastest lap':'Race record')+'</small>':'';
     const crown=leader?'<svg aria-hidden="true" viewBox="0 0 36 22"><path d="M2 3l9 7L18 0l7 10 9-7-4 13H6zm4 15h24v3H6z"/></svg>':'';
     const name=row?recordHolder(row.tag):"—",clock=row?clockText(row.time):"—";
     const stamp=row?.date?'<time class="stamp" datetime="'+row.date+'">'+recordDay.format(new Date(row.date+"T00:00:00Z"))+'</time>':
       '<span class="stamp">'+(row?'—':'')+'</span>';
     return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+String(i+1).padStart(2,"0")+'</b>'+
-      '<strong>'+title+(row?arcadeFace(name,prefix+'tag-'+i):name)+'</strong>'+
+      '<strong>'+(row?arcadeFace(name,prefix+'tag-'+i):name)+'</strong>'+
       (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock">'+arcadeFace(clock,prefix+'clock-'+i)+'</time>':'<span>—</span>')+stamp+'</li>';
   }).join("")+'</ol>';
 }

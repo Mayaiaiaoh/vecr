@@ -5,7 +5,7 @@ let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
 const mainActions=html.split('<div id="menuActions">')[1].split('<button id="mapPanel"')[0];
 assert.deepEqual(Array.from(mainActions.matchAll(/<button [^>]*id="([^"]+)"/g),m=>m[1]),
-  ["single","showRecords","start","trial","setup","garage"]);
+  ["single","showRecords","trial","start","setup","garage"]);
 assert(!html.includes("towWake("));
 assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
@@ -2276,7 +2276,13 @@ function exerciseEvents(){
  assert.equal((recordTables(Qi).match(/role="tab"/g)||[]).length,2);
  assert.equal((recordRanks(Qi,"lap").match(/<li /g)||[]).length,5);
  assert.equal((recordRanks(Qi,"race").match(/class="vacant"/g)||[]).length,3);
- assert(recordRanks(Qi,"lap").includes('Fastest lap</small><span class="arcadeLabel">0042</span>'));
+ assert(recordRanks(Qi,"lap").includes('<strong><span class="arcadeLabel">0042</span>'));
+ for(const type of ["lap","race"]){
+   const board=recordRanks(Qi,type,"menu-");
+   assert(!board.includes("<small>"));
+   assert(board.includes('fill="url(#menu-tag-0-shine)"'));
+   assert(board.includes('fill="url(#menu-clock-0-shine)"'));
+ }
  assert(!arcadeFace("MAYA","tag-0").includes("skew"));
  assert(arcadeFace("00:10.888","clock-0").includes('preserveAspectRatio="none"'));
  assert(!arcadeFace("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.", "all").includes("undefined"));
