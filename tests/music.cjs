@@ -10,6 +10,8 @@ assert.match(html,/<div id="toolDock"><div id="tools">.*?<\/button><\/div><div i
 assert.match(html,/#toolDock\{[^}]*display:flex;flex-direction:column;align-items:flex-end/);
 assert(!/#(?:nowPlaying|musicShelf|songDrawer|musicPicker)\{[^}]*position:(absolute|fixed)/.test(html));
 assert.match(html,/#musicShelf\{[^}]*overflow:hidden/);
+assert.equal(html.match(/id="sound"/g).length,1);
+assert.match(html.split('<section id="musicPicker"')[1].split("</header>")[0],/id="pauseMusic"[^>]*>Pause<\/button><button id="sound"[^>]*>Mute<\/button>/);
 const elements={},pl=id=>elements[id]??={hidden:id==="musicPicker",children:[],setAttribute(k,v){this[k]=v},focus(){},dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
@@ -20,11 +22,11 @@ class Audio {
   play(){this.paused=false;return Promise.resolve()}
 }
 const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
-  closeMenuRecords:noop,raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
+  gi:noop,driveSound:null,stopCall:noop,closeMenuRecords:noop,raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
 const extract=(a,b)=>html.slice(html.indexOf(a),html.indexOf(b,html.indexOf(a)));
-vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'function pilotGuide()')+`
+vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extract("const raceTracks=[","function B2()")+extract("function pauseMenu()", 'function pilotGuide()')+extract("function yr(){","// Register after the game")+`
   for(const [,file] of raceTracks)check(file);
   assert.equal(raceTracks.length,28);
   assert.equal(savedSong("5"),0);
@@ -107,7 +109,12 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   assert.equal(localStorage["vecr.song"],raceTracks[4][1]);
   _l="race";syncRaceMusic(true);assert.equal(player.src,raceTracks[4][1]);
   player.onplaying();assert.equal(pl("songTitle").textContent,"Nightfall");
+  openTrackList();pl("sound").onclick();
+  assert(ft&&player.paused&&!picker.hidden&&pl("sound")["aria-pressed"]==="true");
+  pl("sound").onclick();assert(!ft&&!player.paused&&pl("sound")["aria-pressed"]==="false");
   player.currentTime=13;pl("pauseMusic").onclick();assert(player.paused);
+  pl("sound").onclick();pl("sound").onclick();assert(musicPaused&&player.paused);
+  closeTrackList();
   syncRaceMusic(true);assert(player.paused);assert.equal(player.currentTime,13);
   pl("pauseMusic").onclick();assert(!player.paused);assert.equal(player.currentTime,13);
   player.ended=true;player.onended();assert.notEqual(currentSong,4);assert.equal(musicChoice,0);

@@ -828,7 +828,8 @@ function exercise(){
      d$=false;_l="count";innerWidth=800;innerHeight=450;Cm();
    }
    tn();assert.equal(_l,"pause");
-   for(const key of ["hud","touch","camera","pause"])assert(!pl(key).hidden&&pl(key).inert);
+   for(const key of ["hud","touch","camera"])assert(!pl(key).hidden&&pl(key).inert);
+   assert(!pl("pause").hidden&&!pl("pause").inert);
    onkeydown({code:"Space",repeat:true,target:{tagName:"BODY"}});assert.equal(_l,"pause");
    onkeydown({code:"Space",target:{tagName:"BODY"}});assert.equal(_l,"count");assert(gridWaiting&&!pl("touch").inert);
    It();
@@ -2003,6 +2004,10 @@ function exerciseMenu(){
   pl("setupLogo").onclick();assert.equal(_l,"menu");
   pl("setupLogo").onclick();
   assert.match(pl("panel").innerHTML,/Race setup<\/h2><button[^>]*id="setupDone">Done<\/button>/);
+  assert(pl("setupLogo").classList.contains("doneLogo"));
+  pl("setupLogo").onclick();assert(pl("panel").hidden&&!pl("menu").inert);
+  assert(!pl("setupLogo").classList.contains("doneLogo"));
+  pl("setupLogo").onclick();
   let closed=false;window.close=()=>{closed=true};
   pl("setupQuit").onclick();assert(closed&&pl("panel").innerHTML.includes("Close this"));
   pl("setupLogo").onclick();pl("setupDone").onclick();
@@ -2032,11 +2037,14 @@ function exerciseMenu(){
   console.log(n,"selections, preview draws, drag gestures and both dismissal methods passed");
   assert.equal(n,30);
   an(false);_l="race";tn();
+  assert(!pl("pause").inert&&pl("pause").title==="Resume");
+  pl("pause").onclick();assert.equal(_l,"race");assert.equal(pl("pause").title,"Pause");
+  pl("pause").onclick();assert.equal(_l,"pause");
   const panel=pl("panel"),original=panel.querySelectorAll,racer=El,distance=El.s;
   const selectors={};
   panel.querySelectorAll=key=>key==="select"?Array.from(panel.innerHTML.matchAll(/<select aria-label="([^"]+)"/g),m=>selectors[m[1]]={}):[];
   panel.children.findLast(b=>b.textContent==="Race setup").onclick();
-  assert.equal(_l,"pause");
+  assert.equal(_l,"pause");assert(pl("pause").inert);
   for(const key of ["Class","Pickups","Morph","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
   const tempo=selectors["Music tempo"];
   assert(tempo&&dynamicTempo);
