@@ -36,6 +36,12 @@ run(section("let podiumIds=[]","try{\n  countdownVoice=canSpeak")+
   assert(run("spoken.sources[1].at>spoken.sources[0].at"));
   run("spoken.sources[1].onended()");
   assert.equal(run("spoken"),null);
+  for(const next of [""," Lap 2."," Final lap."," Final lap. The lead is within reach."]){
+    await run('announce('+JSON.stringify("New lap record."+next)+',true)');
+    assert.equal(run("spoken.sources.length"),next?2:1);
+    assert(run("!assistantSpeaking"));
+    run("spoken.sources.at(-1).onended()");
+  }
   const pending=run('announce("Three",true,false,false,true)');
   run("stopCall()");
   await pending;

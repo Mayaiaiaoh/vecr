@@ -10,9 +10,16 @@
 /* One flow layout. Only the text inside the second row can slide. */
 #toolDock{position:fixed;top:max(4%,env(safe-area-inset-top));right:max(3%,env(safe-area-inset-right));z-index:12;display:flex;flex-direction:column;align-items:flex-end;gap:8px;pointer-events:none;--disc:46px}
 #toolDock #tools,#full,#musicPicker{pointer-events:auto}
-#hud[inert]~#toolDock #musicShelf,#tools[hidden]~#full,#tools[hidden]~#musicPicker,#musicPicker[hidden],#toolDock:has(#musicPicker:not([hidden])) #nowPlaying{display:none}
+#hud[inert]~#toolDock #musicShelf,#tools[hidden]~#musicPicker,#musicPicker[hidden],#toolDock:has(#musicPicker:not([hidden])) #nowPlaying{display:none}
 #musicShelf{display:flex;height:44px;align-items:stretch;overflow:hidden;isolation:isolate}
-#toolDock #full{display:grid;place-items:center;width:var(--disc);height:44px;padding:0}
+#toolDock #full{
+  position:absolute;top:calc(44px + var(--toolGap,8px));right:0;display:grid;place-items:center;
+  width:var(--disc);height:44px;padding:0;border:0;background:#07142a12;color:var(--acid);
+  transform:none;animation:fadeFull .4s 3s forwards
+}
+#toolDock #full:is(:active,:focus-visible){animation:none;opacity:1}
+@keyframes fadeFull{from{opacity:1}to{opacity:.18}}
+@media(prefers-reduced-motion:reduce){#toolDock #full{animation-duration:0s}}
 #tools #musicButton{display:grid;place-items:center;padding:0;border:1px solid #96dfff55;border-radius:5px;background:#07142ad9}
 #musicButton::before{content:"";width:30px;height:30px;border-radius:50%;background:radial-gradient(circle,#071428 10%,#e1ff39 11% 19%,#112638 20% 24%,transparent 25% 62%,#e4ffff 64%,#7591b8 68%),conic-gradient(#a4b4d3,#efffff,#72e8ff,#ce8ffa,#819cbd,#fffed4,#9fffe7,#a4b4d3);box-shadow:0 0 9px #67eaff33}
 #musicButton:hover,#musicButton:focus-visible{border-color:var(--acid);background:#173458}
@@ -61,7 +68,7 @@
   #songDrawer{animation:songStill 5.4s both}
 }
 @media(max-height:520px),(max-width:600px){
-  #toolDock{--disc:44px;gap:5px}
+  #toolDock{--disc:44px;--toolGap:5px;gap:var(--toolGap)}
   #nowPlaying{width:min(168px,26vw);font-size:10px}
   #songDrawer{padding:6px 8px}
   #nowPlaying strong{font-size:12px;margin:0 0 2px}
@@ -129,7 +136,6 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
     top:calc(max(4dvh,env(safe-area-inset-top)) + 50px);bottom:6px;
     max-height:calc(100dvh - max(4dvh,env(safe-area-inset-top)) - 56px)
   }
-  #toolDock:has(.doneLogo):has(#musicPicker[hidden]){flex-direction:row-reverse}
   body:has(#tools .doneLogo) #nowPlaying{display:none}
 }
 #tools #setupLogo,#tools #pause{width:44px;padding:3px}
@@ -473,6 +479,7 @@ svg.teamMark{display:inline-block;height:1em;width:auto;max-width:100%;vertical-
 </style>
 <style>
 #ceremony{position:fixed;inset:0;z-index:3;display:flex;flex-direction:column;justify-content:space-between;text-align:center;pointer-events:none;background:linear-gradient(#040b21db,transparent 34%,transparent 53%,#02071af5 91%);text-transform:uppercase;text-shadow:0 2px 6px #020713}
+#finishLapCall{color:var(--acid);font:italic 900 clamp(16px,3vh,36px) Arial;text-shadow:0 2px 5px #04081e}
 #bestBanner:not([hidden]){width:fit-content;max-width:96vw;margin:.35em auto 0}
 .bestMetal{font:900 clamp(12px,min(2.55vw,3vh),30px)/1.15 "Arial Black",Arial,sans-serif;text-transform:uppercase;
   color:#ffdc70;letter-spacing:.035em;text-shadow:0 2px #82440a,0 3px 5px #08061c}
@@ -579,7 +586,9 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
  .recordRanks li{padding:.26em .2em .36em;grid-template-columns:1.25em var(--record-columns) 82px;font-size:min(4.6vw,6.25vh)}
 }
 /* Keep the music controls above the board on short landscape screens. */
-#menuRecords:not([hidden])~#toolDock{flex-direction:row-reverse}
+@media(orientation:landscape) and (max-height:550px),(orientation:landscape) and (pointer:coarse){
+ #menuRecords:not([hidden])~#toolDock #full{top:0;right:calc(100% + var(--toolGap,8px))}
+}
 #menuRecords:not([hidden])~#toolDock #nowPlaying{display:none}
 #menuRecords{
   position:fixed;z-index:6;left:var(--boardStart,52vw);right:2vw;top:53%;transform:translateY(-50%);
@@ -733,7 +742,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button>
 <section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button" aria-label="Shuffle" title="Shuffle"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h2c6 0 8 12 14 12h2m-3-3 3 3-3 3M3 18h2c2 0 3.5-1.5 5-3.5M14 9.5C15.5 7.5 17 6 19 6h2m-3-3 3 3-3 3"/></svg></button><button id="pauseMusic" type="button" aria-label="Pause music" title="Pause music"><svg viewBox="0 0 24 24" aria-hidden="true"><path class="pauseBars" d="M6 4h4v16H6zM14 4h4v16h-4z"/><path class="playTriangle" d="M6 3v18l14-9z"/></svg></button><button id="sound" type="button" aria-label="Mute all game audio" aria-pressed="false"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 9h4l6-5v16l-6-5H2Z"/><path class="waves" d="M15.5 9a5 5 0 0 1 0 6M18.5 6a9 9 0 0 1 0 12"/><path class="muted" d="M16 9l6 6m0-6-6 6"/></svg></button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
-<header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span><div id="bestBanner" class="bestMetal" hidden></div></header>
+<header><small id="roundName"></small><h2 id="finishTitle"></h2><span id="summaryTime"></span><div id="finishLapCall" role="status" hidden></div><div id="bestBanner" class="bestMetal" hidden></div></header>
 <footer><small id="podiumDetail"></small><div id="winners"></div>
 <div id="recordStrip">
   <small id="recordCaption" aria-live="polite"></small>
@@ -824,7 +833,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 #timingTower em{text-align:right;font-style:normal}
 #timingTower .purple{background:#8526d3;color:white}
 #timingTower .own{background:#dfff3e;color:#061325}
-#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325;text-shadow:none}
+#timingTower .own>span,#timingTower .own b,#timingTower .own>em:not(.purple){color:#061325;text-shadow:none}
 #timingTower .own i{color:#152444!important}
 #timingTower .mate{background:#27526b}
 #timingTower.show button{pointer-events:auto;display:block;width:100%;padding:7px 0;font:inherit;letter-spacing:.06em;background:#182b45;color:#adf9ff}
@@ -879,6 +888,38 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 #timingTower.expanded footer button{padding:11px 4px}
 @media(max-height:510px){#timingTower.expanded{max-height:76dvh;width:min(58vw,440px)}}
 @media(max-width:610px){#timingTower.expanded{width:96vw;max-height:72dvh}}
+@media(orientation:landscape) and (max-height:550px),(orientation:landscape) and (pointer:coarse){
+  body{--boardLeft:max(1vw,env(safe-area-inset-left));--boardWidth:clamp(150px,20vw,210px)}
+  body:has(#timingTower.finishBoard.expanded){--boardWidth:min(55vw,440px)}
+  #timingTower.finishBoard{
+    left:var(--boardLeft);width:var(--boardWidth);top:max(6px,env(safe-area-inset-top));
+    bottom:max(6px,env(safe-area-inset-bottom));max-height:none;
+    transform:translateX(calc(-125% - env(safe-area-inset-left)))
+  }
+  #timingTower.finishBoard.show{transform:translateX(0)}
+  #timingTower.finishBoard div{grid-template-columns:1.7em minmax(0,1fr) 1em 4.2em;height:clamp(21px,calc((100dvh - 72px)/16),34px)}
+  #timingTower.finishBoard div span{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+  #timingTower.expanded{font-size:clamp(10px,1.5vw,14px)}
+  body:has(#timingTower.finishBoard.expanded.show) #ceremony header{
+    margin-left:calc(var(--boardLeft) + var(--boardWidth) + 6px);
+    margin-right:calc(110px + env(safe-area-inset-right))
+  }
+  body:has(#timingTower.finishBoard.show) #ceremony footer{
+    margin-left:calc(var(--boardLeft) + var(--boardWidth) + 6px);
+    margin-right:max(6px,env(safe-area-inset-right));padding-bottom:max(6px,env(safe-area-inset-bottom))
+  }
+  body:has(#timingTower.finishBoard.show) :is(#winners,#recordStrip){max-width:100%}
+  @media(max-width:720px){
+    body:has(#timingTower.finishBoard.expanded.show) #ceremony header{margin-right:65px}
+    body:has(#timingTower.finishBoard.expanded.show) #ceremony header :is(h2,small){margin-right:36px}
+    body:has(#timingTower.finishBoard.expanded.show) #summaryTime{display:block;margin-top:10px;letter-spacing:0}
+    body:has(#timingTower.finishBoard.expanded.show) #winners div{min-width:0;overflow:hidden}
+    body:has(#timingTower.finishBoard.expanded.show) #winners small{letter-spacing:0;overflow-wrap:anywhere;font-size:9px}
+    body:has(#timingTower.finishBoard.expanded.show) #ceremony h2{font-size:20px}
+    body:has(#timingTower.finishBoard.expanded.show) #finishLapCall{font-size:12px}
+  }
+  body:has(#timingTower.finishBoard.show) #ceremony nav button{padding:8px 6px}
+}
 @media(prefers-reduced-motion:reduce){#timingTower{transition:none}}
 /* Keep the clock centred when the compact HUD switches to a second row. */
 @media(max-width:650px),(orientation:portrait){
@@ -9501,7 +9542,7 @@ const dynamics=r=>chassisTune[r.model]||chassisTune[0];
 function engineer(state){
   if(!apex.engineer||trial||knockout||spoken||Vm-lastCall<6||El.onboard?.locked)return;
   let line;
-  if(El.recordTimes?.lap&&state.record!==El.recordTimes.lap){
+  if(!commentary&&El.recordTimes?.lap&&state.record!==El.recordTimes.lap){
     state.record=El.recordTimes.lap;line="New lap record.";
   }else if(!endurance&&!commentary&&El.crossings===raceLaps()&&!state.final){
     state.final=true;line="Final lap.";
@@ -17194,7 +17235,7 @@ function timingTower(open=false){
   const compact=innerWidth<=760||innerHeight<680||innerHeight<880&&matchMedia("(any-pointer:coarse)").matches;
   const count=compact&&!podium?Math.min(order.length,5):order.length;
   const start=h$(pos-2,0,order.length-count);
-  const scroll=panel.classList.contains("show")&&panel.classList.contains("finishBoard")?panel.scrollTop:0;
+  const scroll=!panel.classList.contains("expanded")&&panel.classList.contains("show")&&panel.classList.contains("finishBoard")?panel.scrollTop:0;
   panel.classList.remove("expanded");
   panel.setAttribute("aria-label",podium?"Race results":"Race intervals");
   panel.classList.toggle("finishBoard",podium);
@@ -17308,6 +17349,11 @@ function recordedKeys(line,onboard,grid){
   if(!recordings)recordings=JSON.parse(voiceBank);
   const role=onboard||grid?"ai:":"radio:",key=role+line.toLowerCase();
   if(recordings[key])return [key];
+  // The B2 bank already has this phrase under the onboard role.
+  if(!onboard&&!grid&&line.startsWith("New lap record.")){
+    const next=line.slice("New lap record.".length).trim();
+    return ["ai:new lap record.",...(next?recordedKeys(next,false,false):[])];
+  }
   // Timing calls combine an event or circuit with the actual finishing position.
   const result=line.match(/^(.+?)\. (?:Grid position|Position) (\d+)\.?$/);
   if(result){
@@ -17329,7 +17375,7 @@ function decodeCall(key){
 async function playRecorded(line,onboard,grid){
   const call={text:line,gridCue:grid,sources:[]};
   spoken=call;assistantSpeaking=onboard;lastCall=Vm;balanceMusic();
-  const finish=()=>{if(spoken===call){spoken=null;balanceMusic()}};
+  const finish=()=>{if(spoken===call){spoken=null;balanceMusic();call.after?.()}};
   try{
     _m();
     const keys=recordedKeys(line,onboard,grid);
@@ -17544,7 +17590,7 @@ function announce(line,priority=false,onboard=false,preview=false,grid=false){
       if(Li)try{cabinResponse(call,line,Li)}catch{}
     }
     assistantSpeaking=onboard;
-    call.onend=()=>{if(spoken===call){spoken=null;balanceMusic()}};
+    call.onend=()=>{if(spoken===call){spoken=null;balanceMusic();call.after?.()}};
     call.onerror=()=>{if(spoken===call){cabinStop?.();spoken=null;balanceMusic()}};
     spoken=call;lastCall=Vm;
     window.speechSynthesis.speak(call);balanceMusic();
@@ -17631,9 +17677,13 @@ function raceCalls(){
     }
   }
   if(!endurance&&El.crossings>1&&El.calledLap!==El.crossings){
+    const record=El.recordCrossing===El.crossings&&commentary;
+    if(record&&spoken&&assistantSpeaking)return;
     El.calledLap=El.crossings;
+    if(record&&El.onboard)El.onboard.record=El.recordTimes.lap;
     const chasing=ca===2&&El.nearby?.some(r=>!r.done&&r.s>El.s&&r.s-El.s<El.v*.8);
-    announce(El.crossings===raceLaps()?(chasing?"Final lap. The lead is within reach.":"Final lap."):"Lap "+El.crossings+".",true);
+    const lap=El.crossings===raceLaps()?(chasing?"Final lap. The lead is within reach.":"Final lap."):"Lap "+El.crossings+".";
+    announce((record?"New lap record. ":"")+lap,true);
   }
   if(ca!==El.lastPlace){
     El.lastPlace=ca;El.placeSince=Fe;
@@ -17970,7 +18020,6 @@ function selectSoundtrack(choice){
 function closeTrackList(){
   if(pl("musicPicker").hidden)return;
   pl("musicPicker").hidden=true;
-  pl("full").hidden=!(document.fullscreenEnabled||document.webkitFullscreenEnabled);
   pl("musicButton").setAttribute("aria-expanded","false");
 }
 function updateTrackList(){
@@ -17987,7 +18036,8 @@ function fitMusicPicker(){
   const tools=pl("tools").getBoundingClientRect?.(),disc=pl("musicButton").getBoundingClientRect?.();
   if(!tools||!disc)return;
   // The camera and V buttons change the disc's offset between menu and race.
-  const inset=Math.max(0,Math.min(tools.right-disc.right,tools.right-196));
+  const full=pl("full").getBoundingClientRect?.();
+  const inset=Math.max(full?.width?full.width+3:0,Math.min(tools.right-disc.right,tools.right-196));
   picker.style.setProperty("--musicInset",inset+"px");
   let room="",drop="",height="";
   if(tracks?.width){
@@ -18011,7 +18061,6 @@ function fitMusicPicker(){
 function openTrackList(){
   closeMenuRecords();
   if(songAnnounced)hideSong();
-  pl("full").hidden=true;
   pl("musicPicker").hidden=false;
   fitMusicPicker();
   pl("musicButton").setAttribute("aria-expanded","true");
@@ -18047,7 +18096,7 @@ pl("songList").onclick=event=>{
   if(row)pickTrack(Number(row.dataset.song)+1);
 };
 window.addEventListener("pointerdown",event=>{
-  if(!pl("musicPicker").hidden&&!pl("musicPicker").contains(event.target)&&!pl("musicButton").contains(event.target))closeTrackList();
+  if(!pl("musicPicker").hidden&&!pl("musicPicker").contains(event.target)&&!pl("musicButton").contains(event.target)&&!pl("full").contains(event.target))closeTrackList();
 },true);
 function menuMusicMode(){return _l==="menu"||_l==="demo"||_l==="garage"||_l==="finishing"||_l==="end"||_l==="replay"}
 function musicAllowed(){
@@ -18157,6 +18206,14 @@ function finishChord(winner){
   gi(135,.36,.105,"sine",start,46);
   const notes=winner?[587.33,739.99,880,1174.66]:[440,659.25,880];
   notes.forEach((hz,i)=>gi(hz,i===notes.length-1?.86:.41,.062,"triangle",start+i*.084));
+}
+function playerLapComplete(driver){
+  const record=!trial&&!endurance&&logTime("lap",driver.laps.at(-1));
+  if(record)driver.recordCrossing=driver.crossings;
+  if(driver.done)return;
+  gi(880,.3,.1);
+  if(record)K$("NEW LAP RECORD",2.2);
+  else K$(!endurance&&driver.crossings===raceLaps()?"FINAL LAP":"LAP "+driver.crossings,1.1);
 }
 function K$(message,duration=.85){
   Pm=message;
@@ -18806,7 +18863,8 @@ for(const c of re){
   const n=c.oldS,s=c.i;
   if(knockout)continue;
   if(!s&&!trial)measureDrive(c,n,$);
-  dB(c,n,Fe,$)&&!s&&(!trial&&!endurance&&c.crossings>1&&logTime("lap",c.laps[c.laps.length-1]),!c.done&&c.crossings>1&&(gi(880,.3,.1),K$(endurance?"LAP "+c.crossings:c.crossings===raceLaps()?"FINAL LAP":"LAP "+c.crossings,1.1)))}if(knockout){H2($);knockoutTick();return}if(endurance){timedTick();if(_l==="end")return}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
+  if(dB(c,n,Fe,$)&&!s&&c.crossings>1)playerLapComplete(c);
+}if(knockout){H2($);knockoutTick();return}if(endurance){timedTick();if(_l==="end")return}if(H2($),!l&&(trial?sampleTrial():recordFrame()),!l&&(ca=1+re.slice(1).filter(c=>c.done?!El.done||c.done<El.done:c.s>El.s).length,El.done)){if(trial)finishTrial();else liveFinish()}}function gradeSpeed(tile){return qi.polar||qi.gp?-18*tile.f.y:0}
 function Yr(){return de[le][2]+4.4+fa(El.energy)+(L6?1.55+Math.min(1.05,(El.draftTime||0)*1.38):0)+gradeSpeed(qi[Pe(ie(El.s))])}
 // Keep the departing line in the layout until its fragments clear so
 // a charge prompt below it never moves through the text.
@@ -18862,7 +18920,7 @@ sectorTiming(),
 knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone").textContent=(ca===knockout.left?"LAST · ":"OUT IN ")+Math.ceil(knockout.next-Fe)+"s",pl("zone").style.color=ca===knockout.left?"#ff8585":"#edff7b"),
 drawCountdown(),
 pl("qualify").hidden=!!endurance||!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
-hudText("gridHint",endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":(activeCup?activeCup.name.toUpperCase()+" CUP · "+(dt+1)+"/"+seasonOrder.length+" · ":"GRID  ")+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeMenuRecords();closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
+hudText("gridHint",endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":(activeCup?activeCup.name.toUpperCase()+" CUP · "+(dt+1)+"/"+seasonOrder.length+" · ":"GRID  ")+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(keepVoice=false){closeMenuRecords();closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
 const logo=pl("setupLogo"),home=["garage","finishing","end"].includes(_l);
 logo.classList.toggle("homeLogo",home);
 logo.classList.remove("doneLogo");
@@ -18872,7 +18930,7 @@ pl("pause").setAttribute("aria-label","Pause");
 logo.title=home?"Return to main menu":"Race setup";
 logo.setAttribute("aria-label",home?logo.title:"Open race setup");
 for(const id of ["touch","hud","camera","pause"])pl(id).inert=_l==="pause";
-if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();pl("ceremony").hidden=true;if(_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){driveSound?.quiet();syncRaceMusic()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
+if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();pl("ceremony").hidden=true;if(!keepVoice&&_l!=="race"&&_l!=="count")stopCall();if(_l!=="count"&&_l!=="race"){driveSound?.quiet();syncRaceMusic()}pl("garageBox").hidden=_l!=="garage",pl("menu").hidden=_l!=="menu",pl("shade").hidden=!["garage","menu","pause","end"].includes(_l),pl("hud").hidden=pl("camera").hidden=pl("pause").hidden=pl("touch").hidden=!["race","count","pause"].includes(_l),pl("fire").hidden=!Ne,pl("panel").hidden=!0,Object.keys(N6).forEach($=>N6[$]=!1)}function Om(){
   if(knockout)knockout={next:20,left:Pr.length};
   d$=!1;_m();Wm();
   El.ghostRun=trial?trial.best:knockout||endurance||raceLaps()!==3?null:raceGhost(Qi);
@@ -20828,7 +20886,11 @@ function bestLabel(type,{previous,time}){
 }
 function podiumRecord(){
   const banner=pl("bestBanner");
-  const best=apex.celebrateBest?["lap","race"].filter(k=>El.bestMoments?.[k]):[];
+  const finalRecord=El.recordCrossing&&El.recordCrossing===El.crossings;
+  const call=pl("finishLapCall");
+  call.hidden=!finalRecord;
+  call.textContent=finalRecord?"NEW LAP RECORD · "+clockText(El.recordTimes.lap):"";
+  const best=apex.celebrateBest?["lap","race"].filter(k=>El.bestMoments?.[k]&&!(finalRecord&&k==="lap")):[];
   banner.hidden=!best.length;
   banner.textContent=best.map(k=>bestLabel(k,El.bestMoments[k])).join("  •  ");
   const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
@@ -20894,6 +20956,7 @@ function liveFinish(){pl("watchReplay").hidden=pl("podiumRecords").hidden=true;
   if(_l==="race"){
     finishChord(ca===1);
     _l="finishing";Ba();
+    if(El.recordCrossing&&El.recordCrossing===El.crossings)announce("New lap record.",true);
     El.newBest=logTime("race",El.done);
     if(El.newBest)storeRaceGhost();
     podiumRecord();
@@ -20929,7 +20992,9 @@ function liveFinish(){pl("watchReplay").hidden=pl("podiumRecords").hidden=true;
   if(count===re.length){Fe=El.done;I2();if(exitAfterFinish){exitAfterFinish=false;pl("returnMenu").textContent="Main menu";podiumHome()}}
 }
 function I2(){
-  _l="end";Ba();
+  // A close finish can bring up the podium before the lap call has finished.
+  const recordCall=spoken?.text==="New lap record."?spoken:null;
+  _l="end";Ba(!!recordCall);
   pl("viewBoard").hidden=false;
   const best=El.newBest??logTime("race",Fe);
   const order=finishOrder();
@@ -20960,7 +21025,7 @@ function I2(){
   tower.details=()=>board(false);
   function expandResults(summary){
     const bar=pl("timingTower");
-    const scroll=bar.scrollTop;
+    const scroll=bar.classList.contains("expanded")?bar.scrollTop:0;
     if(!panel.hidden)showPodium();
     bar.classList.add("expanded");
     bar.innerHTML='<header><span>#</span><span>Race results</span><span>Best lap</span><span>'+(endurance?"Distance":"Time")+'</span></header>'+
@@ -21037,8 +21102,10 @@ function I2(){
     panel.scrollTop=0;
   }
   showPodium();
-  announce(last?(overall===1?"You are the series champion!":"Series complete. Position "+overall):
-    ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca,true);
+  const result=last?(overall===1?"You are the series champion!":"Series complete. Position "+overall):
+    ca===1?"Victory!":best?"New personal best.":"Race complete. Position "+ca;
+  if(recordCall)recordCall.after=()=>announce(result,true);
+  else announce(result,true);
 }
 // Display order is independent of chassis IDs stored in saves and ghosts.
 const garageOrder=de.map((_,id)=>({4:5,5:4,8:10,10:11,11:8,17:23,23:17})[id]??id);

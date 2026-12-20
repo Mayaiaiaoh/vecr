@@ -99,9 +99,9 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   player.onplaying();assert.equal(pl("songTitle").textContent,raceTracks[currentSong][0]);
   pl("musicButton").onclick();
   const picker=pl("musicPicker"),full=pl("full"),list=pl("songList");
-  assert(!picker.hidden&&full.hidden);
+  assert(!picker.hidden&&!full.hidden);
   pl("musicButton").onclick();assert(picker.hidden&&!full.hidden);
-  pl("musicButton").onclick();assert(!picker.hidden&&full.hidden);
+  pl("musicButton").onclick();assert(!picker.hidden&&!full.hidden);
   picker.style={setProperty(k,v){this[k]=v}};
   const grid={width:370,right:420,top:150,bottom:560},tools={right:760,bottom:72};
   pl("tools").getBoundingClientRect=()=>tools;
@@ -110,6 +110,9 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   fitMusicPicker();
   assert.equal(picker.style["--musicInset"],"51px");
   assert.equal(picker.style["--musicRoom"],"279px");
+  full.getBoundingClientRect=()=>({width:44});
+  pl("musicButton").getBoundingClientRect=()=>({right:tools.right-38});
+  fitMusicPicker();assert.equal(picker.style["--musicInset"],"47px");
   tools.right=380;grid.right=374;
   fitMusicPicker();
   assert.equal(picker.style["--musicRoom"],"");

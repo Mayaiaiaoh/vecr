@@ -8,7 +8,7 @@ assert.deepEqual(Array.from(mainActions.matchAll(/<button [^>]*id="([^"]+)"/g),m
   ["single","showRecords","trial","start","setup","garage"]);
 assert(!html.includes('id="tip"')&&!html.includes("Pinch to zoom · Tap to close"));
 assert(!html.includes("towWake("));
-assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
+assert(html.includes("#timingTower .own>span,#timingTower .own b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
 assert(!html.includes("screenGesture")&&!html.includes("Double-tap"));
 assert(html.includes('<div id="readout"><div id="kit" aria-label="Pickup status">'));
@@ -173,7 +173,7 @@ function exerciseGrid(){
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
 }
-const tests='('+(process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -4374,4 +4374,26 @@ function exerciseNewYork(){
   scene.userData.timesSquare(2,true);assert.equal(strip.offset.x,0);
   console.log("New York landmarks, clearance, LED spill and reduced motion passed");
   Mm(scene);
+}
+
+function exerciseRecordCalls(){
+  Qi=0;an(false);_l="race";ft=false;assistant=false;commentary=true;
+  const lines=speechSynthesis.lines;
+  stopCall();lines.length=0;
+  El.crossings=2;El.laps=[42];playerLapComplete(El);raceCalls();raceCalls();
+  assert.equal(Pm,"NEW LAP RECORD");
+  assert.equal(lines.join(),"New lap record. Lap 2.");
+  El.crossings=3;El.laps.push(43);playerLapComplete(El);raceCalls();
+  assert.equal(Pm,"FINAL LAP");assert.equal(lines.at(-1),"Final lap.");
+  El.crossings=4;El.laps.push(40);El.done=Fe=125;
+  playerLapComplete(El);liveFinish();
+  assert.equal(lines.at(-1),"New lap record.");
+  assert(!pl("finishLapCall").hidden&&pl("finishLapCall").textContent.includes("NEW LAP RECORD"));
+  for(const r of re){r.done=125+r.i;r.laps=[42,43,40]}
+  I2();assert.equal(spoken.text,"New lap record.");
+  spoken.onend();assert.equal(lines.at(-1),"Victory!");
+  It();an(false);_l="race";commentary=false;assistant=false;
+  El.crossings=2;El.laps=[39];lines.length=0;playerLapComplete(El);raceCalls();
+  assert.equal(Pm,"NEW LAP RECORD");assert.equal(lines.length,0);
+  console.log("Lap record call, slower lap, final podium handoff and silent notification passed");
 }
