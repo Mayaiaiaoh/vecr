@@ -1206,6 +1206,7 @@ console.log("Contact and exit tests passed")
   screenTouch("touchstart",91,45);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight")&&El.item===7);
   screenTouch("touchstart",94,innerWidth-50);
+  assert(El.convertUntil>Fe);
   assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
   screenTouch("touchmove",91,48);
   assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
@@ -1215,6 +1216,7 @@ console.log("Contact and exit tests passed")
   assert(aa.has("ArrowRight")&&!aa.has("ArrowLeft"));
   screenTouch("touchmove",91,50);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight")&&El.item===7);
+  El.convertUntil=0;
   tap(trigger,"touchstart",92,innerWidth-8);
   assert(aa.has("ArrowLeft")&&!aa.has("ArrowRight"));
   assert.equal(El.item,7);assert(El.convertUntil>Fe);
@@ -1999,7 +2001,7 @@ function exerciseMenu(){
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){
       const markup=pl("panel").innerHTML;
-      assert.equal(markup.split("<select ").length-1,25);
+      assert.equal(markup.split("<select ").length-1,26);
       for(const name of Object.values(presentationLabels))assert(markup.includes('aria-label="'+name+'"'));
       assert(markup.includes('aria-label="Music tempo"><option >Original</option><option selected>Dynamic</option>'));
       assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
@@ -3655,10 +3657,12 @@ function exerciseUpgrade(){
   panel.querySelectorAll=query;localStorage=savedStorage;
   assert(flyover);f2(.016);
   assert(pl("tourStats").textContent.includes("km")&&pl("tourRegion").textContent===Je[Qi][1]);
-  pl("tourSkip").onclick();assert(!flyover&&gridWaiting);
+  pl("tourBar").onclick();assert(!flyover&&gridWaiting);
+  pl("tourAuto").onclick();assert.equal(apex.circuitIntro,0);
   gridIntro();assert(!flyover);
-  introducedCircuits.delete(Qi);apex.circuitIntro=0;gridIntro();assert(!flyover);
-  apex.circuitIntro=1;
+  pl("tourAuto").onclick();assert.equal(apex.circuitIntro,1);
+  gridIntro();assert(flyover&&!apex.circuitIntro);
+  pl("tourBar").onclick();gridIntro();assert(!flyover);
   pl("tourStart").onclick();assert(flyover);
   for(const t of [0,3,6,8]){
     flyover.t=t;f2(.016);
@@ -3684,7 +3688,29 @@ function exerciseUpgrade(){
     pl("watchReplay").onclick();f2(.016);openStudio();assert(!reel.playing);
     f2(0);closeStudio();assert(reel.playing);pl("leaveReplay").onclick();It();assert(!endurance);
   }
-  console.log("Grid tour, studio, timed finishes and replay passed");
+  an(false);assert(!flyover&&gridWaiting);
+  pl("gridMenu").onclick();assert.equal(_l,"menu");
+  an(false);beginCountdown();_l="race";Ne=true;El.item=3;
+  const body=new oe,effects=chassisEffects({body,bubble:new oe},{x:1,y:1,z:1},pickupProjector());
+  for(const enabled of [1,0,1,0]){
+    apex.weaponWireframes=enabled;effects(El,1,false);
+    assert.equal(body.children[0].visible,!!enabled);
+    assert.equal(El.item,3);
+  }
+  const touch=(type,points)=>pl("screen")[type]({type,changedTouches:points.map(([identifier,clientX])=>({identifier,clientX,clientY:100}))});
+  touch("touchstart",[[1,30]]);touch("touchmove",[[1,760]]);assert.equal(El.item,3);
+  touch("touchstart",[[2,30]]);assert(El.shield>0&&El.item===-1);
+  El.item=3;touch("touchmove",[[2,44]]);touch("touchend",[[1,760],[2,44]]);assert.equal(El.item,3);
+  touch("touchstart",[[3,40],[4,760]]);assert.equal(El.item,-1);
+  touch("touchend",[[3,40],[4,760]]);
+  const press=(code,repeat=false)=>onkeydown({code,repeat,target:{tagName:"BODY"},preventDefault(){}});
+  for(const [first,second] of [["ArrowRight","ArrowLeft"],["KeyA","KeyD"]]){
+    El.item=3;press(first);assert.equal(El.item,3);
+    press(second);assert.equal(El.item,-1);
+    El.item=3;press(second,true);assert.equal(El.item,3);
+    onkeyup({code:first});onkeyup({code:second});
+  }
+  console.log("Grid controls, weapon projections, two-thumb and keyboard fire, studio, timed finishes and replay passed");
 }
 
 function exerciseEngines(){

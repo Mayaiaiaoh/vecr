@@ -198,7 +198,8 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #countDigit{margin-top:clamp(5px,1vh,12px);font:italic 900 clamp(52px,16vh,162px)/1 Arial,sans-serif;color:#fff;text-shadow:0 .035em #07152d,0 0 .13em #07152d,0 0 .25em #39dcff88;pointer-events:none}
 #gridCar{background:#12273f;border:1px solid #82f1ff80;color:#dcfbff;text-transform:uppercase;font:bold 12px Arial;max-width:94%;padding:6px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #gridCar:not([hidden]){display:block;margin:0 auto 6px}
-#qualify{display:block;margin:0 auto 6px;font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
+.gridActions{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+#qualify,#gridMenu{font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
 #gridStart{background:var(--acid);color:#09112a;pointer-events:auto;font:900 italic clamp(14px,2.6vh,24px) Arial;padding:10px 20px;margin-bottom:6px}
 #hud:has(#countDigit:not([hidden])) #lane{display:none}
 /* Keep the lights and number in the timer's flow, including while paused. */
@@ -704,7 +705,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <div class="row"><button id="setup">Race setup</button><button id="garage">Garage</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <aside id="menuRecords" aria-label="Circuit records" hidden></aside>
-<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><div id="gridTeam"></div><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="tourStart">Flyover</button><select id="gridCar" aria-label="Championship team vehicle" hidden></select><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
+<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><div id="gridTeam"></div><button type="button" id="gridStart" hidden>Space / Tap to start</button><span class="flyoverControls"><button id="tourStart">Flyover</button><button id="tourAuto" aria-label="Automatic flyover on next race"></button></span><select id="gridCar" aria-label="Championship team vehicle" hidden></select><div class="gridActions"><button id="qualify" hidden>Qualify · 1 lap</button><button id="gridMenu">Main menu</button></div><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
 <section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button">Shuffle</button><button id="pauseMusic" type="button">Pause</button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
@@ -884,28 +885,30 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #launch:has(#gridStart[hidden]) #gridTeam{display:none}
 #garageBox #masterPaint{width:100%;margin:1px 0 6px;padding:8px;font-size:12px;color:#7af4ed}
 #garageBox #masterPaint:disabled{color:#abbace;cursor:default}
-#tourStart{margin:0 0 6px 5px;color:#9dfcff;border:1px solid #65edff77}
+.flyoverControls{display:inline-flex;margin:0 0 6px 5px;gap:2px}
+#tourAuto[aria-pressed="true"]{color:var(--acid);border-color:currentColor}
+#tourStart,#tourAuto{color:#9dfcff;border:1px solid #65edff77}
 #lensControls label,#lensControls output{touch-action:pan-y}
 #lensControls select{max-width:100%}
 @media(max-width:500px){
   #launch{padding:8px 24px}
   #launch small{letter-spacing:.025em}
-  #gridStart,#tourStart{font-size:12px;padding:9px}
+  #gridStart,#tourStart,#tourAuto{font-size:12px;padding:9px}
   #studio nav button{padding:9px 6px}
 }
 #studio nav{display:grid;gap:6px}
-#studio button,#tourBar button,#tourStart{padding:10px 12px;font:italic 900 clamp(11px,1.7vh,15px) Arial;pointer-events:auto}
+#studio button,#tourStart,#tourAuto{padding:10px 12px;font:italic 900 clamp(11px,1.7vh,15px) Arial;pointer-events:auto}
 #exportPhoto{background:var(--acid);color:#041023}
-#tourBar{background:linear-gradient(#031328aa,transparent 24%,transparent 65%,#031328ee);display:flex;box-sizing:border-box;justify-content:space-between;align-items:end;padding:6vmin;gap:12px}
+#tourBar{cursor:pointer;touch-action:manipulation;background:linear-gradient(#031328aa,transparent 24%,transparent 65%,#031328ee);display:flex;box-sizing:border-box;justify-content:space-between;align-items:end;padding:6vmin;gap:12px}
 #tourCard{display:grid;gap:.45em;text-transform:uppercase;text-shadow:0 2px 6px #010413}
 #tourCard small,#tourStats{font:800 clamp(10px,1.4vw,16px) monospace;letter-spacing:.1em}
 #tourCard small{color:var(--acid)}
 #tourStats{color:#a7edff}
 #tourTitle{font:italic 900 clamp(18px,3.4vw,48px) Arial;text-transform:uppercase;border-left:5px solid var(--acid);padding-left:12px}
-@media(max-width:620px){#studio{flex-direction:column;justify-content:flex-end}#lensControls{width:100%;max-height:35vh;max-height:35dvh}#studio nav{display:flex}#replayUI nav{flex-wrap:wrap}#launch{white-space:normal}#tourStart{display:block;margin:auto}}
+@media(max-width:620px){#studio{flex-direction:column;justify-content:flex-end}#lensControls{width:100%;max-height:35vh;max-height:35dvh}#studio nav{display:flex}#replayUI nav{flex-wrap:wrap}#launch{white-space:normal}.flyoverControls{display:flex;justify-content:center;margin:0 auto 6px}}
 </style>
 <div id="studio" hidden><div id="lensControls"></div><nav><button id="exportPhoto">Save PNG</button><button id="lensHide">Hide controls</button><button id="photoExit">Back</button></nav></div>
-<div id="tourBar" hidden><div id="tourCard"><small id="tourRegion"></small><strong id="tourTitle"></strong><span id="tourStats"></span></div><button id="tourSkip">Skip</button></div>
+<div id="tourBar" hidden role="button" tabindex="0" aria-label="Return to starting grid"><div id="tourCard"><small id="tourRegion"></small><strong id="tourTitle"></strong><span id="tourStats"></span></div></div>
 <div id="replayUI" hidden><strong id="replayTitle"></strong><span id="replayTime"></span><div id="replayBest" class="bestMetal" hidden></div>
 <nav><button id="replayToggle">Pause</button><button id="director">Highlights</button><button id="replayStudio">Photo mode</button><button id="finishPhoto">Finish photo</button><button id="leaveReplay">Podium</button></nav></div>
 <div id="panel" hidden></div>
@@ -8915,7 +8918,7 @@ function podiumParty(scene,base){
 }
 // Shared driver preferences. The daily challenge always uses its original weather.
 const presentationLabels={
-  circuitIntro:"Circuit intros",raceDirector:"Replay director",slowFinish:"Finish slow motion",
+  circuitIntro:"Next race flyover",weaponWireframes:"Weapon wireframes",raceDirector:"Replay director",slowFinish:"Finish slow motion",
   celebrateBest:"Best-time effects",environmentAudio:"Environmental audio"
 };
 const apexOptions={
@@ -8926,7 +8929,7 @@ const apexOptions={
   hud:["Compact","Standard","Large"],shift:["Off","On"],adaptive:["Fixed","Adaptive"],
   engineer:["Warnings","Race updates"]
 };
-const apex={circuitIntro:1,raceDirector:1,slowFinish:1,celebrateBest:1,environmentAudio:1,sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
+const apex={circuitIntro:1,weaponWireframes:1,raceDirector:1,slowFinish:1,celebrateBest:1,environmentAudio:1,sky:0,weather:0,steering:1,shake:2,hud:1,shift:0,adaptive:1,engineer:1};
 const actions={KeyA:"Left",KeyD:"Right",KeyW:"Thrust",KeyS:"Brake",KeyZ:"Left air brake",KeyX:"Right air brake",
   KeyR:"Pitch up",KeyT:"Pitch down",KeyB:"Boost",ShiftLeft:"Turbo",KeyE:"Morph",KeyF:"Fire",KeyG:"Discard",KeyC:"Camera",KeyV:"Rear view",KeyM:"Race board",KeyN:"Next music track",KeyP:"Pause"};
 const bindings=Object.fromEntries(Object.keys(actions).map(k=>[k,k]));
@@ -8963,6 +8966,7 @@ function bindApex(){
   for(const el of pl("panel").querySelectorAll("[data-option]"))el.onchange=()=>{
     apex[el.dataset.option]=el.selectedIndex;saveApex();
     if(el.dataset.option==="adaptive")Cm();
+    if(el.dataset.option==="circuitIntro")syncTourSwitch();
   };
 }
 function driverSettings(){
@@ -10603,7 +10607,7 @@ function chassisEffects(ship,half,project){
   return (r,time,hidden)=>{
     const off=hidden||!Ne||!ship.body.visible||r.done;
     const clock=r.raceTime??Fe,age=clock-r.activatedAt,flash=age>=0&&age<.36&&!calmFX;
-    const item=off?-1:r.pendingMines?2:flash?r.activated:r.item;
+    const item=off||!apex.weaponWireframes?-1:r.pendingMines?2:flash?r.activated:r.item;
     icon(item,time,flash&&!r.pendingMines?.7*(1-age/.36):.55,r.pendingMines||r.mines||1);
     const delta=Math.max(0,Math.min(.1,time-previous));previous=time;
     extension=off?0:h$(extension+(r.morph?1:-1)*delta*4,0,1);
@@ -18660,7 +18664,7 @@ function controlsMenu(returnTo) {
     <p>Choose a team and car in Garage. Both drivers score for your team. You can change cars before qualifying on each Championship grid.</p>
     <p>Charging strips restore energy and repair the hull. Cross the centre for the fastest recovery.</p>
     <p>Pick Endurance in Race modes to race for distance over 15, 30 or 60 minutes. Rain and light change as the clock counts down.</p>
-    <p>Choose Flyover on the grid for a circuit preview. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
+    <p>Tap anywhere during a flyover to return to the grid. Choose Flyover to replay it or Auto on to show it before your next race. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
@@ -18758,7 +18762,7 @@ function pauseMenu() {
   pl("panel").scrollTop = 0;
 }
 
-function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Morph<b>E / Morph</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Morph to deploy or retract your Garage ability. Activation needs 40 energy and retraction takes place at the 20% reserve. Extra charge stores up to 30 for Morph or held Boost. Cannons automatically fire at racers ahead. Fire activates held pickups, including shields and single, double or triple mines. Switch Pickups off for pure racing. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Falmouth Riviera has five between the town, countryside and coast. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 21.6% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
+function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Morph<b>E / Morph</b></section><section>Use pickup<b>F / Fire / Left + Right</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Morph to deploy or retract your Garage ability. Activation needs 40 energy and retraction takes place at the 20% reserve. Extra charge stores up to 30 for Morph or held Boost. Cannons automatically fire at racers ahead. Press both steering directions together or tap Fire to use a pickup, including shields and single, double or triple mines. Turn off Weapon wireframes to hide the icons above racers. Switch Pickups off for pure racing. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Falmouth Riviera has five between the town, countryside and coast. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 21.6% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[5,4,6,1,0,2,3];
 var Oc=["High Nose","Nose","Cockpit","Close","Chase","Wide","Far"];
@@ -18885,9 +18889,10 @@ onkeydown=event=>{
   if(_l==="end"&&event.target?.tagName==="BUTTON"&&event.code==="Space")return;
   if(_l==="garage"&&event.target?.tagName==="INPUT")return;
   if(_l==="garage"&&event.target?.tagName==="SELECT"&&event.code!=="Escape")return;
+  if(gridWaiting&&!flyover&&event.target?.tagName==="BUTTON"&&pl("launch").contains?.(event.target)&&["Space","Enter"].includes(event.code))return;
   if(event.target?.id==="gridCar"&&event.code!=="Escape"||(_l==="garage"&&event.target?.tagName==="BUTTON"&&["Space","Enter"].includes(event.code)))return;
   if(studioShot){if(event.code==="Escape")closeStudio();return}
-  if(flyover){if(event.code==="Escape"||event.code==="Space"){event.preventDefault();endTour()}return}
+  if(flyover){if(["Escape","Space","Enter"].includes(event.code)){event.preventDefault();endTour()}return}
   if(!pl("musicPicker").hidden&&event.code==="Escape"){
     event.preventDefault();pl("closeMusic").onclick();return;
   }
@@ -18921,7 +18926,12 @@ onkeydown=event=>{
     if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&$.target?.tagName!=="SELECT")toggleRaceBoard();
     return;
   }
-  if(!$.repeat)steeringTap($.code);
+  if(!$.repeat&&$.target?.tagName!=="SELECT"&&!$.ctrlKey&&!$.metaKey&&!$.altKey){
+    const left=N6.ArrowLeft||N6.KeyA,right=N6.ArrowRight||N6.KeyD;
+    if((!left&&right&&($.code==="ArrowLeft"||$.code==="KeyA"))||
+       (!right&&left&&($.code==="ArrowRight"||$.code==="KeyD")))usePickup();
+    else steeringTap($.code);
+  }
   if($.code==="KeyE"){
     if(!$.repeat&&!$.ctrlKey&&!$.metaKey&&!$.altKey)toggleMorph();
     return;
@@ -19012,10 +19022,14 @@ function br(el, screen) {
   const key = point => screen
     ? (point.clientX < innerWidth / 2 ? "ArrowLeft" : "ArrowRight")
     : el.dataset.k;
-  // Pickup status is transparent to input. Only the separate FIRE button uses a pickup.
+  // Fire on a fresh opposite-side press, never on a slide or a release.
   function press(id, point) {
     const action = key(point);
-    if(screen)steeringTap(action);
+    if(screen){
+      const held=new Set(rt.values());
+      if(!held.has(action)&&held.has(action==="ArrowLeft"?"ArrowRight":"ArrowLeft"))usePickup();
+      else steeringTap(action);
+    }
     if(screen)pitchGestures.set(id,{y:point.clientY,value:0});
     if(gridWaiting&&_l==="count"&&(screen||action==="Space"||action==="ArrowUp"))beginCountdown();
     if(action==="KeyE"){toggleMorph();return}
@@ -20958,7 +20972,17 @@ pl("tourStart").onclick=()=>{
     flyover={t:0};pl("tourBar").hidden=false;
   }
 };
-pl("tourSkip").onclick=endTour;
+pl("tourBar").onclick=endTour;
+pl("gridMenu").onclick=It;
+function syncTourSwitch(){
+  const button=pl("tourAuto");
+  button.textContent=apex.circuitIntro?"Auto on":"Auto off";
+  button.setAttribute("aria-pressed",String(!!apex.circuitIntro));
+}
+pl("tourAuto").onclick=()=>{
+  apex.circuitIntro=1-apex.circuitIntro;
+  saveApex();syncTourSwitch();
+};
 pl("replayStudio").onclick=openStudio;
 
 // Qualifying locks the current pairing. Before it, swapping with a rival keeps eight distinct entries.
@@ -20971,7 +20995,6 @@ function changeGridCar(event){
   event.target.blur?.();
   Om();
 }
-const introducedCircuits=new Set();
 function gridIntro(){
   const team=pl("gridTeam");
   team.style.color=constructorFor().accent;
@@ -20986,11 +21009,12 @@ function gridIntro(){
   }
   if(endurance){endurance.cue=0;endurance.front=0}
   gridWaiting=true;
-  // Leave retries, qualifying returns and solo ghost runs on the normal grid.
-  if(apex.circuitIntro&&!calmFX&&!trial&&!qualifiedGrid&&!introducedCircuits.has(Qi)){
-    introducedCircuits.add(Qi);
+  // Consume the automatic preview once, across circuits and visits. Manual playback stays available.
+  if(apex.circuitIntro&&!calmFX&&!trial&&!qualifiedGrid){
+    apex.circuitIntro=0;saveApex();
     pl("tourStart").onclick();
   }
+  syncTourSwitch();
   syncRaceMusic(true);
   pl("gridStart").textContent=trial?.qualifying?(mobileInput?"Tap to qualify":"Space to qualify"):mobileInput?"Tap to start":"Press Space to start";
   d2();
