@@ -23,7 +23,7 @@ const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createImageD
 const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
-const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;sandbox.lastScene=sc;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
+const sandbox={console,setTimeout:noop,clearTimeout:noop,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;sandbox.lastScene=sc;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
 if(stage?.visible){
   assert(stage.children.length===6)
   assert(!sc.getObjectByName("Victory terrace"))
@@ -1922,6 +1922,17 @@ function exerciseMenu(){
   toggle.onclick();assert(board.hidden&&toggle["aria-expanded"]==="false");
   toggle.onclick();onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
   assert(board.hidden&&_l==="menu");
+  toggle.onclick();assert(board.innerHTML.includes('aria-label="Close records"'));
+  pl("closeMenuRecords").onclick();assert(board.hidden&&toggle["aria-expanded"]==="false");
+  toggle.onclick();
+  for(const inside of ["#menuRecords","#tracks button","#showRecords"])
+    outsideMenuRecords({type:"click",target:{closest:selectors=>selectors.split(",").includes(inside)}});
+  assert(!board.hidden);
+  let stopped=0,prevented=false;
+  const outside={target:pl("single"),stopPropagation(){stopped++},preventDefault(){prevented=true}};
+  outsideMenuRecords({...outside,type:"pointerdown"});assert(!board.hidden);
+  outsideMenuRecords({...outside,type:"click"});
+  assert(board.hidden&&_l==="menu"&&stopped===2&&prevented&&toggle["aria-expanded"]==="false");
   toggle.onclick();pl("setup").onclick();assert(board.hidden);pl("setupDone").onclick();
   console.log("Records toggle, live circuit switch, race tab and both settings routes passed");
   assert.equal(pl("tracks").children.length,16);
@@ -2465,6 +2476,7 @@ function exerciseOffline(){
  const button=name=>pl("panel").children.findLast(b=>b.textContent===name);
  circuitBook(Qi).race=204;Om();tn();
  assert(El.ghostRun.pace&&pl("panel").innerHTML.includes("Estimated pace"));
+ assert(pl("panel").innerHTML.includes('class="ghostTime"')&&pl("panel").innerHTML.includes(clockText(204)));
  button("GHOST · OFF").onclick();assert(ghostVisible());tn();
  const pace=paceLine(qi,204);assert.equal(ghostPose(pace,204000).s,11+3*Gc);
  _l="race";gridWaiting=false;Fe=.012;El.oldS=El.s;El.oldX=El.x;captureRace();
@@ -3667,6 +3679,20 @@ function exerciseUpgrade(){
     else assert.equal(prefs.get("vecr."+key),String(+!before));
     button.onclick();assert.equal(!!read(),before);
   }
+  tn();
+  assert.equal(_l,"pause");
+  assert(!panel.innerHTML.includes("Touch or keyboard steering"));
+  assert(panel.innerHTML.includes("Driver aids"));
+  for(const [id,key,read] of gridSwitches){
+    const shortcut=pl("pause-"+id),before=!!read();
+    assert.equal(shortcut["aria-pressed"],String(before));
+    shortcut.onclick();assert.equal(!!read(),!before);
+    if(key==="vehicleCamera")assert.equal(shortcut.dataset.follow,before?"track":"vehicle");
+    shortcut.onclick();assert.equal(!!read(),before);
+  }
+  pl("pause-gridCamera").onclick();tn();
+  assert.equal(pl("gridCamera").dataset.follow,vehicleCamera?"vehicle":"track");
+  pl("gridCamera").onclick();
   localStorage=savedStorage;
   pl("tourAuto").onclick();assert.equal(apex.circuitIntro,0);
   gridIntro();assert(!flyover);
