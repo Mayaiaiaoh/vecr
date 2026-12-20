@@ -16,7 +16,7 @@ assert.match(html,/#kit\{[^}]*pointer-events:none/);
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
 assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
-assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","KeyE","ShiftLeft","KeyV","Space","KeyB"]);
+assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","KeyE","KeyV","Space","KeyB"]);
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:image=>ctx.lastImage=image,createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
@@ -121,6 +121,18 @@ function exerciseMorph(){
   }
   t2();El.energy=95;bankCharge(El,50);assert.equal(El.bank,30);
   me=0;energyBoost(El,.5,true);assert.equal(El.energy,100);assert(Math.abs(El.bank-19.2)<.001);
+  morphMode=3;Ne=false;t2();El.energy=90;El.noseYaw=0;El.hullYaw=0;
+  prepareHull(El);const full=Array.from(El.corners);
+  toggleMorph();H2(.125);assert.equal(El.sizeFactor,.9);
+  H2(.125);assert.equal(El.sizeFactor,.8);prepareHull(El);
+  assert(full.every((x,i)=>Math.abs(El.corners[i]-.8*x)<1e-6));
+  assert.equal(hullSpan(El),.8*chassisHulls[El.model].span);
+  assert.equal(re[1].sizeFactor,1);
+  morphReadout();assert.equal(guard["aria-pressed"],"true");
+  _l="count";morphReadout();assert.equal(guard["aria-pressed"],"false");
+  assert.equal(pl("protectTime").textContent,"");_l="race";
+  toggleMorph();H2(.25);assert.equal(El.sizeFactor,1);
+  Ne=true;t2();El.energy=90;
   morphMode=2;toggleMorph();assert.equal(El.morph.type,"speed");
   t2();Ne=false;toggleMorph();assert(!El.morph);bankCharge(El,12);assert.equal(El.bank,0);
   Ne=true;morphMode=0;toggleMorph();assert(!El.morph);morphMode=1;
@@ -144,10 +156,10 @@ function exerciseMorph(){
     assert(layer.geometry.attributes.position.array.every(Number.isFinite));
   }
   rain([El],.08,false,0);assert(!scene.getObjectByName("Rain spray").visible);
-  console.log("30 Morph profiles, reserve, race-only, 16 projections, sequential mines and wet wake passed");
+  console.log("30 EVO profiles, Compact size and collision hull, reserve, race-only, 16 projections, sequential mines and wet wake passed");
 }
 function exerciseGrid(){
-  ft=true;Ym=true;Ne=false;turboAuto=true;
+  ft=true;Ym=true;Ne=false;apex.autoBoost=true;
   let starts=0;
   for(const id of schedule){
     Qi=id;qi=yc(id);Gc=qi.length;
@@ -172,6 +184,59 @@ function exerciseGrid(){
     }
   }
   console.log(starts,"clean launches with 16 racers across",schedule.length,"courses");
+}
+function exerciseCameraButtons(){
+  an(false);beginCountdown();_l="race";gridWaiting=false;
+  const camera=pl("camera"),rear=pl("rearView");
+  assert.equal(pl("touch").before,pl("protect"));
+  rear.dataset.k="KeyV";br(rear,false);
+  const tap=(button,type)=>button[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:4,target:button}]});
+  for(const auto of [true,false]){
+    setThrottle(auto);xm(Oc.indexOf("Far"),false);
+    for(let i=0;i<Oc.length;i++){tap(camera,"touchstart");assert.equal(en,i)}
+    cameraMove=null;f2(.016);
+    const forward=window.lastCamera.getWorldDirection(new hi()),saved=en;
+    tap(rear,"touchstart");f2(.016);
+    assert(lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))<-.65);
+    tap(camera,"touchstart");assert.equal(en,saved);
+    tap(rear,auto?"touchend":"touchcancel");f2(.016);
+    assert(!lookingBack()&&forward.dot(window.lastCamera.getWorldDirection(new hi()))>.9999);
+  }
+  console.log("Mobile Camera cycles seven views and rear View restores the previous camera on release and cancellation");
+}
+function exerciseKeyboard(){
+ keyMenu();
+ const panel=pl("panel");
+ for(const [action,label] of [["FullScreen","F"],["KeyF","Shift"],["KeyE","E"]])
+   assert(panel.innerHTML.includes('data-bind="'+action+'">'+label+'</button>'));
+ assert(bindKey("FullScreen","KeyF")&&bindKey("KeyF","KeyQ"));
+ assert.equal(mappedKey("KeyQ"),"KeyF");
+ keyMenu();panel.children.findLast(b=>b.textContent==="Reset keys").onclick();
+ It();an(false);Ne=true;
+ assert.equal(mappedKey("ShiftLeft"),"KeyF");assert.equal(mappedKey("ShiftRight"),"KeyF");
+ assert(!Object.values(bindings).includes("KeyQ"));assert.equal(mappedKey("KeyF"),"FullScreen");
+ const legacy=Object.fromEntries(Object.keys(actions).filter(k=>k!=="FullScreen").map(k=>[k,k]));
+ const custom={...legacy,KeyC:"KeyQ",KeyF:"KeyL",ShiftLeft:"ShiftLeft"};
+ addFullscreenBinding(legacy);assert.deepEqual(legacy,defaultBindings);
+ addFullscreenBinding(custom);assert.equal(custom.KeyC,"KeyQ");assert.equal(custom.KeyF,"KeyL");
+ assert.equal(new Set(Object.values(custom)).size,Object.keys(actions).length);
+ let toggles=0;
+ document.documentElement={};document.documentElement.requestFullscreen=()=>{toggles++;document.fullscreenElement=document.documentElement};
+ document.exitFullscreen=()=>{toggles++;document.fullscreenElement=null};
+ const fullKey={code:"KeyF",target:{tagName:"BODY"},preventDefault(){}};
+ El.item=3;onkeydown(fullKey);assert.equal(El.item,3);assert.equal(toggles,1);
+ for(const extra of [{repeat:true},{ctrlKey:true},{metaKey:true},{target:{tagName:"INPUT"}}])onkeydown({...fullKey,...extra});
+ assert.equal(toggles,1);onkeydown(fullKey);assert.equal(toggles,2);
+ beginCountdown();_l="race";El.item=3;
+ onkeydown({code:"ShiftRight",shiftKey:true,target:fullKey.target});assert.equal(El.item,-1);
+
+ onkeyup({code:"ShiftRight"});
+ El.item=3;El.shield=0;
+ onkeydown({code:"ShiftLeft",shiftKey:true,target:fullKey.target});assert.equal(El.shield,6);
+ assert(!N6.ShiftLeft);
+ onkeydown({code:"KeyQ",target:fullKey.target});assert(!N6.ShiftLeft);
+ onkeyup({code:"KeyQ"});assert(!N6.ShiftLeft);
+ console.log("Keyboard settings, defaults, migration, both Shift keys, unassigned Q and full-screen passed");
 }
 function exerciseSensitivity(){
   const prefs=new Map();
@@ -205,7 +270,7 @@ function exerciseSensitivity(){
   }
   console.log("Touch sensitivity persistence, keyboard isolation, live tilt and fallback passed");
 }
-const tests='('+(process.argv.includes('--sensitivity')?exerciseSensitivity:process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--camera-buttons')?exerciseCameraButtons:process.argv.includes('--keyboard')?exerciseKeyboard:process.argv.includes('--sensitivity')?exerciseSensitivity:process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -336,7 +401,7 @@ function exercise(){
  console.log("Soundtrack shuffle and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
- assert.equal(pl("touch").before,pl("rearView"));
+ assert.equal(pl("touch").before,pl("protect"));
  {
    let enters=0,exits=0;
    document.documentElement={requestFullscreen(){enters++;document.fullscreenElement=this}};
@@ -346,15 +411,15 @@ function exercise(){
  }
  setThrottle(true);assert(pl("thrust").hidden);setThrottle(false);assert(!pl("thrust").hidden);
  const left=pl('screen');
- const turbo=pl("turbo");turbo.dataset.k="ShiftLeft";br(turbo,false);
+
  _l="race";
  const ev={type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:3,clientX:15}]};
- left.touchstart(ev);assert(aa.has("ArrowLeft"));let start=turboAuto;
- turbo.touchstart({...ev,changedTouches:[{identifier:4}]});pl("camera").touchstart(ev);
- assert(aa.has("ArrowLeft"));assert.equal(turboAuto,!start);assert.equal(cameraCycle[en],5);
+ left.touchstart(ev);assert(aa.has("ArrowLeft"));let start=apex.autoBoost;
+ pl("camera").touchstart(ev);
+ assert(aa.has("ArrowLeft"));assert.equal(apex.autoBoost,start);assert.equal(cameraCycle[en],5);
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],4);
  pl("camera").touchstart(ev);assert.equal(cameraCycle[en],6);
- toggleTurbo();s2();setThrottle(true);xm(Oc.indexOf("Far"));_l="menu";
+ s2();setThrottle(true);xm(Oc.indexOf("Far"));_l="menu";
  console.log("Mobile camera, throttle, steering and turbo passed");
  assert.equal(schedule.length,30);
  assert.equal(new Set(schedule).size,30);
@@ -956,13 +1021,13 @@ function exercise(){
    It();console.log("Pad lighting, rotation, lane targeting and three-second cooldown passed");
  }
  {
-   const originalAuto=turboAuto,originalThrottle=Ym;
+   const originalAuto=apex.autoBoost,originalThrottle=Ym;
    Qi=8;an(false);_l="race";gridWaiting=false;setThrottle(false);
    const button=pl("boost"),left=pl("screen"),rear=pl("rearView");
    button.dataset.k="KeyB";br(button,false);rear.dataset.k="KeyV";br(rear,false);
    const fire=(el,type,id,clientX=10)=>el[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:id,clientX}]});
    for(const auto of [false,true]){
-     turboAuto=auto;syncTurbo();
+     apex.autoBoost=auto;
      Object.assign(El,{s:11,x:0,v:0,energy:75});me=xe=0;
      const simultaneous={type:"touchstart",changedTouches:[
        {identifier:2,target:left,clientX:10},{identifier:5,target:button,clientX:innerWidth-10}]};
@@ -1006,7 +1071,7 @@ function exercise(){
    const pedal=pl("testBoostPointer");pedal.dataset.k="KeyB";br(pedal,false);
    const down={pointerType:"touch",pointerId:14,isPrimary:false,preventDefault(){}};
    const release=()=>{pedal.onpointerup({...down,type:"pointerup"});pedal.onlostpointercapture({...down,type:"lostpointercapture"})};
-   turboAuto=false;
+   apex.autoBoost=false;
    for(const hz of [10,30,60,120])for(const overlap of [false,true]){
      Object.assign(El,{energy:75,v:5,x:0,s:11,wallSide:0});me=0;
      fire(left,"touchstart",14);
@@ -1026,11 +1091,11 @@ function exercise(){
    pedal.onpointerdown(down);release();tn();tn();ym(.01);assert(!El.burst);
    El.energy=20;pedal.onpointerdown(down);release();ym(.01);assert(!El.burst);
    window.PointerEvent=originalPointer;
-   turboAuto=originalAuto;syncTurbo();setThrottle(originalThrottle);It();
+   apex.autoBoost=originalAuto;setThrottle(originalThrottle);It();
    console.log("Touch boost, screen steering, rear view, turbo priority, reserve and cancellation passed");
  }
 {
- const auto=turboAuto;turboAuto=true;
+ const auto=apex.autoBoost;apex.autoBoost=true;
  Qi=8;an(false);_l="race";gridWaiting=false;setThrottle(false);
  const b={code:"KeyB",target:{tagName:"BODY"}};
  El.s=11;El.x=0;El.energy=75;
@@ -1055,11 +1120,11 @@ function exercise(){
  ym(.01);assert(El.charging&&El.energy>55);
  N6.KeyS=true;ym(.01);assert(!El.burst);N6.KeyS=false;
  tn();assert(!N6.KeyB);tn();
- setThrottle(true);turboAuto=auto;It();
+ setThrottle(true);apex.autoBoost=auto;It();
  console.log("B acceleration, release, reserve, free boost, recharge, brake and pause passed");
 }
 {
- const auto=turboAuto;turboAuto=false;
+ const auto=apex.autoBoost;apex.autoBoost=false;
  for(const id of [8,2,9,10,13]){
    Qi=id;an(false);_l="race";gridWaiting=false;
    const apex=qi.reduce((a,b)=>a.limit<b.limit?a:b);
@@ -1082,7 +1147,7 @@ function exercise(){
    N6[key]=false;onkeyup(boost);ym(.01);assert(!El.burst);
    It();
  }
- turboAuto=auto;
+ apex.autoBoost=auto;
  console.log("Held boost through tight bends, corner limits and release passed");
 }
 {
@@ -1271,7 +1336,7 @@ console.log("Contact and exit tests passed")
   Ne=false;zm(El);exchangeItem(El);c2();assert(pl("kit").hidden);assert.equal(El.item,6);
   Ne=true;
   next=reset(10);next.s=14;zm(El);assert.equal(El.item,10);
-  const fireKey={code:"KeyF",target:{tagName:"BODY"}};
+  const fireKey={code:"ShiftLeft",target:{tagName:"BODY"}};
   onkeydown(fireKey);assert.equal(El.item,10);assert(pl("kit").innerHTML.includes("again"));
   onkeydown({...fireKey,repeat:true});assert.equal(El.item,10);onkeyup(fireKey);
   onkeydown(fireKey);onkeyup(fireKey);assert.equal(El.item,-1);assert.equal(El.energy,65);
@@ -2057,7 +2122,7 @@ function exerciseMenu(){
       assert.equal(markup.split("<select ").length-1,20+Object.keys(presentationLabels).length);
       for(const name of Object.values(presentationLabels))assert(markup.includes('aria-label="'+name+'"'));
       assert(markup.includes('aria-label="Music tempo"><option >Original</option><option selected>Dynamic</option>'));
-      assert(markup.includes('aria-label="Morph"')&&markup.includes("Speed only"));
+      assert(markup.includes('aria-label="EVO"')&&markup.includes("Speed only"));
       assert(markup.includes('aria-label="Camera follows"><option >Track</option><option selected>Vehicle</option>'));
       assert(markup.includes('aria-label="Time of day"')&&markup.includes('aria-label="Weather"'));
       assert(markup.includes('aria-label="Countdown voice"><option >Off</option><option selected>On</option>'));
@@ -2082,7 +2147,7 @@ function exerciseMenu(){
   panel.querySelectorAll=key=>key==="select"?Array.from(panel.innerHTML.matchAll(/<select aria-label="([^"]+)"/g),m=>selectors[m[1]]={}):[];
   panel.children.findLast(b=>b.textContent==="Race setup").onclick();
   assert.equal(_l,"pause");assert(pl("pause").inert);
-  for(const key of ["Class","Pickups","Morph","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
+  for(const key of ["Class","Pickups","EVO","Weather","Time of day","Soundtrack"])assert(!selectors[key]);
   const tempo=selectors["Music tempo"];
   assert(tempo&&dynamicTempo);
   tempo.selectedIndex=0;tempo.onchange();assert(!dynamicTempo);
@@ -3477,7 +3542,7 @@ function exerciseMomentum(){
   bend.v=34;
   assert(momentumLoss(bend,.1,false,28,34,1,false)<1);
   // Drive an isolated straight to measure actual speed after releasing B.
-  Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=2;Ym=true;turboAuto=false;
+  Qi=0;le=0;an(false);beginCountdown();_l="race";Fe=2;Ym=true;apex.autoBoost=false;
   re=[El];El.s=11;El.x=0;El.energy=88;El.v=28;
   for(const road of qi){
     Object.assign(road,{turn:0,limit:36,air:0,seaLane:false,pad:null,lane:null});
@@ -3519,6 +3584,34 @@ function exerciseRoads(){
     assert(upper.length>180&&upper.length===lower.length);
     assert(timeKey(0).endsWith(".double-spiral"));
     assert(scene.getObjectByName("Kairo double deck bridge"));
+    const stage=scene.getObjectByName("Kairo · Breakwater");
+    const eye=upper[0].pos,arena=new it(),fight=bayDuel(arena);
+    const centre=arena.getObjectByName("Kairo · Breakwater");
+    assert(stage&&stage.position.equals(centre.position));
+    const fist=centre.getObjectByName("Silverback fist"),jaw=centre.getObjectByName("Reefbreaker jaw");
+    const poses=new Set(),bites=new Set();
+    for(let k=0;k<64;k++){
+      fight(k/10,eye,{raceTime:k/10},"replay");
+      centre.updateMatrixWorld(true);
+      poses.add(fist.rotation.z);bites.add(jaw.rotation.z);
+      for(const name of ["Silverback","Reefbreaker","Reefbreaker tail"]){
+        const part=centre.getObjectByName(name);
+        const box=new t$().setFromObject(part);
+        const x=Math.max(Math.abs(box.min.x-stage.position.x),Math.abs(box.max.x-stage.position.x));
+        const z=Math.max(Math.abs(box.min.z-stage.position.z),Math.abs(box.max.z-stage.position.z));
+        assert(Math.hypot(x,z)<baySpan.radius-30,name+" clears the road");
+      }
+    }
+    assert(poses.size>20&&bites.size>5);
+    fight(0,new hi(2100,50,1800),{},"menu");assert(!centre.visible);
+    const ends=[],quad=(...q)=>ends.push(q);
+    for(const side of [-1,1]){
+      ends.length=0;
+      const at=(x,y)=>new hi(x,y,0);
+      assert(bayBlock(track,1,side,at,at,{quad},{quad})>5);
+      assert(ends.some(([a,b])=>a.x===side*21&&b.x===side*46&&a.y===5));
+      assert(ends.some(([a,b,c])=>a.y>5&&a.y===b.y&&b.y===c.y&&c.x===side*46));
+    }
     for(const level of [upper,lower]){
       let rotation=0;
       for(let j=0;j<level.length;j++){
