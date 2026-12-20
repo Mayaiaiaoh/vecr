@@ -11359,7 +11359,12 @@ const engines=[
   {id:"inferno",name:"Inferno",effect:"Flame",colour:0xff6a17,pitch:.73,partial:.68,air:1.55,beat:21},
   {id:"grid",name:"Pulse Grid",effect:"Digital",colour:0x24ffcc,pitch:1.38,partial:1.74,air:.35,beat:28},
   {id:"prism",name:"Prism",effect:"Spectrum",colour:0xff59ec,pitch:1.13,partial:1.33,air:.59,beat:8},
-  {id:"vortex",name:"Vortex",effect:"Helix",colour:0x8863ff,pitch:.87,partial:1.12,air:.84,beat:14}
+  {id:"vortex",name:"Vortex",effect:"Helix",colour:0x8863ff,pitch:.87,partial:1.12,air:.84,beat:14},
+  {id:"glacier",name:"Glacier",effect:"Ice lance",colour:0x79ddff,pitch:1.51,partial:1.21,air:.46,beat:5},
+  {id:"quake",name:"Quake",effect:"Shock rings",colour:0xff344b,pitch:.59,partial:.81,air:1.36,beat:17},
+  {id:"arc",name:"Arc",effect:"Lightning",colour:0xb39aff,pitch:1.26,partial:1.97,air:.68,beat:39},
+  {id:"nova",name:"Nova",effect:"Solar flare",colour:0xffcd42,pitch:.96,partial:1.49,air:1.18,beat:11},
+  {id:"mantis",name:"Mantis",effect:"Twin blades",colour:0x9bff38,pitch:1.07,partial:.57,air:.78,beat:23}
 ];
 function fittedEngine(model){
   let id;
@@ -11391,7 +11396,12 @@ function checkRun(age){
     boost:age>=3.4&&age<4.6,coast:age>=4.6,label:age<.5?"Idle":age<2?"Accelerate":age<3.4?"Tunnel":age<4.6?"Boost":"Coast"};
 }
 function enginePicker(){
-  const jets=["M4 15H58 M8 10H40 M8 20H40","M4 8Q22 4 34 12L29 6L58 16L30 22L35 18Q16 26 4 21Z","M4 8H16M23 8H27M4 15H33M40 15H52M4 22H12M18 22H29","M4 15L44 4M4 15L54 10M4 15H60M4 15L54 20M4 15L44 26","M4 15Q11 0 18 15T32 15T46 15T60 15M4 15Q11 30 18 15T32 15T46 15T60 15"];
+  const jets=["M4 15H58 M8 10H40 M8 20H40","M4 8Q22 4 34 12L29 6L58 16L30 22L35 18Q16 26 4 21Z","M4 8H16M23 8H27M4 15H33M40 15H52M4 22H12M18 22H29","M4 15L44 4M4 15L54 10M4 15H60M4 15L54 20M4 15L44 26","M4 15Q11 0 18 15T32 15T46 15T60 15M4 15Q11 30 18 15T32 15T46 15T60 15",
+    "M4 7L60 15 4 23M4 15H44",
+    "M5 15H58M12 4Q24 15 12 26M28 6Q38 15 28 24M44 9Q51 15 44 21",
+    "M3 19L26 5 21 17 43 9 38 21 61 12",
+    "M4 10Q30 19 54 3M4 20Q30 11 54 27M4 15H61",
+    "M4 15L31 4 60 6 25 10ZM4 15L31 26 60 24 25 20Z"];
   return '<small>Garage / '+de[le][0]+'</small><h2>Engine</h2><div class="fitGrid" id="engineFit">'+
     engines.map((e,i)=>'<button class="garagePick" id="fit-'+e.id+'" aria-pressed="'+(e===fitted[le])+'" style="--tone:#'+(e.colour??driveColours[le]).toString(16).padStart(6,"0")+'">'+
       '<svg aria-hidden="true" viewBox="0 0 64 30"><path d="'+jets[i]+'" fill="none" stroke="currentColor" stroke-width="2.5"/></svg>'+e.name+'<span>'+e.effect+'</span></button>').join("")+
@@ -11417,6 +11427,11 @@ function engineBeat(engine,time,boost){
     case "grid":return Math.sin(phase*(boost?1.5:1))>0?1:-1;
     case "prism":return Math.sin(phase)*Math.cos(.37*phase);
     case "vortex":return 2*Math.sin(phase*.5)**4-1;
+    case "glacier":return .36*Math.sin(phase);
+    case "quake":return 2*((1+Math.cos(phase))*.5)**5-1;
+    case "arc":return .6*Math.sin(phase)+.4*Math.sin(phase*2.71);
+    case "nova":return Math.sin(phase+.8*Math.sin(.5*phase));
+    case "mantis":return Math.sin(phase)*Math.cos(phase*.16);
     default:return 0;
   }
 }
@@ -11441,6 +11456,23 @@ function shapeJet(plume,engine,tint,time,boost){
     }else if(prism){
       shade.offsetHSL(t*.84+.18*Math.sin(time*2),0,0);
       scale=1+t*.2*Math.sin(wave);
+    }else if(engine.id==="glacier"){
+      scale=1-.68*Math.sin(Math.PI*t);
+      shade.offsetHSL(0,0,.21*t);
+    }else if(engine.id==="quake"){
+      const ring=(.5+.5*Math.cos(1.6*wave))**4;
+      scale=1+(.74*ring-.22)*Math.sin(Math.PI*t);
+      alpha=.45+.55*ring;
+    }else if(engine.id==="arc"){
+      dx=.19*Math.sin(2.7*wave)*Math.sin(Math.PI*t);
+      dy=.13*Math.cos(4.3*wave)*Math.sin(Math.PI*t);
+      scale=1-.54*Math.sin(Math.PI*t);
+    }else if(engine.id==="nova"){
+      scale=1+t*(.84+.26*Math.sin(wave));
+      shade.offsetHSL(-.11*t,0,0);
+    }else if(engine.id==="mantis"){
+      dx=.34*Math.sin(Math.PI*t)*(.9+.1*Math.cos(phase));
+      scale=1-.56*Math.sin(Math.PI*t);
     }else{
       dx=.19*Math.sin(wave)*Math.sin(Math.PI*t);
       dy=.19*Math.cos(wave)*Math.sin(Math.PI*t);
@@ -11710,17 +11742,20 @@ function awardDisplay(scene,award){
       zl(scene,new Ga(curve,30,.145,10,false),metal);
     }
   }else{
-    for(const side of [-1,1]){
-      zl(scene,new ti(.82,3.8,.16),edge,side*.85,6.55,-.31).rotation.z=-side*.48;
-      zl(scene,new ti(.13,3.8,.17),slate,side*.85,6.55,-.31).rotation.z=-side*.48;
-    }
     zl(scene,new oi(2.32,2.32,.44,80),metal,0,4.24,0).rotation.x=Math.PI/2;
     for(const z of [-.23,.23])zl(scene,new H$(2.06,.09,8,72),metal,0,4.24,z);
   }
-  const badge=Xe(256,256,ctx=>{
-    ctx.fillStyle="#111c2e";ctx.fillRect(0,0,256,256);
-    ctx.fillStyle=medalColours[rank];ctx.font="italic 900 136px Arial";ctx.textAlign="center";
-    ctx.fillText(!rank?"–":series||index<2?String(count):"P"+(4-rank),128,174,208);
+  const named=rank&&!series&&index>=2;
+  const inscription=!rank?"–":named?(driverProfile.name||"MAYA"):String(count);
+  const badge=Xe(512,512,ctx=>{
+    ctx.fillStyle="#111c2e";ctx.fillRect(0,0,512,512);
+    ctx.fillStyle=medalColours[rank];ctx.textAlign="center";ctx.textBaseline="middle";
+    if(named){
+      ctx.font="900 140px Arial";
+      const width=ctx.measureText(inscription).width;
+      ctx.font="900 "+Math.min(140,Math.floor(140*452/Math.max(1,width)))+"px Arial";
+    }else ctx.font="italic 900 272px Arial";
+    ctx.fillText(inscription,256,256,452);
   });
   const cup=index<2;
   if(series)zl(scene,new Ca(0,1,48),new ji({map:badge}),0,5.28,2.45);
@@ -19208,7 +19243,7 @@ function pauseMenu() {
   const options={Resume:tn,"Photo mode":openStudio,"Race setup":pl("setup").onclick};
   options["Driver settings"]=driverSettings;
   if(El.ghostRun)options["GHOST · "+(ghostVisible()?"ON":"OFF")]=flipGhost;
-  const ghost=El.ghostRun;
+  const ghost=ghostVisible()?El.ghostRun:null;
   const label=ghost?.pace?"Estimated pace":"Recorded ghost";
   const time=ghost?'<span class="ghostTime" title="'+label+'"><svg viewBox="0 0 64 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 23l11-7 13-3 9-9h10l6 8 10 3-3 10-16 5-22-1zM2 23l20-3 12-5 17-3 7 13-18-4-20 8 2-9 4-7 8 2 6 6 2 9M26 13l15-6 4-3m-4 3 1 7m-29 2 9 4m18 1 11-9M8 9h17M4 13h11"/></svg><span aria-label="'+label+' time">'+clockText(ghost.time)+'</span></span>':"";
   const round=Oe?"<p>Round "+(dt+1)+(seasonStored?" saved. Resume from this grid after leaving.":" · Tab only. Storage unavailable.")+"</p>":"";

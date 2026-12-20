@@ -2488,9 +2488,12 @@ function exerciseOffline(){
  assert(!El.ghostRun);tn();assert(!pl("panel").innerHTML.includes("Recorded ghost"));tn();
  const button=name=>pl("panel").children.findLast(b=>b.textContent===name);
  circuitBook(Qi).race=204;Om();tn();
- assert(El.ghostRun.pace&&pl("panel").innerHTML.includes("Estimated pace"));
+ assert(El.ghostRun.pace&&!ghostVisible());
+ assert(!pl("panel").innerHTML.includes('class="ghostTime"')&&!pl("panel").innerHTML.includes(clockText(204)));
+ button("GHOST · OFF").onclick();assert(ghostVisible());
+ assert(pl("panel").innerHTML.includes("Estimated pace"));
  assert(pl("panel").innerHTML.includes('class="ghostTime"')&&pl("panel").innerHTML.includes(clockText(204)));
- button("GHOST · OFF").onclick();assert(ghostVisible());tn();
+ tn();
  const pace=paceLine(qi,204);assert.equal(ghostPose(pace,204000).s,11+3*Gc);
  _l="race";gridWaiting=false;Fe=.012;El.oldS=El.s;El.oldX=El.x;captureRace();
  El.s=156;El.x=.32;Fe=8;captureRace();
@@ -2502,7 +2505,8 @@ function exerciseOffline(){
  const sc=new it;const display=makeGhost(sc,qi,recorded);
  Fe=8;El.s=156;display(true);assert(sc.getObjectByName("Personal best ghost").visible);
  display(false);assert(!sc.getObjectByName("Personal best ghost").visible);Mm(sc);
- ghostPreferences.clear();Om();tn();assert(ghostVisible());button("GHOST · ON").onclick();assert(!ghostVisible());tn();
+ ghostPreferences.clear();Om();tn();assert(ghostVisible());button("GHOST · ON").onclick();assert(!ghostVisible());
+ assert(!pl("panel").innerHTML.includes('class="ghostTime"'));tn();
  console.log("Six grounded Solara caves, pace estimates, race ghost recording, pause toggle and reload passed");
  const track=qi;
  for(const side of [-1,1]){
@@ -3812,6 +3816,8 @@ function exerciseUpgrade(){
 }
 
 function exerciseEngines(){
+  assert.equal(new Set(engines.map(e=>e.id)).size,10);
+  assert(!enginePicker().includes('d="undefined"'));
   const store=new Map();
   localStorage={getItem:key=>store.get(key)??null,setItem:(key,v)=>store.set(key,v)};
   const levels=[],tones=[];
@@ -3873,7 +3879,7 @@ function exerciseEngines(){
   audition(6.1);assert.equal(soundCheckStart,null);assert.equal(levels[1].value,0);
   check.onclick();showGaragePage("Vehicle");assert.equal(soundCheckStart,null);
   le=0;Tr();pl("fit-grid").onclick();f2(.016);
-  le=1;Tr();assert.equal(fitted[le].id,"vortex");f2(.016);
+  le=1;Tr();assert.equal(fitted[le],engines.at(-1));f2(.016);
   le=0;Tr();assert.equal(fitted[le].id,"grid");f2(.016);
   engineLevel=0;sound.update();assert.equal(levels[1].value,0);
   an(false);assert.equal(El.model,le);f2(.016);assert.equal(window.testShip.engine.id,"grid");
@@ -4074,6 +4080,17 @@ function exerciseTrophies(){
   assert.equal(featuredAward.rank,0);
   assert(pl("awardInfo").textContent.includes("top three"));
   assert.equal(collection().length,38);
+  const canvas=document.createElement("canvas").getContext("2d"),draw=canvas.fillText;
+  const savedName=driverProfile.name,labels=[];
+  canvas.fillText=text=>labels.push(text);
+  for(const [name,rank,expected] of [["",1,"MAYA"],["Alex Morgan",2,"Alex Morgan"],["Kai",3,"Kai"],["Kai",0,"–"]]){
+    driverProfile.name=name;
+    const scene=new it();
+    awardDisplay(scene,{index:2,label:"Circuit",rank});
+    assert.equal(labels.at(-1),expected);
+    Mm(scene);
+  }
+  canvas.fillText=draw;driverProfile.name=savedName;
   pilotLog.titles=2;pilotLog.cups=1;
   schedule.forEach((id,k)=>pilotLog.medals[id]=k%4);
   const before=JSON.stringify(pilotLog);
