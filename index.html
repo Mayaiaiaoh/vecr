@@ -88,7 +88,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 @media(orientation:portrait){#garageBox .vehicleDescription{font-size:clamp(12px,4vw,14px)}}
 #panel *{touch-action:pan-y}#panel section{font-size:15px}
 #panel select{min-width:0;max-width:60%;text-overflow:ellipsis}
-@media(max-width:480px){#panel select{padding:10px 3px;font-size:12px;letter-spacing:0}}#panel #pauseMusic{display:flex;align-items:center;gap:8px;margin-top:12px}#panel #pauseSong{min-width:0;flex:1;max-width:none}#panel #skipSong{flex:0 0 auto;font-size:13px;padding:10px 8px;margin:0;white-space:nowrap}#panel button{margin-right:4px}#panel{z-index:5}
+@media(max-width:480px){#panel select{padding:10px 3px;font-size:12px;letter-spacing:0}}#panel button{margin-right:4px}#panel{z-index:5}
 #time{text-align:center;white-space:nowrap}#time small{display:block;color:var(--acid)}
 #elapsedTime{display:block;font-size:1.75em;line-height:1;font-variant-numeric:tabular-nums}
 #menu h1{font-size:min(9.7vw,14vh)}#info{display:block;line-height:1.6;white-space:nowrap;transform-origin:left center;letter-spacing:.055em}
@@ -198,7 +198,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:var(--
 #countDigit{margin-top:clamp(5px,1vh,12px);font:italic 900 clamp(52px,16vh,162px)/1 Arial,sans-serif;color:#fff;text-shadow:0 .035em #07152d,0 0 .13em #07152d,0 0 .25em #39dcff88;pointer-events:none}
 #gridCar{background:#12273f;border:1px solid #82f1ff80;color:#dcfbff;text-transform:uppercase;font:bold 12px Arial;max-width:94%;padding:6px;cursor:pointer;pointer-events:auto;touch-action:manipulation}
 #gridCar:not([hidden]){display:block;margin:0 auto 6px}
-.gridActions{display:flex;justify-content:center;gap:6px;margin-bottom:6px}
+.gridActions{display:grid;grid-template-columns:1fr .84fr 1fr;gap:6px;margin-bottom:6px}
 #qualify,#gridMenu{font:bold 12px Arial;padding:8px 14px;pointer-events:auto;color:#85efff;border:1px solid #65edff77}
 #gridStart{background:var(--acid);color:#09112a;pointer-events:auto;font:900 italic clamp(14px,2.6vh,24px) Arial;padding:10px 20px;margin-bottom:6px}
 #hud:has(#countDigit:not([hidden])) #lane{display:none}
@@ -705,7 +705,9 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <div class="row"><button id="setup">Race setup</button><button id="garage">Garage</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <aside id="menuRecords" aria-label="Circuit records" hidden></aside>
-<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><div id="gridTeam"></div><button type="button" id="gridStart" hidden>Space / Tap to start</button><span class="flyoverControls"><button id="tourStart">Flyover</button><button id="tourAuto" aria-label="Automatic flyover on next race"></button></span><select id="gridCar" aria-label="Championship team vehicle" hidden></select><div class="gridActions"><button id="qualify" hidden>Qualify · 1 lap</button><button id="gridMenu">Main menu</button></div><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
+<div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><div id="gridTeam"></div><div class="gridActions"><button id="qualify" hidden>Qualify<span> · 1 lap</span></button><button type="button" id="gridStart" hidden>Start</button><button id="gridMenu">Main menu</button></div>
+<div class="gridQuick" role="group" aria-label="Grid controls"><button type="button" id="tourStart" title="Play flyover" aria-label="Play flyover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M10 9l5 3-5 3z"/></svg></button><button type="button" id="tourAuto" title="Flyover on next race" aria-label="Flyover on next race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2q1.5 0 1.5 3v4l8 5v2l-8-2v4l2 2v1l-3.5-1-3.5 1v-1l2-2v-4l-8 2v-2l8-5V5Q10.5 2 12 2Z"/></svg></button><button type="button" id="gridWire" title="Weapon wireframes" aria-label="Weapon wireframes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M12 2v10M3 17l9-5 9 5"/></svg></button><button type="button" id="gridRadio" title="Announcer" aria-label="Announcer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button type="button" id="gridAI" title="Onboard AI" aria-label="Onboard AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v4M3 11h4v7H4q-1 0-1-1ZM21 11h-4v7h3q1 0 1-1ZM18 18q0 3-4 3h-3"/></svg></button><button type="button" id="gridCountdown" title="Countdown voice" aria-label="Countdown voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h6l-4 5a4 4 0 1 1-3 6M15 9v6M18 6v12M21 10v4"/></svg></button></div>
+<select id="gridCar" aria-label="Championship team vehicle" hidden></select><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
 <section id="musicPicker" aria-label="Music" hidden><header><h2>Soundtrack</h2><button id="shuffleMusic" type="button">Shuffle</button><button id="pauseMusic" type="button">Pause</button><button id="closeMusic" type="button" aria-label="Close music">×</button></header><div id="songList"></div></section></div><aside id="timingTower" aria-label="Race intervals" inert></aside><div id="garageBox" hidden></div><div id="ceremony" hidden>
@@ -885,19 +887,36 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #launch:has(#gridStart[hidden]) #gridTeam{display:none}
 #garageBox #masterPaint{width:100%;margin:1px 0 6px;padding:8px;font-size:12px;color:#7af4ed}
 #garageBox #masterPaint:disabled{color:#abbace;cursor:default}
-.flyoverControls{display:inline-flex;margin:0 0 6px 5px;gap:2px}
-#tourAuto[aria-pressed="true"]{color:var(--acid);border-color:currentColor}
-#tourStart,#tourAuto{color:#9dfcff;border:1px solid #65edff77}
+#launch{width:min(510px,97%);max-width:none;padding-inline:min(6.5vw,34px)}
+.gridActions button{min-width:0;white-space:nowrap}
+#gridStart{grid-column:2}
+#gridMenu{grid-column:3}
+#launch .gridActions button{margin:0;padding:10px 5px;font:900 italic clamp(11px,2.15vh,15px) Arial;letter-spacing:.04em}
+#launch #gridStart{font-size:clamp(14px,2.65vh,19px)}
+.gridQuick{display:flex;gap:clamp(3px,1vw,8px);margin:0 auto 8px;justify-content:center}
+.gridQuick button{display:grid;place-items:center;width:clamp(36px,11vw,48px);height:clamp(36px,7vh,44px);padding:0;pointer-events:auto;color:#a1b8d6;background:#101d38;border:1px solid #506780;border-radius:5px}
+.gridQuick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
+.gridQuick button[aria-pressed=true]{color:var(--acid);background:#253636;border-color:#e1ff39a8}
+.gridQuick button[aria-pressed=false]::after{content:"";position:absolute;width:26px;height:2px;background:#f59d98;box-shadow:0 0 0 1px #101d38;transform:rotate(45deg)}
+.gridQuick button:disabled{opacity:.45}
+.gridQuick button:hover,.gridQuick button:focus-visible{border-color:white}
+#tourStart{color:#84edff;border-color:#65edff77}
+@media(max-width:440px){
+  #qualify span{display:none}
+}
+@media(max-width:370px){
+  #launch .gridActions button{letter-spacing:0;padding-inline:3px;font-size:10px}
+  .gridActions{gap:3px}
+}
 #lensControls label,#lensControls output{touch-action:pan-y}
 #lensControls select{max-width:100%}
 @media(max-width:500px){
   #launch{padding:8px 24px}
   #launch small{letter-spacing:.025em}
-  #gridStart,#tourStart,#tourAuto{font-size:12px;padding:9px}
   #studio nav button{padding:9px 6px}
 }
 #studio nav{display:grid;gap:6px}
-#studio button,#tourStart,#tourAuto{padding:10px 12px;font:italic 900 clamp(11px,1.7vh,15px) Arial;pointer-events:auto}
+#studio button{padding:10px 12px;font:italic 900 clamp(11px,1.7vh,15px) Arial;pointer-events:auto}
 #exportPhoto{background:var(--acid);color:#041023}
 #tourBar{cursor:pointer;touch-action:manipulation;background:linear-gradient(#031328aa,transparent 24%,transparent 65%,#031328ee);display:flex;box-sizing:border-box;justify-content:space-between;align-items:end;padding:6vmin;gap:12px}
 #tourCard{display:grid;gap:.45em;text-transform:uppercase;text-shadow:0 2px 6px #010413}
@@ -905,7 +924,7 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #tourCard small{color:var(--acid)}
 #tourStats{color:#a7edff}
 #tourTitle{font:italic 900 clamp(18px,3.4vw,48px) Arial;text-transform:uppercase;border-left:5px solid var(--acid);padding-left:12px}
-@media(max-width:620px){#studio{flex-direction:column;justify-content:flex-end}#lensControls{width:100%;max-height:35vh;max-height:35dvh}#studio nav{display:flex}#replayUI nav{flex-wrap:wrap}#launch{white-space:normal}.flyoverControls{display:flex;justify-content:center;margin:0 auto 6px}}
+@media(max-width:620px){#studio{flex-direction:column;justify-content:flex-end}#lensControls{width:100%;max-height:35vh;max-height:35dvh}#studio nav{display:flex}#replayUI nav{flex-wrap:wrap}#launch{white-space:normal}}
 </style>
 <div id="studio" hidden><div id="lensControls"></div><nav><button id="exportPhoto">Save PNG</button><button id="lensHide">Hide controls</button><button id="photoExit">Back</button></nav></div>
 <div id="tourBar" hidden role="button" tabindex="0" aria-label="Return to starting grid"><div id="tourCard"><small id="tourRegion"></small><strong id="tourTitle"></strong><span id="tourStats"></span></div></div>
@@ -8966,7 +8985,6 @@ function bindApex(){
   for(const el of pl("panel").querySelectorAll("[data-option]"))el.onchange=()=>{
     apex[el.dataset.option]=el.selectedIndex;saveApex();
     if(el.dataset.option==="adaptive")Cm();
-    if(el.dataset.option==="circuitIntro")syncTourSwitch();
   };
 }
 function driverSettings(){
@@ -17701,7 +17719,6 @@ function chooseSong(index){
 function nextSong(){
   pauseMusic(false);
   chooseSong(drawSong());
-  if(_l==="pause")pl("pauseSong").selectedIndex=currentSong;
   syncRaceMusic();
 }
 function syncRaceMusic(restart=false){
@@ -18481,7 +18498,7 @@ sectorTiming(),
 knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone").textContent=(ca===knockout.left?"LAST · ":"OUT IN ")+Math.ceil(knockout.next-Fe)+"s",pl("zone").style.color=ca===knockout.left?"#ff8585":"#edff7b"),
 drawCountdown(),
 pl("qualify").hidden=!!endurance||!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
-hudText("gridHint",endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":(activeCup?activeCup.name.toUpperCase()+" CUP · "+(dt+1)+"/"+seasonOrder.length+" · ":"GRID  ")+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeMenuRecords();closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
+hudText("gridHint",gridWaiting&&gridFeedbackUntil>Date.now()?gridFeedback:endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":(activeCup?activeCup.name.toUpperCase()+" CUP · "+(dt+1)+"/"+seasonOrder.length+" · ":"GRID  ")+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeMenuRecords();closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
 const logo=pl("setupLogo"),home=["garage","finishing","end"].includes(_l);
 logo.classList.toggle("homeLogo",home);
 logo.title=home?"Return to main menu":"Race setup";
@@ -18517,7 +18534,7 @@ if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();
     e.tabIndex=-1;
     e.focus?.({preventScroll:true});
   }
-}var gr;function tn(){if(flyover)endTour();if(studioShot){closeStudio();return}N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseDrawn=true,pauseMenu())}
+}var gr;function tn(){if(flyover)endTour();if(studioShot){closeStudio();return}N6.KeyB=false;if(_l==="pause"){_l=gr,Ba(),_m();if(!gridWaiting)syncRaceMusic();else syncGridSwitches();d2();return}["race","count"].includes(_l)&&(gr=_l,_l="pause",Ba(),pauseDrawn=true,pauseMenu())}
 // Mobile controls. Sensor access lasts only for this page session.
 const mobileInput = matchMedia("(any-pointer: coarse)").matches || navigator.maxTouchPoints > 0;
 let turboAuto=mobileInput;
@@ -18664,7 +18681,7 @@ function controlsMenu(returnTo) {
     <p>Choose a team and car in Garage. Both drivers score for your team. You can change cars before qualifying on each Championship grid.</p>
     <p>Charging strips restore energy and repair the hull. Cross the centre for the fastest recovery.</p>
     <p>Pick Endurance in Race modes to race for distance over 15, 30 or 60 minutes. Rain and light change as the clock counts down.</p>
-    <p>Tap anywhere during a flyover to return to the grid. Choose Flyover to replay it or Auto on to show it before your next race. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
+    <p>Tap anywhere during a flyover to return to the grid. Use the play icon to replay the flyover or the plane to enable it for the next race. The cube, microphone, headset and countdown icons switch weapon wireframes, commentary, onboard alerts and countdown speech on or off. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
@@ -18748,17 +18765,7 @@ function pauseMenu() {
   options["Driver settings"]=driverSettings;
   if(El.ghostRun)options["GHOST · "+(ghostVisible()?"ON":"OFF")]=flipGhost;
   const note=El.ghostRun?"<p>"+(El.ghostRun.pace?"Estimated pace · time only":"Recorded ghost")+" · "+clockText(El.ghostRun.time)+"</p>":"";
-  const soundtrack='<section id="pauseMusic"><select id="pauseSong" aria-label="Race music">'+
-    raceTracks.map(([title],i)=>"<option "+(i===currentSong?"selected":"")+">"+title+"</option>").join("")+
-    '</select><button type="button" id="skipSong">Next track</button></section>';
   $n("Paused", (Oe?"<p>Round "+(dt+1)+(seasonStored?" saved. Resume from this grid after leaving.":" · Tab only. Storage unavailable.")+"</p>":"")+"<p>"+(tiltOn?"Tilt steering":"Touch or keyboard steering")+" · "+(Ym?"Auto throttle":"Manual throttle")+"</p>"+note,{...options,Controls:controlsMenu,Restart:Om,"Main menu":It});
-  pl("panel").insertAdjacentHTML("beforeend",soundtrack);
-  const picker=pl("pauseSong");
-  picker.onchange=()=>{
-    if(picker.selectedIndex!==currentSong)chooseSong(picker.selectedIndex);
-    picker.blur();
-  };
-  pl("skipSong").onclick=nextSong;
   pl("panel").scrollTop = 0;
 }
 
@@ -20974,15 +20981,30 @@ pl("tourStart").onclick=()=>{
 };
 pl("tourBar").onclick=endTour;
 pl("gridMenu").onclick=It;
-function syncTourSwitch(){
-  const button=pl("tourAuto");
-  button.textContent=apex.circuitIntro?"Auto on":"Auto off";
-  button.setAttribute("aria-pressed",String(!!apex.circuitIntro));
+const gridSwitches=[
+  ["tourAuto","circuitIntro",()=>apex.circuitIntro],
+  ["gridWire","weaponWireframes",()=>apex.weaponWireframes],
+  ["gridRadio","announcer",()=>commentary],
+  ["gridAI","assistant",()=>assistant],
+  ["gridCountdown","countdownVoice",()=>countdownVoice]
+];
+function syncGridSwitches(){
+  for(const [id,key,read] of gridSwitches){
+    const button=pl(id);
+    button.disabled=!(key in apex)&&!canSpeak;
+    button.setAttribute("aria-pressed",String(!!read()));
+    button.title=button.getAttribute("aria-label")+" · "+(button.disabled?"Unavailable":read()?"On":"Off");
+  }
 }
-pl("tourAuto").onclick=()=>{
-  apex.circuitIntro=1-apex.circuitIntro;
-  saveApex();syncTourSwitch();
+for(const [id,key,read] of gridSwitches)pl(id).onclick=()=>{
+  if(!gridWaiting||_l!=="count")return;
+  if(key in apex){apex[key]=read()?0:1;saveApex()}
+  else setPresentation(key,!read());
+  syncGridSwitches();
+  gridFeedback=pl(id).title;
+  gridFeedbackUntil=Date.now()+1600;
 };
+let gridFeedback="",gridFeedbackUntil=0;
 pl("replayStudio").onclick=openStudio;
 
 // Qualifying locks the current pairing. Before it, swapping with a rival keeps eight distinct entries.
@@ -21014,9 +21036,8 @@ function gridIntro(){
     apex.circuitIntro=0;saveApex();
     pl("tourStart").onclick();
   }
-  syncTourSwitch();
+  gridFeedbackUntil=0;syncGridSwitches();
   syncRaceMusic(true);
-  pl("gridStart").textContent=trial?.qualifying?(mobileInput?"Tap to qualify":"Space to qualify"):mobileInput?"Tap to start":"Press Space to start";
   d2();
 }
 // Follow the race clock so the number holds its pose while paused.

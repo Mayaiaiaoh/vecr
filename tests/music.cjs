@@ -58,11 +58,10 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   panel.onanimationend({target:drawer,animationName:"discArrive"});assert(!panel.hidden);
   panel.onanimationend({target:drawer,animationName:"songDrawer"});player.onplaying();assert(panel.hidden);
   _l="pause";syncRaceMusic();pauseMenu();assert(player.paused);
-  assert(pl("panel").innerHTML.includes('id="pauseSong"'));
+  assert(!/pauseSong|skipSong|Next track|pauseMusic/.test(pl("panel").innerHTML));
   const first=currentSong;
-  pl("skipSong").onclick();assert.notEqual(currentSong,first);
-  assert.equal(pl("pauseSong").selectedIndex,currentSong);
-  pl("pauseSong").selectedIndex=14;pl("pauseSong").onchange();
+  nextSong();assert.notEqual(currentSong,first);
+  chooseSong(14);
   assert(player.paused);assert.equal(_l,"pause");assert.equal(musicChoice,0);
   _l="race";syncRaceMusic();assert.equal(player.src,raceTracks[14][1]);
   player.onplaying();assert.equal(pl("songArtist").textContent,"TeknoAXE");

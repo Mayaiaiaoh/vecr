@@ -20,7 +20,7 @@ assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:image=>ctx.lastImage=image,createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
-const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
+const el=()=>({style:{setProperty(k,v){this[k]=v}},getContext:()=>ctx,append(b){this.children.push(b)},insertBefore(b,ref){this.before=ref;this.children.push(b)},insertAdjacentHTML(_,html){this.innerHTML+=html},addEventListener(t,f){this[t]=f},setPointerCapture:noop,setAttribute(k,v){this[k]=v},getAttribute(k){return this[k]},querySelectorAll:()=>[],querySelector:()=>null,classList:{add(k){this[k]=true},remove(k){this[k]=false},contains(k){return !!this[k]},toggle(k,on){this[k]=!!on}},dataset:{},children:[],blur:noop})
 const elements={}
 elements.timingTower={...el(),querySelector:()=>elements.hideBoard??=el()}
 const sandbox={console,seededRandom,document:{createElementNS:el,createElement:el,querySelectorAll:()=>[],getElementById:k=>elements[k]??=el()},ontouchstart:null,matchMedia:q=>({matches:q.includes("coarse")}),innerWidth:800,innerHeight:450,devicePixelRatio:1,onkeydown:null,onkeyup:null,onblur:null,onresize:null,requestAnimationFrame:noop,addEventListener:noop,removeEventListener:noop,localStorage:{getItem:()=>null,removeItem:noop,setItem:noop},assert,checkScene(sc,cam){sandbox.lastCamera=cam;sandbox.lastScene=sc;if(sc.userData.preview)sandbox.lastPlot=cam;const stage=sc.getObjectByName("Finish podium")
@@ -3654,10 +3654,20 @@ function exerciseUpgrade(){
     assert.equal(JSON.parse(prefs.get("vecr.apex.1"))[control.dataset.option],0);
     control.selectedIndex=1;control.onchange();
   }
-  panel.querySelectorAll=query;localStorage=savedStorage;
+  panel.querySelectorAll=query;
   assert(flyover);f2(.016);
   assert(pl("tourStats").textContent.includes("km")&&pl("tourRegion").textContent===Je[Qi][1]);
   pl("tourBar").onclick();assert(!flyover&&gridWaiting);
+  for(const [id,key,read] of gridSwitches){
+    const button=pl(id),before=!!read();
+    button.onclick();
+    assert.equal(!!read(),!before);
+    assert.equal(button["aria-pressed"],String(!before));
+    if(key in apex)assert.equal(JSON.parse(prefs.get("vecr.apex.1"))[key],+!before);
+    else assert.equal(prefs.get("vecr."+key),String(+!before));
+    button.onclick();assert.equal(!!read(),before);
+  }
+  localStorage=savedStorage;
   pl("tourAuto").onclick();assert.equal(apex.circuitIntro,0);
   gridIntro();assert(!flyover);
   pl("tourAuto").onclick();assert.equal(apex.circuitIntro,1);
