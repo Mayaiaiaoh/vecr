@@ -26,7 +26,7 @@
 @keyframes discSpin{to{transform:rotate(360deg)}}
 @keyframes songDrawer{0%,4%,100%{transform:translateX(100%)}13%,90%{transform:none}}
 @keyframes songStill{from,to{transform:none}}
-#musicPicker{align-items:stretch;justify-content:flex-start;padding:0;width:min(406px,94vw);display:flex;flex-direction:column;max-height:calc(90vh - 136px);max-height:calc(90dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom));border:1px solid #a8faff55;border-radius:7px;overflow:hidden;background:rgba(4,14,34,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-shadow:0 1px 3px #020715;box-shadow:0 8px 22px #02091b44;animation:openMusic .18s ease-out}
+#musicPicker{align-items:stretch;justify-content:flex-start;padding:0;container-type:inline-size;width:min(406px,94vw,var(--musicRoom,100vw));margin-top:var(--musicDrop,0px);display:flex;flex-direction:column;max-height:calc(90vh - 136px);max-height:min(var(--musicHeight,100dvh),calc(90dvh - 136px - env(safe-area-inset-top) - env(safe-area-inset-bottom)));border:1px solid #a8faff55;border-radius:7px;overflow:hidden;background:rgba(4,14,34,.5);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);text-shadow:0 1px 3px #020715;box-shadow:0 8px 22px #02091b44;animation:openMusic .18s ease-out}
 @keyframes openMusic{from{opacity:0;transform:translateY(-4px)}}
 #musicPicker header{flex-shrink:0;display:flex;align-items:center;background:#07183199;padding-left:12px;gap:6px;border-bottom:1px solid #adfaff55}
 #musicPicker h2{flex:1;margin:0;font:italic 900 15px Arial;letter-spacing:.04em;text-transform:uppercase}
@@ -41,6 +41,10 @@
 @media(max-width:420px){
   #musicPicker header{gap:1px;padding-left:6px}
   #musicPicker h2{font-size:12px}
+}
+@container (max-width:314px){
+  #musicPicker h2{display:none}
+  #musicPicker header{justify-content:space-evenly;gap:0;padding:0}
 }
 #musicPicker button:hover,#musicPicker button:focus-visible{background:#53cfff38}
 #musicPicker button[aria-pressed=true],#musicPicker button[aria-current=true]{color:var(--acid)}
@@ -584,10 +588,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);text-shadow:0 2px 5px #020919
 }
 #menuRecords,#menuRecords *{touch-action:pan-y}
-#menuRecords .recordCircuit small{margin-left:auto}
-#closeMenuRecords{flex:none;display:grid;place-items:center;width:36px;height:36px;padding:0;margin:-5px -4px -5px 2px;color:#a8f4ff;background:#0a2344;border:1px solid #70ddff66;border-radius:5px}
-#closeMenuRecords:hover,#closeMenuRecords:focus-visible{color:#07112a;background:var(--acid)}
-#closeMenuRecords svg{width:18px;height:18px;stroke:currentColor;stroke-width:2.5;stroke-linecap:round}
+#menuRecords .recordTabs{margin-top:0}
 #menuRecords .recordRanks li{grid-template-columns:1.2em var(--record-columns) 5.5em;font-size:min(4.55cqw,5vh);gap:.3em}
 #menuRecords .stamp{font-size:clamp(9px,2.8cqw,14px)}
 @container (max-width:570px){
@@ -597,7 +598,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 @media(orientation:portrait){
  #menuRecords{left:4vw;right:4vw;top:max(10%,calc(4% + 48px));transform:none;max-height:39vh;max-height:min(39dvh,calc(45dvh - 48px));padding:8px 12px}
  #menuRecords .recordRanks li{font-size:min(5.4cqw,2.7vh);padding:.2em .1em}
- #menuRecords .recordTabs{margin:4px 0}
+ #menuRecords .recordTabs{margin-bottom:4px}
  #menuRecords .recordTabs button{padding:6px}
  #menu.withRecords:not([hidden]){top:50%;transform:none;height:48vh;height:48dvh;max-height:48dvh;overflow-y:auto}
  #menu.withRecords :is(h1,.label,#description,#records){display:none}
@@ -726,7 +727,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
 <aside id="menuRecords" aria-label="Circuit records" hidden></aside>
 <div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><div id="gridTeam"></div><div class="gridActions"><button id="qualify" hidden>Qualify<span> · 1 lap</span></button><button type="button" id="gridStart" hidden>Start</button><button id="gridMenu">Main menu</button></div>
-<div class="gridQuick" role="group" aria-label="Grid controls"><button type="button" id="tourStart" title="Play flyover" aria-label="Play flyover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M10 9l5 3-5 3z"/></svg></button><button type="button" id="tourAuto" title="Flyover on next race" aria-label="Flyover on next race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2q1.5 0 1.5 3v4l8 5v2l-8-2v4l2 2v1l-3.5-1-3.5 1v-1l2-2v-4l-8 2v-2l8-5V5Q10.5 2 12 2Z"/></svg></button><button type="button" id="gridWire" title="Weapon wireframes" aria-label="Weapon wireframes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M12 2v10M3 17l9-5 9 5"/></svg></button><button type="button" id="gridRadio" title="Announcer" aria-label="Announcer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button type="button" id="gridAI" title="Onboard AI" aria-label="Onboard AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v4M3 11h4v7H4q-1 0-1-1ZM21 11h-4v7h3q1 0 1-1ZM18 18q0 3-4 3h-3"/></svg></button><button type="button" id="gridCamera" aria-label="Camera follows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><path class="vehicleLens" d="M6 16l4-6h4l4 6-6-2Z"/><path class="trackLens" d="M6 17l4-7m8 7-4-7m-2 6v-1m0-3v-1"/></svg></button><button type="button" id="gridCountdown" title="Countdown voice" aria-label="Countdown voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h6l-4 5a4 4 0 1 1-3 6M15 9v6M18 6v12M21 10v4"/></svg></button></div>
+<div class="gridQuick" role="group" aria-label="Grid controls"><button type="button" id="tourStart" title="Play flyover" aria-label="Play flyover"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 5h18v14H3z M10 9l5 3-5 3z"/></svg></button><button type="button" id="tourAuto" title="Flyover on next race" aria-label="Flyover on next race"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2q1.5 0 1.5 3v4l8 5v2l-8-2v4l2 2v1l-3.5-1-3.5 1v-1l2-2v-4l-8 2v-2l8-5V5Q10.5 2 12 2Z"/></svg></button><button type="button" id="gridWire" title="Weapon wireframes" aria-label="Weapon wireframes"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 2 3 7v10l9 5 9-5V7Z M3 7l9 5 9-5M12 12v10M12 2v10M3 17l9-5 9 5"/></svg></button><button type="button" id="gridRadio" title="Announcer" aria-label="Announcer"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M9 5a3 3 0 0 1 6 0v6a3 3 0 0 1-6 0Z M5 10v1a7 7 0 0 0 14 0v-1M12 18v4M8 22h8"/></svg></button><button type="button" id="gridAI" title="Onboard AI" aria-label="Onboard AI"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 14v-3a9 9 0 0 1 18 0v4M3 11h4v7H4q-1 0-1-1ZM21 11h-4v7h3q1 0 1-1ZM18 18q0 3-4 3h-3"/></svg></button><button type="button" id="gridCountdown" title="Countdown voice" aria-label="Countdown voice"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M5 3h6l-4 5a4 4 0 1 1-3 6M15 9v6M18 6v12M21 10v4"/></svg></button><button type="button" id="gridTilt" aria-label="Tilt steering"><svg viewBox="0 0 24 24" aria-hidden="true"><g transform="rotate(-25 12 12)"><rect x="3" y="7" width="18" height="10" rx="2"/><path d="M18 11v2"/></g><path d="M2 7a11 11 0 0 1 8-5M2 3v4h4m16 10a11 11 0 0 1-8 5m8-1v-4h-4"/></svg></button><button type="button" id="gridCamera" aria-label="Camera follows"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M2 7h5l2-3h6l2 3h5v13H2Z"/><path class="vehicleLens" d="M6 16l4-6h4l4 6-6-2Z"/><path class="trackLens" d="M6 17l4-7m8 7-4-7m-2 6v-1m0-3v-1"/></svg></button></div>
 <select id="gridCar" aria-label="Championship team vehicle" hidden></select><span id="slot"></span><small class="gridMessage"><span id="gridHint">Press thrust on green</span><span id="gridFeedback" role="status"></span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
@@ -914,7 +915,8 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #launch .gridActions button{margin:0;padding:10px 5px;font:900 italic clamp(11px,2.15vh,15px) Arial;letter-spacing:.04em}
 #launch #gridStart{font-size:clamp(14px,2.65vh,19px)}
 .gridQuick{display:flex;gap:clamp(3px,1vw,8px);margin:0 auto 8px;justify-content:center}
-.gridQuick button{display:grid;place-items:center;width:clamp(36px,11vw,48px);height:clamp(36px,7vh,44px);padding:0;pointer-events:auto;color:#a1b8d6;background:#101d38;border:1px solid #506780;border-radius:5px}
+.gridQuick button{min-width:0;display:grid;place-items:center;width:clamp(36px,11vw,48px);height:clamp(36px,7vh,44px);padding:0;pointer-events:auto;color:#a1b8d6;background:#101d38;border:1px solid #506780;border-radius:5px}
+@media(max-width:380px){#launch .gridQuick{gap:2px}}
 .gridQuick svg{width:22px;height:22px;fill:none;stroke:currentColor;stroke-width:1.8;stroke-linecap:round;stroke-linejoin:round;pointer-events:none}
 .gridQuick button[aria-pressed=true]{color:var(--acid);background:#253636;border-color:#e1ff39a8}
 .gridQuick button[aria-pressed=false]:not([data-follow])::after{content:"";position:absolute;width:26px;height:2px;background:#f59d98;box-shadow:0 0 0 1px #101d38;transform:rotate(45deg)}
@@ -17684,11 +17686,36 @@ function updateTrackList(){
     '<button type="button" data-song="'+i+'" aria-current="'+(i===currentSong)+'"><span>'+
     (i===currentSong?'▶':String(i+1).padStart(2,'0'))+'</span><b class="trackName" title="'+name+'">'+name+'</b><small>'+artist+'</small></button>').join("");
 }
+function fitMusicPicker(){
+  const picker=pl("musicPicker"),menu=pl("menu");
+  if(picker.hidden||!picker.style)return;
+  const tracks=menu.hidden||menu.inert?null:pl("tracks").getBoundingClientRect?.();
+  let room="",drop="",height="";
+  if(tracks?.width){
+    const tools=pl("tools").getBoundingClientRect();
+    const beside=Math.floor(tools.right-tracks.right-10);
+    if(beside>=186)room=beside+"px";
+    else{
+      // On phones, use the larger clear area above or below the circuit grid.
+      const top=tools.bottom+parseFloat(getComputedStyle(pl("toolDock")).rowGap);
+      const above=tracks.top-top-10,below=innerHeight-tracks.bottom-20;
+      if(above>=below)height=above+"px";
+      else{
+        drop=Math.max(0,tracks.bottom+10-top)+"px";
+        height=below+"px";
+      }
+    }
+  }
+  picker.style.setProperty("--musicRoom",room);
+  picker.style.setProperty("--musicDrop",drop);
+  picker.style.setProperty("--musicHeight",height);
+}
 function openTrackList(){
   closeMenuRecords();
   if(songAnnounced)hideSong();
   pl("musicShelf").hidden=true;
   pl("musicPicker").hidden=false;
+  fitMusicPicker();
   pl("musicButton").setAttribute("aria-expanded","true");
   updateTrackList();
   const list=pl("songList"),active=list.children[currentSong];
@@ -18649,7 +18676,12 @@ placeCamera();
 touchBar.addEventListener?.("change",placeCamera);
 let tiltOn = false, tiltInput = 0, tiltBase = null, tiltAngle = null;
 let tiltLast = 0, tiltTimer, tiltRequest = 0, tiltPending = false;
-function showTilt(message) {
+function showTilt(message,feedback) {
+  syncGridSwitches();
+  if(pl("pause-gridTilt"))syncGridSwitches("pause-");
+  if(message && (_l==="pause" || gridWaiting)){
+    shortcutFeedback(_l==="pause",feedback || (tiltPending?"Hold steady…":tiltOn?"Tilt steering · On":"Tilt steering · Off"));
+  }
   const status = pl("tiltStatus");
   if (status) status.textContent = message;
   const button = pl("enableTilt");
@@ -18659,7 +18691,7 @@ function showTilt(message) {
   }
   pl("useTouch")?.setAttribute("aria-pressed", String(!tiltOn && !tiltPending));
 }
-function stopTilt(message) {
+function stopTilt(message,feedback) {
   ++tiltRequest;
   clearTimeout(tiltTimer);
   window.removeEventListener("deviceorientation", readTilt);
@@ -18667,7 +18699,7 @@ function stopTilt(message) {
   tiltBase = null;
   tiltInput = 0;
   if (pl("tiltDot")) pl("tiltDot").style.left = "50%";
-  showTilt(message);
+  showTilt(message,feedback);
 }
 function readTilt({beta, gamma}) {
   if (!Number.isFinite(beta) || !Number.isFinite(gamma)) return;
@@ -18702,19 +18734,19 @@ async function enableTilt() {
   const token = tiltRequest;
   const sensor = window.DeviceOrientationEvent;
   const fallback = "No motion data. Use the arrows or tap either side to steer.";
-  if (!window.isSecureContext || !sensor) return stopTilt(fallback);
+  if (!window.isSecureContext || !sensor) return stopTilt(fallback,"Tilt unavailable");
   tiltPending = true;
   showTilt("Hold your phone steady in your racing position…");
   try {
     if (typeof sensor.requestPermission === "function") {
       const answer = await sensor.requestPermission();
       if (token !== tiltRequest) return;
-      if (answer !== "granted") return stopTilt("Motion access declined. Touch steering is active.");
+      if (answer !== "granted") return stopTilt("Motion access declined. Touch steering is active.","Motion access declined");
     }
     window.addEventListener("deviceorientation",readTilt);
-    tiltTimer = setTimeout(()=>stopTilt(fallback),3500);
+    tiltTimer = setTimeout(()=>stopTilt(fallback,"Tilt unavailable"),3500);
   } catch {
-    if (token === tiltRequest) stopTilt(fallback);
+    if (token === tiltRequest) stopTilt(fallback,"Tilt unavailable");
   }
 }
 function controlsMenu(returnTo) {
@@ -18736,7 +18768,7 @@ function controlsMenu(returnTo) {
     <p>Choose a team and car in Garage. Both drivers score for your team. You can change cars before qualifying on each Championship grid.</p>
     <p>Charging strips restore energy and repair the hull. Cross the centre for the fastest recovery.</p>
     <p>Pick Endurance in Race modes to race for distance over 15, 30 or 60 minutes. Rain and light change as the clock counts down.</p>
-    <p>Tap anywhere during a flyover to return to the grid. Use the play icon to replay the flyover or the plane to enable it for the next race. The cube, microphone, headset and countdown icons switch weapon wireframes, commentary, onboard alerts and countdown speech on or off. The camera switches between following the vehicle and the track. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
+    <p>Tap anywhere during a flyover to return to the grid. Use the play icon to replay the flyover or the plane to enable it for the next race. The cube, microphone, headset and countdown icons switch weapon wireframes, commentary, onboard alerts and countdown speech on or off. The tilted phone switches tilt steering on or off. Hold steady while it calibrates. The camera switches between following the vehicle and the track. Open Photo mode from Pause or Replay to frame a shot and save a PNG.</p>
     <p>Link clean apexes within 12 seconds for up to 3 extra energy per exit.</p>
     <p>Hold Boost or B for a short boost. Shift triggers a full burst. The white mark on the energy bar shows the 20% boost reserve.</p>
     <p>Tap Turbo to turn automatic boosts on or off. It waits for an open stretch and saves energy for cruising until a refill or the finish is near. Hold the phone steady when enabling tilt. Hold either half of the track to steer. Slide across the middle to change direction. Hold View or V to look behind and release to return.</p>
@@ -19265,7 +19297,10 @@ function showCoursePage(page){
 }
 showCoursePage(0);
 // Keep the action rows the same height for every circuit.
+window.addEventListener("resize",fitMusicPicker);
+pl("menu").addEventListener("scroll",fitMusicPicker);
 function fitMenuNames(){
+  fitMusicPicker();
   if(menuRecordTrack!==null){
     const bounds=pl("menu").getBoundingClientRect?.();
     if(bounds)pl("menuRecords").style.setProperty("--boardStart",(bounds.right+12)+"px");
@@ -20418,8 +20453,7 @@ function recordTables(id,prefix=""){
   const hues=["#61f7ff","#ff79df","#9cff76","#bfa2ff","#ff788f","#73baff"];
   const pick=()=>hues.splice(Math.floor(Math.random()*hues.length),1)[0];
   const accents="--fourth:"+pick()+";--fifth:"+pick();
-  return '<div class="recordCircuit">'+Je[id][0]+'<small>'+(temporaryRecords?"This tab":"This device")+'</small>'+
-    (prefix==="menu-"?'<button type="button" id="closeMenuRecords" aria-label="Close records"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M16 4 4 16"/></svg></button>':"")+'</div>'+
+  return (prefix==="menu-"?"":'<div class="recordCircuit">'+Je[id][0]+'<small>'+(temporaryRecords?"This tab":"This device")+'</small></div>')+
     '<div class="recordTabs" role="tablist" aria-label="Record type">'+
     '<button id="'+prefix+'lapTab" role="tab" aria-controls="'+prefix+'recordRanks" aria-selected="true">Laps</button>'+
     '<button id="'+prefix+'raceTab" role="tab" aria-controls="'+prefix+'recordRanks" aria-selected="false" tabindex="-1">Race times</button></div>'+
@@ -20476,7 +20510,7 @@ function showMenuRecords(){
   menuRecordTrack=Qi;
   const board=pl("menuRecords");
   board.innerHTML=recordTables(Qi,"menu-");
-  pl("closeMenuRecords").onclick=dismissMenuRecords;
+  board.setAttribute("aria-label",Je[Qi][0]+" records");
   board.hidden=false;board.scrollTop=0;
   pl("menu").classList.add("withRecords");
   pl("showRecords").setAttribute("aria-expanded","true");
@@ -21070,8 +21104,9 @@ const gridSwitches=[
   ["gridWire","weaponWireframes",()=>apex.weaponWireframes],
   ["gridRadio","announcer",()=>commentary],
   ["gridAI","assistant",()=>assistant],
-  ["gridCamera","vehicleCamera",()=>vehicleCamera],
-  ["gridCountdown","countdownVoice",()=>countdownVoice]
+  ["gridCountdown","countdownVoice",()=>countdownVoice],
+  ["gridTilt","tilt",()=>tiltOn],
+  ["gridCamera","vehicleCamera",()=>vehicleCamera]
 ];
 function pauseShortcuts(){
   const icons=gridSwitches.map(([id])=>{
@@ -21083,10 +21118,10 @@ function pauseShortcuts(){
 function syncGridSwitches(prefix=""){
   for(const [id,key,read] of gridSwitches){
     const button=pl(prefix+id),camera=key==="vehicleCamera",on=!!read();
-    button.disabled=!camera&&!(key in apex)&&!canSpeak;
+    button.disabled=key!=="tilt"&&!camera&&!(key in apex)&&!canSpeak;
     button.setAttribute("aria-pressed",String(on));
     if(camera)button.dataset.follow=on?"vehicle":"track";
-    const state=button.disabled?"Unavailable":camera?(on?"Vehicle":"Track"):on?"On":"Off";
+    const state=key==="tilt"&&tiltPending?"Calibrating":button.disabled?"Unavailable":camera?(on?"Vehicle":"Track"):on?"On":"Off";
     button.title=button.getAttribute("aria-label")+" · "+state;
     if(camera)button.setAttribute("aria-description",state);
   }
@@ -21096,15 +21131,24 @@ function bindShortcuts(prefix=""){
   if(paused)syncGridSwitches(prefix);
   for(const [id,key,read] of gridSwitches)pl(prefix+id).onclick=()=>{
     if(paused?_l!=="pause":!gridWaiting||_l!=="count")return;
+    if(key==="tilt"){
+      if(tiltOn||tiltPending)stopTilt("Touch steering active.");
+      else enableTilt();
+      return;
+    }
     if(key in apex){apex[key]=read()?0:1;saveApex()}
     else setPresentation(key,!read());
     if(paused)pauseDrawn=false;
     syncGridSwitches(prefix);
-    const message=pl(paused?"pauseFeedback":"gridFeedback");
-    message.textContent=pl(prefix+id).title;
-    clearTimeout(message.timer);
-    message.timer=setTimeout(()=>{message.textContent=""},1600);
+    shortcutFeedback(paused,pl(prefix+id).title);
   };
+}
+function shortcutFeedback(paused,label){
+  const message=pl(paused?"pauseFeedback":"gridFeedback");
+  if(!message)return;
+  message.textContent=label;
+  clearTimeout(message.timer);
+  message.timer=setTimeout(()=>{message.textContent=""},1600);
 }
 bindShortcuts();
 pl("replayStudio").onclick=openStudio;

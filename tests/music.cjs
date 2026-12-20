@@ -23,7 +23,7 @@ class Audio {
   load(){this.ended=false;this.error=null;this.currentTime=0}
   play(){this.paused=false;return Promise.resolve()}
 }
-const state={localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
+const state={innerHeight:800,getComputedStyle:()=>({rowGap:"8px"}),localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
   gi:noop,driveSound:null,stopCall:noop,closeMenuRecords:noop,raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
@@ -100,6 +100,23 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   pl("musicButton").onclick();
   const picker=pl("musicPicker"),shelf=pl("musicShelf"),list=pl("songList");
   assert(!picker.hidden&&shelf.hidden);
+  picker.style={setProperty(k,v){this[k]=v}};
+  const grid={width:370,right:420,top:150,bottom:560},tools={right:760,bottom:72};
+  pl("tools").getBoundingClientRect=()=>tools;
+  pl("tracks").getBoundingClientRect=()=>grid;
+  fitMusicPicker();
+  assert.equal(picker.style["--musicRoom"],"330px");
+  tools.right=380;grid.right=374;
+  fitMusicPicker();
+  assert.equal(picker.style["--musicRoom"],"");
+  assert.equal(picker.style["--musicDrop"],"490px");
+  assert.equal(picker.style["--musicHeight"],"220px");
+  grid.top=320;grid.bottom=650;
+  fitMusicPicker();
+  assert.equal(picker.style["--musicDrop"],"");
+  assert.equal(picker.style["--musicHeight"],"230px");
+  pl("menu").hidden=true;fitMusicPicker();
+  assert.equal(picker.style["--musicHeight"],"");
   assert.equal(list.innerHTML.match(/data-song=/g).length,raceTracks.length);
   assert.equal(list.innerHTML.match(/class="trackName"/g).length,raceTracks.length);
   assert(list.innerHTML.includes('data-song="'+currentSong+'" aria-current="true"'));

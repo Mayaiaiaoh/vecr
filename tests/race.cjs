@@ -1911,20 +1911,20 @@ function exerciseMenu(){
   action("Done");assert(pl("panel").innerHTML.includes("Standard gamepad"));
   action("Done");pl("setupDone").onclick();
   const toggle=pl("showRecords"),board=pl("menuRecords"),initial=Qi;
-  toggle.onclick();assert(!board.hidden&&board.innerHTML.includes(Je[initial][0]));
+  toggle.onclick();assert(!board.hidden&&board["aria-label"]===Je[initial][0]+" records");
+  assert(!/recordCircuit|This device|This tab|Close records/.test(board.innerHTML));
+  assert(recordTables(initial).includes("recordCircuit"));
   assert.equal(toggle["aria-expanded"],"true");
   pl("menu-raceTab").onclick();
   const alternate=trackButtons.find(b=>+b.dataset.n!==initial);
   alternate.onclick();assert(!d$&&Qi===+alternate.dataset.n);
-  assert(board.innerHTML.includes(Je[Qi][0]));
+  assert.equal(board["aria-label"],Je[Qi][0]+" records");
   assert.equal(pl("menu-recordRanks").innerHTML,recordRanks(Qi,"race","menu-"));
   assert.equal(pl("menu-raceTab")["aria-selected"],"true");
   trackButtons.find(b=>+b.dataset.n===initial).onclick();
   toggle.onclick();assert(board.hidden&&toggle["aria-expanded"]==="false");
   toggle.onclick();onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
   assert(board.hidden&&_l==="menu");
-  toggle.onclick();assert(board.innerHTML.includes('aria-label="Close records"'));
-  pl("closeMenuRecords").onclick();assert(board.hidden&&toggle["aria-expanded"]==="false");
   toggle.onclick();
   for(const inside of ["#menuRecords","#tracks button","#showRecords"])
     outsideMenuRecords({type:"click",target:{closest:selectors=>selectors.split(",").includes(inside)}});
@@ -3680,6 +3680,14 @@ function exerciseUpgrade(){
   pl("tourBar").onclick();assert(!flyover&&gridWaiting);
   for(const [id,key,read] of gridSwitches){
     const button=pl(id),before=!!read();
+    if(key==="tilt"){
+      button.onclick();assert(!tiltOn&&!tiltPending);
+      window.isSecureContext=true;window.DeviceOrientationEvent={};window.screen={};window.performance={now:()=>100};
+      button.onclick();assert(tiltPending&&!tiltOn);
+      readTilt({beta:0,gamma:0});assert(tiltOn&&button["aria-pressed"]==="true");
+      button.onclick();assert(!tiltOn&&!tiltPending);
+      continue;
+    }
     button.onclick();
     assert.equal(!!read(),!before);
     assert.equal(button["aria-pressed"],String(!before));
@@ -3694,7 +3702,9 @@ function exerciseUpgrade(){
   for(const [id,key,read] of gridSwitches){
     const shortcut=pl("pause-"+id),before=!!read();
     assert.equal(shortcut["aria-pressed"],String(before));
-    shortcut.onclick();assert.equal(!!read(),!before);
+    shortcut.onclick();
+    if(key==="tilt")readTilt({beta:20,gamma:10});
+    assert.equal(!!read(),!before);
     if(key==="vehicleCamera")assert.equal(shortcut.dataset.follow,before?"track":"vehicle");
     shortcut.onclick();assert.equal(!!read(),before);
   }
