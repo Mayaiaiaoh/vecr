@@ -16,7 +16,7 @@ assert.match(html,/#kit\{[^}]*pointer-events:none/);
 const touchRow=html.split('<div id="touch" hidden>')[1].split('</div>')[0];
 assert(!/data-k="Arrow(Left|Right)"/.test(touchRow));
 assert(touchRow.includes('data-k="KeyB">Boost')&&touchRow.includes('data-k="KeyV">View'));
-assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","KeyE","KeyV","Space","KeyB"]);
+assert.deepEqual([...touchRow.matchAll(/data-k="([^"]+)"/g)].map(m=>m[1]),["KeyF","ArrowDown","Shield","KeyE","KeyV","Space","KeyB"]);
 assert(!/#touch button\{[^}]*max-width:18%/.test(html));
 const src=html.split('<script>')[1].split('</script>')[0]
 const noop=()=>{},gradient=()=>({addColorStop:noop}),ctx=new Proxy({createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4)}),putImageData:image=>ctx.lastImage=image,createLinearGradient:gradient,createRadialGradient:gradient,measureText:()=>({width:40})},{get:(o,k)=>o[k]||noop})
@@ -98,8 +98,11 @@ function exerciseMorph(){
   onkeydown(keyE);assert(!El.morph);
   const guard=pl("protect");guard.dataset.k="KeyE";br(guard,false);
   Fe+=2;guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:8}]});
-  assert(El.morph);toggleMorph();Ne=false;H2(3.01);
-  Ne=true;t2();
+  assert.equal(El.morph.type,"compact");
+  H2(.25);assert.equal(El.sizeFactor,.8);
+  toggleMorph();H2(.25);assert.equal(El.sizeFactor,1);
+  Ne=false;H2(3.01);
+  Ne=true;t2();morphMode=1;
   assert.equal(morphSpecs.length,de.length);
   assert.equal(new Set(morphSpecs.map(s=>s[0])).size,30);
   const scene=new it(),ship=Qr(0,garagePaint[0],1),paint=pr(scene,qi,[ship]);
@@ -123,10 +126,12 @@ function exerciseMorph(){
   me=0;energyBoost(El,.5,true);assert.equal(El.energy,100);assert(Math.abs(El.bank-19.2)<.001);
   morphMode=3;Ne=false;t2();El.energy=90;El.noseYaw=0;El.hullYaw=0;
   prepareHull(El);const full=Array.from(El.corners);
-  toggleMorph();H2(.125);assert.equal(El.sizeFactor,.9);
+  guard.touchstart({type:"touchstart",cancelable:true,preventDefault(){},changedTouches:[{identifier:9}]});
+  H2(.125);assert.equal(El.sizeFactor,.9);
   H2(.125);assert.equal(El.sizeFactor,.8);prepareHull(El);
   assert(full.every((x,i)=>Math.abs(El.corners[i]-.8*x)<1e-6));
   assert.equal(hullSpan(El),.8*chassisHulls[El.model].span);
+  assert.equal(raceScale(El),Bt*.8);
   assert.equal(re[1].sizeFactor,1);
   morphReadout();assert.equal(guard["aria-pressed"],"true");
   _l="count";morphReadout();assert.equal(guard["aria-pressed"],"false");
@@ -188,9 +193,18 @@ function exerciseGrid(){
 function exerciseCameraButtons(){
   an(false);beginCountdown();_l="race";gridWaiting=false;
   const camera=pl("camera"),rear=pl("rearView");
-  assert.equal(pl("touch").before,pl("protect"));
+  assert.equal(pl("touch").before,pl("rearView"));
   rear.dataset.k="KeyV";br(rear,false);
   const tap=(button,type)=>button[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:4,target:button}]});
+  const shield=pl("shield");shield.dataset.k="Shield";br(shield,false);
+  El.energy=39;El.item=2;tap(shield,"touchstart");assert.equal(El.shield,0);
+  El.energy=40;tap(shield,"touchstart");
+  assert.equal(El.energy,20);assert.equal(El.shield,3);assert.equal(El.shieldReady,Fe+8);
+  assert.equal(El.item,2);assert(!El.morph);assert.equal(pl("shieldTime").textContent,"3.0s");
+  El.energy=80;tap(shield,"touchstart");assert.equal(El.energy,80);
+  El.shield=0;Fe+=3;tap(shield,"touchstart");assert.equal(El.energy,80);
+  Fe+=5;tap(shield,"touchstart");assert.equal(El.energy,60);assert.equal(El.shield,3);
+  t2();assert.equal(El.shieldReady,0);assert.equal(El.shield,0);
   for(const auto of [true,false]){
     setThrottle(auto);xm(Oc.indexOf("Far"),false);
     for(let i=0;i<Oc.length;i++){tap(camera,"touchstart");assert.equal(en,i)}
@@ -401,7 +415,7 @@ function exercise(){
  console.log("Soundtrack shuffle and manual selection passed");
  ft=true;Ym=true;Cr(1);Cr(20);
  assert(pl("touch").children.includes(pl("camera")));
- assert.equal(pl("touch").before,pl("protect"));
+ assert.equal(pl("touch").before,pl("rearView"));
  {
    let enters=0,exits=0;
    document.documentElement={requestFullscreen(){enters++;document.fullscreenElement=this}};
