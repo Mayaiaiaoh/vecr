@@ -14425,7 +14425,7 @@ function radiancePass(renderer){
     full.dispose();small.dispose();full=small=null;
     uniforms.source.value=uniforms.zMap.value=uniforms.bright.value=null;
   }
-  function draw(scene,camera,ship,car,time,boost,view,menu,world){
+  function draw(scene,camera,ship,car,time,boost,view,menu,world,replay=null){
     const focus=depthOfField&&!menu&&!studioShot&&!flyover&&effectsBudget!==2;
     const simple=!studioShot&&(wm<3||effectsBudget===2);
     if((simple&&!focus)||!renderer.setRenderTarget){
@@ -14448,7 +14448,9 @@ function radiancePass(renderer){
     uniforms.aperture.value=studioShot?.blur??0;
     uniforms.focusRange.value=studioShot?Math.max(1,studioShot.range+studioShot.focus):0;
     uniforms.velocity.value=studioShot||flyover||menu||calmFX?0:Math.min(1,Math.max(0,(car.v-13)/24)+(boost>0?.18:0)+.23*Math.abs(car.airPulse||0));
-    uniforms.vapour.value=uniforms.velocity.value*Math.min(1,(boost>0?.68:0)+.44*Math.abs(car.lean||0));
+    // Only forward-facing replay rigs get the blue edge lines, including during a bank.
+    const showVapour=!replay||(!replay.photoView&&replayViews[replay.view].boostBorder);
+    uniforms.vapour.value=showVapour?uniforms.velocity.value*Math.min(1,(boost>0?.68:0)+.44*Math.abs(car.lean||0)):0;
     renderer.setRenderTarget(full);renderer.render(scene,camera);
     if(simple){
       plane.material=focusOnly;renderer.setRenderTarget(null);renderer.render(screen,ortho);
@@ -15940,7 +15942,7 @@ ghost(El.ghostRun&&ghostVisible()&&(u==="race"||u==="pause"));rostrum(u==="end",
 }
 if(flyover&&u==="count")gridTour(i,r,P,v);
 if(studioShot)photoPose(i,P);
-if(n.visible=!y&&K>0&&M.carStrike!==M.strike,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world)}return{build:I,resize:Z,draw:D,fireMenuJets,
+if(n.visible=!y&&K>0&&M.carStrike!==M.strike,n.visible){let O=n.geometry.attributes.position;for(let b=0;b<42;b++){let T=(b*.618+N*3)%1,al=q(Math.sign(M.x)*(2.4+B$(b)*T*2),1.6+T*(b%7)*.75,1+T*12);O.setXYZ(b,al.x,al.y,al.z)}O.needsUpdate=!0}H(k,F,N,y||u==="end"),i.updateProjectionMatrix(),m.position.copy(i.position),m.userData.motion(N,i.position,M,u,Y),m.userData.trackFX(N,i,M,y?N:M.raceTime??Fe),m.userData.eventFX(N,i.position,M,u,i,F),lighting(N,F,J,R,y||u==="end"),world.update(N,M,y,F,v,i.position),spray(F,N,y||u==="end",world.wet),damage(F,M.raceTime??Fe,!y&&u!=="end"),optics.draw(e,i,h,M,N,J,R,y||u==="end",world,u==="replay"?reel:null)}return{build:I,resize:Z,draw:D,fireMenuJets,
   still(){
     const canvas=document.createElement("canvas");
     const pixels=wm<3?1920:2560,ratio=pixels/Math.max(s,d);
@@ -19045,7 +19047,7 @@ function replayPass(frames,end){
 }
 // Distances are relative to the interpolated vehicle frame, including banking.
 const replayViews=[
-  {name:"Chase",side:0,height:6,distance:-17,lead:5},
+  {name:"Chase",side:0,height:6,distance:-17,lead:5,boostBorder:true},
   {name:"Left flank",side:-9,height:4,distance:-9,lead:1},
   {name:"Aerial",side:2,height:27,distance:-21,lead:6},
   {name:"Front",side:3,height:4,distance:15,lead:0},

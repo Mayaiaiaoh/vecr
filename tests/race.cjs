@@ -2103,6 +2103,23 @@ function exerciseAreas(){
     depthOfField=true;assert(draw(false)>0);assert.equal(frames.length,wm<3?2:3);
     assert(!draw(true));effectsBudget=2;assert(!draw(false));assert.equal(frames.length,1);
   }
+  // Switch cameras mid-boost, including a paused finish photo, then return to live racing.
+  wm=4;effectsBudget=0;
+  const border=(replay,boost=1)=>{
+    fx.draw(scene,camera,ship,{power:1,v:35,lean:.4},1,boost,3,false,world,replay);
+    const {velocity,vapour}=frames.at(-1).children[0].material.uniforms;
+    assert(velocity.value>0);
+    return vapour.value;
+  };
+  const live=border();
+  assert(live>0);
+  replayViews.forEach(({name},view)=>{
+    assert.equal(border({view}),name==="Chase"?live:0,name);
+    if(name!=="Chase")assert.equal(border({view},0),0,name);
+  });
+  assert.equal(border({view:0,photoView:true}),0);
+  assert.equal(border({view:0}),live);
+  assert.equal(border(),live);
   fx.release();Mm(ship.group);
   console.log("Area signs, approaches, pools of light and depth of field at all tiers passed");
 }
