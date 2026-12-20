@@ -1,12 +1,12 @@
 // Exercise the actual streaming and pause handlers with a controllable audio element.
 const assert=require("node:assert/strict"),fs=require("node:fs"),vm=require("node:vm"),path=require("node:path");
 const html=fs.readFileSync(path.join(__dirname,"../index.html"),"utf8");
-// The controls, CD and expanded list are siblings in normal flow.
+// The track notification slides out alongside the disc in the top row.
 for(const selector of ["#nowPlaying strong","#songList .trackName"]){
   const css=html.split(selector+"{")[1].split("}")[0];
   assert(css.includes("white-space:nowrap")&&css.includes("text-overflow:ellipsis"));
 }
-assert.match(html,/<div id="toolDock"><div id="tools"><button id="musicButton".*?<\/button><\/div><div id="musicShelf"><div id="nowPlaying".*?id="full".*?<\/div>\s*<section id="musicPicker"/);
+assert.match(html,/<div id="toolDock"><div id="tools"><div id="musicShelf"><div id="nowPlaying".*?<button id="musicButton".*?<\/button><\/div>.*?<\/div><button id="full".*?<\/button>\s*<section id="musicPicker"/);
 assert.match(html,/#toolDock\{[^}]*display:flex;flex-direction:column;align-items:flex-end/);
 assert(!/#(?:nowPlaying|musicShelf|songDrawer|musicPicker)\{[^}]*position:(absolute|fixed)/.test(html));
 assert.match(html,/#musicShelf\{[^}]*overflow:hidden/);
@@ -23,7 +23,7 @@ class Audio {
   load(){this.ended=false;this.error=null;this.currentTime=0}
   play(){this.paused=false;return Promise.resolve()}
 }
-const state={innerHeight:800,getComputedStyle:()=>({rowGap:"8px"}),localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
+const state={innerHeight:800,getComputedStyle:()=>({rowGap:"8px"}),localStorage:{getItem:()=>null,setItem(k,v){this[k]=v}},document:{hidden:false,fullscreenEnabled:true},window:{addEventListener:noop},_m:noop,Audio,assert,pl,console,ft:false,gridWaiting:true,_l:"count",El:{},Oe:false,tiltOn:false,Ym:true,
   gi:noop,driveSound:null,stopCall:noop,closeMenuRecords:noop,raceLaps:()=>3,tn:noop,openStudio:noop,driverSettings:noop,pauseShortcuts:()=>"",bindShortcuts:noop,controlsMenu:noop,Om:noop,It:noop,$n:(name,body)=>pl("panel").innerHTML=body,
   soundCheckStart:null,spoken:null,Li:{currentTime:0,createGain:()=>({gain:{setTargetAtTime(v){this.value=v}},connect:noop}),createMediaElementSource:()=>({connect:gain=>gain})},
   check:file=>assert(fs.statSync(path.join(__dirname,"..",file)).size>0)};
@@ -98,16 +98,18 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   player.ended=true;player.onended();assert.notEqual(currentSong,garageSong);assert(!player.paused);
   player.onplaying();assert.equal(pl("songTitle").textContent,raceTracks[currentSong][0]);
   pl("musicButton").onclick();
-  const picker=pl("musicPicker"),shelf=pl("musicShelf"),list=pl("songList");
-  assert(!picker.hidden&&shelf.hidden);
-  pl("musicButton").onclick();assert(picker.hidden&&!shelf.hidden);
-  pl("musicButton").onclick();assert(!picker.hidden&&shelf.hidden);
+  const picker=pl("musicPicker"),full=pl("full"),list=pl("songList");
+  assert(!picker.hidden&&full.hidden);
+  pl("musicButton").onclick();assert(picker.hidden&&!full.hidden);
+  pl("musicButton").onclick();assert(!picker.hidden&&full.hidden);
   picker.style={setProperty(k,v){this[k]=v}};
   const grid={width:370,right:420,top:150,bottom:560},tools={right:760,bottom:72};
   pl("tools").getBoundingClientRect=()=>tools;
+  pl("musicButton").getBoundingClientRect=()=>({right:tools.right-51});
   pl("tracks").getBoundingClientRect=()=>grid;
   fitMusicPicker();
-  assert.equal(picker.style["--musicRoom"],"330px");
+  assert.equal(picker.style["--musicInset"],"51px");
+  assert.equal(picker.style["--musicRoom"],"279px");
   tools.right=380;grid.right=374;
   fitMusicPicker();
   assert.equal(picker.style["--musicRoom"],"");
@@ -122,10 +124,10 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   assert.equal(list.innerHTML.match(/data-song=/g).length,raceTracks.length);
   assert.equal(list.innerHTML.match(/class="trackName"/g).length,raceTracks.length);
   assert(list.innerHTML.includes('data-song="'+currentSong+'" aria-current="true"'));
-  pl("closeMusic").onclick();assert(picker.hidden&&!shelf.hidden);
+  pl("closeMusic").onclick();assert(picker.hidden&&!full.hidden);
   pl("songDrawer").onclick();assert(!picker.hidden);
   list.onclick({target:{closest:()=>({dataset:{song:"4"}})}});
-  assert(picker.hidden&&!shelf.hidden);
+  assert(picker.hidden&&!full.hidden);
   assert.equal(currentSong,4);assert.equal(musicChoice,5);assert(!player.loop);
   assert.equal(localStorage["vecr.song"],raceTracks[4][1]);
   _l="race";syncRaceMusic(true);assert.equal(player.src,raceTracks[4][1]);

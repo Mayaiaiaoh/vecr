@@ -2135,6 +2135,11 @@ function exerciseAreas(){
   };
   const live=border();
   assert(live>0);
+  apex.boostLines=0;
+  assert.equal(border(),0);
+  assert.equal(border({view:0}),0);
+  apex.boostLines=1;
+  assert.equal(border(),live);
   assert.equal(border(null,1,"demo"),0);
   assert.equal(border(null,0,"demo"),0);
   assert.equal(border(),live);
