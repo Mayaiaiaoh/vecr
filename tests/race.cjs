@@ -3,6 +3,9 @@
 const fs=require("fs"),vm=require("vm"),assert=require("node:assert/strict")
 let seed=31;const seededRandom=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
 const html=fs.readFileSync(require("node:path").join(__dirname,"../index.html"),"utf8")
+const mainActions=html.split('<div id="menuActions">')[1].split('<button id="mapPanel"')[0];
+assert.deepEqual(Array.from(mainActions.matchAll(/<button [^>]*id="([^"]+)"/g),m=>m[1]),
+  ["single","showRecords","start","trial","setup","garage"]);
 assert(!html.includes("towWake("));
 assert(html.includes("#timingTower .own>b,#timingTower .own>em:not(.purple){color:#061325"));
 assert(html.includes("#timingTower{position:fixed;top:41.5%;left:"));
@@ -1895,6 +1898,29 @@ console.log("Championship points, podium, team continuity, standings and restart
 
 // Run independently so track changes do not alter seeded championship outcomes.
 function exerciseMenu(){
+  const action=name=>pl("panel").children.findLast(b=>b.textContent===name).onclick();
+  pl("setup").onclick();action("Controls");
+  assert(pl("panel").innerHTML.includes("pedalMode"));
+  action("Done");assert(pl("panel").innerHTML.includes("setupDone"));
+  action("Driver settings");action("Controls");
+  assert(pl("panel").innerHTML.includes("pedalMode"));
+  action("Done");assert(pl("panel").innerHTML.includes("Standard gamepad"));
+  action("Done");pl("setupDone").onclick();
+  const toggle=pl("showRecords"),board=pl("menuRecords"),initial=Qi;
+  toggle.onclick();assert(!board.hidden&&board.innerHTML.includes(Je[initial][0]));
+  assert.equal(toggle["aria-expanded"],"true");
+  pl("menu-raceTab").onclick();
+  const alternate=trackButtons.find(b=>+b.dataset.n!==initial);
+  alternate.onclick();assert(!d$&&Qi===+alternate.dataset.n);
+  assert(board.innerHTML.includes(Je[Qi][0]));
+  assert.equal(pl("menu-recordRanks").innerHTML,recordRanks(Qi,"race","menu-"));
+  assert.equal(pl("menu-raceTab")["aria-selected"],"true");
+  trackButtons.find(b=>+b.dataset.n===initial).onclick();
+  toggle.onclick();assert(board.hidden&&toggle["aria-expanded"]==="false");
+  toggle.onclick();onkeydown({code:"Escape",target:{tagName:"DIV"},preventDefault(){}});
+  assert(board.hidden&&_l==="menu");
+  toggle.onclick();pl("setup").onclick();assert(board.hidden);pl("setupDone").onclick();
+  console.log("Records toggle, live circuit switch, race tab and both settings routes passed");
   assert.equal(pl("tracks").children.length,16);
   assert(!schedule.includes(4));
   assert.equal(trackButtons.map(b=>+b.dataset.n).join(),"7,3,0,5,31,8,6,10,11,12,13,15,14,2,9");
@@ -1967,7 +1993,7 @@ function exerciseMenu(){
   pl("setupQuit").onclick();assert(closed&&pl("panel").innerHTML.includes("Close this"));
   pl("setupLogo").onclick();pl("setupDone").onclick();
   assert(pl("panel").hidden&&!pl("menu").inert);
-  for(const key of ["trial","setup","help"]){
+  for(const key of ["trial","setup"]){
     pl(key).onclick();
     assert(pl("menu").inert&&!pl("panel").hidden);
     if(key==="setup"){

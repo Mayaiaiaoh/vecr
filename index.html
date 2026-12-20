@@ -271,7 +271,7 @@ button,select{font:inherit;cursor:pointer;color:white;border:0;background:#0a112
  #menu{background:linear-gradient(0deg,#050b1ade 0,#050b1ac9 112px,#050b1a00 160px)}
 }
 #menu[inert]{opacity:.32;pointer-events:none}
-#menu[inert] #single::before{animation:none}
+#menu[inert] :is(#single,#showRecords)::before{animation:none}
 #menu button:focus-visible,#panel :is(button,select):focus-visible,#garageBox button:focus-visible{outline:2px solid white;outline-offset:-3px}
 @media(max-width:380px){
   #panel{padding:15px}
@@ -458,57 +458,87 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 .recordCircuit{display:flex;align-items:center;justify-content:space-between;gap:6px;color:#e3f6ff;font:bold 13px/1.25 Arial;text-transform:uppercase;letter-spacing:.065em}
 .recordCircuit small{white-space:nowrap;font-size:10px}
 .recordTabs{display:flex;gap:4px;margin:1.6vh 0 1vh}
-#panel .recordTabs button,#panel[aria-label="Records"]>button{margin:0;padding:10px 3px;font:900 italic clamp(12px,3vw,16px) Arial;color:#e7f4ff;background:#03142a73;text-shadow:0 1px 3px black;text-transform:uppercase}
-#panel .recordTabs button{flex:1;min-width:0;border-bottom:2px solid #c7eaff50}
-#panel .recordTabs button[aria-selected=true]{color:var(--acid);border-color:currentColor}
+:is(#panel,#menuRecords) .recordTabs button,#panel[aria-label="Records"]>button{margin:0;padding:10px 3px;font:900 italic clamp(12px,3vw,16px) Arial;color:#e7f4ff;background:#03142a73;text-shadow:0 1px 3px black;text-transform:uppercase}
+:is(#panel,#menuRecords) .recordTabs button{flex:1;min-width:0;border-bottom:2px solid #c7eaff50}
+:is(#panel,#menuRecords) .recordTabs button[aria-selected=true]{color:var(--acid);border-color:currentColor}
 #panel[aria-label="Records"]>button{display:block;width:100%;max-width:100%}
-#recordRanks ol{display:grid;list-style:none;margin:0 0 1vh;padding:0}
-#recordRanks li{
+.recordRanks ol{display:grid;list-style:none;margin:0 0 1vh;padding:0}
+.recordRanks li{
   display:grid;align-items:center;grid-template-columns:1.25em 1fr auto 108px;gap:.4em;
   padding:.35em .2em .43em;border-bottom:1px solid #e5faff35;
   font:1000 clamp(18px,min(4.65vw,5.2vh),40px)/1.08 "Arial Black",Arial,sans-serif;
   color:var(--metal);--metal:var(--fourth);--edge:color-mix(in srgb,var(--metal) 44%,#090512)
 }
-#recordRanks li:first-child{--metal:#ffcf47;--edge:#804106;font-size:clamp(20px,min(5.05vw,5.7vh),44px)}
-#recordRanks li:nth-child(2){--metal:#e5f2ff;--edge:#4f6380}
-#recordRanks li:nth-child(3){--metal:#ffa474;--edge:#713117}
-#recordRanks li:nth-child(5){--metal:var(--fifth)}
-#recordRanks li.vacant{--metal:#b4c6db;opacity:.72}
-#recordRanks b{text-align:center;font-size:.72em;text-shadow:0 2px 0 #17202e,0 3px 6px #000}
-#recordRanks b svg{display:block;margin:auto;width:1.05em;height:.65em;fill:currentColor;filter:drop-shadow(0 2px #81440b)}
-#recordRanks strong,#recordRanks .clock{position:relative;white-space:nowrap}
-#recordRanks .arcadeFace{display:block;overflow:visible;height:1em;fill:currentColor;filter:drop-shadow(-.05em .1em .06em #030817)}
-#recordRanks .clock{font-size:.82em}
-#recordRanks .arcadeSide{fill:var(--edge)}
-#recordRanks .arcadeLip{fill:color-mix(in srgb,var(--metal) 60%,white)}
-#recordRanks .arcadeLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-#recordRanks li:not(.vacant) strong{
+.recordRanks li:first-child{--metal:#ffcf47;--edge:#804106;font-size:clamp(20px,min(5.05vw,5.7vh),44px)}
+.recordRanks li:nth-child(2){--metal:#e5f2ff;--edge:#4f6380}
+.recordRanks li:nth-child(3){--metal:#ffa474;--edge:#713117}
+.recordRanks li:nth-child(5){--metal:var(--fifth)}
+.recordRanks li.vacant{--metal:#b4c6db;opacity:.72}
+.recordRanks b{text-align:center;font-size:.72em;text-shadow:0 2px 0 #17202e,0 3px 6px #000}
+.recordRanks b svg{display:block;margin:auto;width:1.05em;height:.65em;fill:currentColor;filter:drop-shadow(0 2px #81440b)}
+.recordRanks strong,.recordRanks .clock{position:relative;white-space:nowrap}
+.recordRanks .arcadeFace{display:block;overflow:visible;height:1em;fill:currentColor;filter:drop-shadow(-.05em .1em .06em #030817)}
+.recordRanks .clock{font-size:.82em}
+.recordRanks .arcadeSide{fill:var(--edge)}
+.recordRanks .arcadeLip{fill:color-mix(in srgb,var(--metal) 60%,white)}
+.recordRanks .arcadeLabel{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+.recordRanks li:not(.vacant) strong{
   justify-self:start;transform-style:preserve-3d;transform-origin:45% 65%;
 }
 @media (prefers-reduced-motion:no-preference){
-  #recordRanks li:not(.vacant) strong{animation:recordTurn 7.6s ease-in-out infinite}
-  #recordRanks li:nth-child(even) strong{animation-delay:-.5s}
+  .recordRanks li:not(.vacant) strong{animation:recordTurn 7.6s ease-in-out infinite}
+  .recordRanks li:nth-child(even) strong{animation-delay:-.5s}
   @keyframes recordTurn{
     0%,100%{transform:perspective(26em) rotateY(-7deg) rotateX(3deg)}
     50%{transform:perspective(26em) rotateY(8deg) rotateX(-4deg)}
   }
 }
-#recordRanks small,#recordRanks .stamp{display:block;font:900 clamp(10px,1.55vh,14px)/1.25 Arial;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 1px 2px #000;-webkit-text-stroke:0}
-#recordRanks small{margin-bottom:.18em}
-#recordRanks .stamp{text-align:right;white-space:nowrap}
+.recordRanks small,.recordRanks .stamp{display:block;font:900 clamp(10px,1.55vh,14px)/1.25 Arial;text-transform:uppercase;letter-spacing:.05em;text-shadow:0 1px 4px #000,0 1px 2px #000;-webkit-text-stroke:0}
+.recordRanks small{margin-bottom:.18em}
+.recordRanks .stamp{text-align:right;white-space:nowrap}
 @media(max-width:600px) and (orientation:portrait){
- #recordRanks li{grid-template-columns:1.25em 1fr auto;gap:.18em .4em;font-size:5.85vw;padding:.48em .16em}
- #recordRanks li:first-child{font-size:6.25vw}
- #recordRanks .stamp{grid-column:2/-1;padding-top:.3em}
+ .recordRanks li{grid-template-columns:1.25em 1fr auto;gap:.18em .4em;font-size:5.85vw;padding:.48em .16em}
+ .recordRanks li:first-child{font-size:6.25vw}
+ .recordRanks .stamp{grid-column:2/-1;padding-top:.3em}
 }
 @media(max-height:510px){
  #panel[aria-label="Records"]{padding:5px 2vw}
  #panel[aria-label="Records"] h2{font-size:21px;margin-bottom:2px}
  .recordCircuit{font-size:11px}
  .recordTabs{margin:4px 0}
- #panel .recordTabs button,#panel[aria-label="Records"]>button{padding:5px}
- #recordRanks li{padding:.26em .2em .36em;grid-template-columns:1.25em 1fr auto 82px;font-size:min(4.6vw,6.25vh)}
- #recordRanks li:first-child{font-size:min(5vw,6.8vh)}
+ :is(#panel,#menuRecords) .recordTabs button,#panel[aria-label="Records"]>button{padding:5px}
+ .recordRanks li{padding:.26em .2em .36em;grid-template-columns:1.25em 1fr auto 82px;font-size:min(4.6vw,6.25vh)}
+ .recordRanks li:first-child{font-size:min(5vw,6.8vh)}
+}
+/* Keep the music controls above the board on short landscape screens. */
+#menuRecords:not([hidden])~#toolDock{flex-direction:row-reverse}
+#menuRecords:not([hidden])~#toolDock #nowPlaying{display:none}
+#menuRecords{
+  position:fixed;z-index:6;left:var(--boardStart,52vw);right:2vw;top:53%;transform:translateY(-50%);
+  max-width:820px;margin:auto;max-height:76vh;max-height:min(76dvh,calc(98dvh - 100px));overflow:auto;scrollbar-width:none;
+  padding:clamp(8px,1.5vw,20px);container-type:inline-size;overscroll-behavior:contain;
+  background:linear-gradient(110deg,#030919d9,#051530a6);border-top:2px solid #71efff;
+  backdrop-filter:blur(7px);-webkit-backdrop-filter:blur(7px);text-shadow:0 2px 5px #020919
+}
+#menuRecords,#menuRecords *{touch-action:pan-y}
+#menuRecords .recordRanks li{grid-template-columns:1.2em 1fr auto 6.4em;font-size:min(4.7cqw,5vh);gap:.3em}
+#menuRecords .recordRanks li:first-child{font-size:min(5cqw,5.4vh)}
+#menuRecords .stamp{font-size:clamp(9px,2.8cqw,14px)}
+@container (max-width:470px){
+ #menuRecords .recordRanks li{grid-template-columns:1.2em 1fr auto;gap:.12em .36em;font-size:min(6cqw,5vh);padding:.24em .1em}
+ #menuRecords .recordRanks li:first-child{font-size:min(6.4cqw,5.4vh)}
+ #menuRecords .stamp{grid-column:2/-1;padding:0}
+}
+@media(orientation:portrait){
+ #menuRecords{left:4vw;right:4vw;top:max(10%,calc(4% + 48px));transform:none;max-height:39vh;max-height:min(39dvh,calc(45dvh - 48px));padding:8px 12px}
+ #menuRecords .recordRanks li{font-size:min(5.4cqw,2.7vh);padding:.2em .1em}
+ #menuRecords .recordRanks li:first-child{font-size:min(5.8cqw,2.95vh)}
+ #menuRecords .recordTabs{margin:4px 0}
+ #menuRecords .recordTabs button{padding:6px}
+ #menu.withRecords:not([hidden]){top:50%;transform:none;height:48vh;height:48dvh;max-height:48dvh;overflow-y:auto}
+ #menu.withRecords :is(h1,.label,#tip,#description,#records){display:none}
+ #menu.withRecords #tracks button{min-height:32px}
+ #menu.withRecords #tracks button svg{max-height:32px}
 }
 .roundSummary p,.tie{font-size:13px}
 @media(max-height:470px){
@@ -618,8 +648,11 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 </svg></h1>
 <div class="label"><span id="info"></span></div>
 <div id="tip" aria-live="polite"></div><div id="tracks" role="group" aria-label="Select circuit"></div>
-<small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button id="trial">Race modes</button></div><div class="row"><button id="start">Championship</button><button id="garage">Garage</button></div><div class="row"><button id="setup">Race setup</button><button id="help">Controls</button></div>
+<small id="description"></small><div id="records" aria-live="polite"></div><div id="menuActions"><div class="row" id="raceModes"><button class="main" id="single"><span id="raceCaption">Single race</span></button><button class="main" id="showRecords" aria-controls="menuRecords" aria-expanded="false"><span>Records</span></button></div>
+<div class="row"><button id="start">Championship</button><button id="trial">Race modes</button></div>
+<div class="row"><button id="setup">Race setup</button><button id="garage">Garage</button></div>
 <button id="mapPanel" aria-label="Close 3D preview and show race controls"><canvas id="menuPlot"></canvas></button></div></div>
+<aside id="menuRecords" aria-label="Circuit records" hidden></aside>
 <div id="hud" hidden><strong id="rank" aria-label="Position">16</strong><span id="fieldSize"> / 16</span>　<small>Lap <b id="lap">1/3</b></small><small id="zone"></small><div id="time"><span id="elapsedTime"></span><small id="raceCircuit"></small><div id="raceCues"><div id="call"></div><div id="lane"></div></div><div id="bulbs"><i></i><i></i><i></i></div><div id="countDigit" hidden aria-live="assertive"></div></div><div id="launch" hidden><button type="button" id="gridStart" hidden>Space / Tap to start</button><button id="tourStart">Flyover</button><select id="gridCar" aria-label="Championship team vehicle" hidden></select><button id="qualify" hidden>Qualify · 1 lap</button><span id="slot"></span><small><span id="gridHint">Press thrust on green</span></small></div><div id="readout"><div id="kit" aria-label="Pickup status"></div><strong id="speed">0</strong> <small>km/h</small><div id="energyRow"><div id="meter"><div id="bar"></div></div><small id="charge">Energy</small></div><small id="cap"></small><small id="shieldStatus" hidden></small></div></div>
 <div id="touch" hidden><button data-k="KeyF" id="fire">Fire</button><button data-k="ArrowDown" id="brake">Brake</button><button id="protect" aria-label="Morph" data-k="KeyE">Morph<span id="protectTime"></span></button><button id="turbo" aria-label="Automatic turbo" data-k="ShiftLeft">Turbo</button><button id="rearView" aria-label="View — hold to look behind" data-k="KeyV">View</button><button id="thrust" data-k="Space">Thrust</button><button id="boost" aria-label="Hold to boost" data-k="KeyB">Boost<span id="boostStatus"></span></button></div>
 <div id="toolDock"><div id="tools"><button id="sound" aria-label="Toggle audio"></button><button id="full" aria-label="Fullscreen"><svg viewBox="0 0 24 24"><path d="M3 9V3H9M15 3H21V9M21 15V21H15M9 21H3V15"/></svg></button><button id="camera" hidden aria-label="Change camera"><svg viewBox="0 0 24 24"><path d="M2 7H7L9 4H15L17 7H22V20H2Z"/><circle cx="12" cy="13" r="4"/></svg><span class="cameraLabel">Camera</span><span id="camName"></span></button><button id="setupLogo" aria-label="Open race setup" title="Race setup"><img src="icons/favicon.svg" alt="" draggable="false"></button><button id="pause" hidden aria-label="Pause" title="Pause"><img src="icons/favicon.svg" alt="" draggable="false"></button></div><div id="musicShelf"><div id="nowPlaying" role="status" aria-live="polite" aria-atomic="true" hidden><div id="songDrawer"><strong id="songTitle"></strong><span id="songArtist"></span></div></div><button id="musicButton" type="button" aria-label="Choose music" title="Choose music" aria-controls="musicPicker" aria-expanded="false"></button></div>
@@ -650,7 +683,10 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 #menu #raceModes{display:flex;gap:5px;align-items:stretch}
 #menu #raceModes button{min-width:0;width:auto;margin:0 0 5px;padding:10px 4px;font-size:clamp(11px,2vh,15px);letter-spacing:.3px}
 #raceModes #single{flex:1.8}
-#raceModes #trial{flex:1;color:#87f6ff}
+#raceModes #showRecords{flex:1}
+#menu #trial{color:#87f6ff}
+#menu #raceModes #showRecords[aria-expanded=true]{color:#07132b;background:#71efff;border-color:#298ca5}
+#showRecords span{position:relative}
 #menu .row{flex-wrap:nowrap}
 #menu .row button{min-width:0;flex:1}
 @media(max-height:550px),(max-aspect-ratio:1/1) and (max-height:850px){
@@ -659,14 +695,14 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
 }
 #menuActions{position:relative;display:flow-root}
 #menu.previewing #menuActions .row{visibility:hidden}
-#menu #raceModes #single{
+#menu #raceModes :is(#single,#showRecords){
   display:grid;place-content:center;white-space:nowrap;overflow:hidden;
   min-height:clamp(46px,6vh,54px);font-size:clamp(14px,2vh,17px);
   border-bottom:3px solid #adc525
 }
 #raceCaption{position:relative;width:max-content}
 @media(prefers-reduced-motion:no-preference){
-  #menu:not(.previewing) #single::before{
+  #menu:not(.previewing) :is(#single,#showRecords)::before{
     content:"";position:absolute;inset:0;pointer-events:none;
     background:linear-gradient(112deg,transparent 32%,#fff8 47%,#fffc 49%,transparent 50%,#fff7 52%,transparent 63%);
     animation:raceSweep 4.6s ease-in-out infinite
@@ -696,7 +732,7 @@ body:has(#panel[aria-label="Records"]:not([hidden])) #shade{background:#02081726
   #menu #tracks{grid-template-rows:repeat(4,minmax(23px,1fr))}
   #menu #tracks button svg{flex:none;width:25%;height:90%}
   #menu #tracks button span{flex:1 1 0;min-width:0}
-  #menu #raceModes #single{min-height:clamp(36px,11vh,46px);font-size:13px}
+  #menu #raceModes :is(#single,#showRecords){min-height:clamp(36px,11vh,46px);font-size:13px}
 }
 #menu #mapPanel{display:none;position:absolute;inset:0;width:100%;height:100%;padding:0;border:1px solid var(--route);background:#071329;overflow:hidden;touch-action:none;cursor:grab;transform:none}
 #menu.previewing #mapPanel{display:block}
@@ -8685,11 +8721,11 @@ function bindApex(){
   };
 }
 function driverSettings(){
-  const back=_l==="pause"?pauseMenu:controlsMenu;
+  const back=_l==="pause"?pauseMenu:pl("setup").onclick;
   $n("Driver settings",apexRows({steering:"Steering",shift:"Double tap shift",shake:"Camera shake",hud:"Instruments",adaptive:"Resolution",engineer:"Onboard AI"})+
     "<p>Double tap left or right to shift sideways. Allow one second between moves. Press thrust as the lights go green for a perfect launch.</p>"+
     "<details><summary>Standard gamepad</summary><p>Left stick steers and controls pitch. RT thrust, LT brake, bumpers air brakes. D-pad left or right shifts. A fires, B boosts, X shields, Y changes view. Hold right stick for rear view. D-pad up triggers turbo and down discards. Start begins the countdown, pauses or resumes.</p></details>",
-    {Done:back,"Keyboard":keyMenu});
+    {Done:back,Controls:()=>controlsMenu(driverSettings),"Keyboard":keyMenu});
   bindApex();
 }
 const keyLabel=code=>code.replace(/^Key|^Digit/,"").replace("ShiftLeft","Left Shift");
@@ -8769,7 +8805,7 @@ function restoreAttractMenu(){
 }
 function menuIdle(now){
   if(document.hidden){endAttract();idleSince=null;return}
-  if(wipe||_l!=="menu"||loader||!pl("musicPicker").hidden||jetPointer!==null||orbitDrag||mapTouches.size||!pl("panel").hidden||pl("menu").inert){
+  if(menuRecordTrack!==null||wipe||_l!=="menu"||loader||!pl("musicPicker").hidden||jetPointer!==null||orbitDrag||mapTouches.size||!pl("panel").hidden||pl("menu").inert){
     idleSince=null;return;
   }
   idleSince??=now;
@@ -17246,6 +17282,7 @@ function updateTrackList(){
     (i===currentSong?'▶':String(i+1).padStart(2,'0'))+'</span><b class="trackName" title="'+name+'">'+name+'</b><small>'+artist+'</small></button>').join("");
 }
 function openTrackList(){
+  closeMenuRecords();
   if(songAnnounced)hideSong();
   pl("musicShelf").hidden=true;
   pl("musicPicker").hidden=false;
@@ -18089,7 +18126,7 @@ sectorTiming(),
 knockout&&(pl("lap").textContent=1+Math.floor(Math.max(0,El.s-11)/Gc),pl("zone").textContent=(ca===knockout.left?"LAST · ":"OUT IN ")+Math.ceil(knockout.next-Fe)+"s",pl("zone").style.color=ca===knockout.left?"#ff8585":"#edff7b"),
 drawCountdown(),
 pl("qualify").hidden=!!endurance||!gridWaiting||!!trial||!!qualifiedGrid||!!knockout,
-hudText("gridHint",endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
+hudText("gridHint",endurance?"Endurance · "+endurance.seconds/60+" min · Most distance wins":knockout?"Elimination · Stay off the back":trial?.daily?"Daily · "+de[le][0]+" · "+trial.daily.day:trial?.qualifying?(trial.pole?"Beat "+clockText(trial.pole)+" for pole":"One lap · No traffic"):trial?(trial.best?"Ghost · "+clockText(trial.best.time):"Set your first time"):gridWaiting?(Oe&&!qualifiedGrid?"Team-mate":constructorFor().name+" · "+de[le][0])+" · ◆ "+Pr[1]+(rivalId>1?" · ★ "+Pr[rivalId]:""):Ym?"Auto throttle · Launch on green":"Press thrust on green"),_l==="count"&&(pl("slot").textContent=trial?.qualifying?"QUALIFYING · 1 LAP":trial?"TIME TRIAL":"GRID  "+numberOf(El.slot-1)+"  /  "+re.length,Array.from(pl("bulbs").children).forEach((e,t)=>e.classList.toggle("lit",!gridWaiting&&t<o6(_e)))),pl("call").style.color=E6>0&&Pm==="GO!"?"#36ff8d":"",hudText("call",_l==="count"?"":El.wallSide?(El.wallSide>0?"◀ STEER LEFT":"STEER RIGHT ▶"):E6>0?Pm:El.v===0&&!El.driving&&!Ym?matchMedia("(pointer:coarse)").matches?"HOLD THRUST":"HOLD SPACE":qi[Pe(ie(El.s))].air?"AIRBORNE":"")}function Ba(){closeMenuRecords();closeTrackList();callDust?.remove();callDust=null;jetPointer=null;bindingAction=null;pl("menu").inert=false;
 const logo=pl("setupLogo"),home=["garage","finishing","end"].includes(_l);
 logo.classList.toggle("homeLogo",home);
 logo.title=home?"Return to main menu":"Race setup";
@@ -18102,6 +18139,7 @@ if(_l!=="pause"&&_l!=="finishing"&&_l!=="end"&&_l!=="race")hideRaceBoard();s2();
   if(trial){trial.frames=[];trial.full=false;sampleTrial()}
   if(Oe&&!trial)checkpoint(dt);
   h6(),_l="count",Ba(),gridIntro(),announce(Je[Qi][0]+(trial?.qualifying?". Qualifying. One timed lap.":". Grid position "+El.slot),true),pl("start").blur()}function It(){endTour();closeStudio();endurance=null;stopCall();knockout=null;if(trial?.daily){Qi=trial.home;le=trial.model;applyDesign(trial.design);Ha=trial.garage}qualifiedGrid=null;boardRequest++;if(trial){Ne=trial.pickups;trial=null}gridWaiting=false;if(Ha[0]!==le)Ha=Um();d$=!1,Oe&&(Qi=st),Oe=!1,Wm(),_l="menu",Ba(),h6()}function $n($,l,i){
+  closeMenuRecords();
   const e=pl("panel");
   pl("menu").inert=_l==="menu";
   e.hidden=false;e.scrollTop=0;
@@ -18252,11 +18290,11 @@ async function enableTilt() {
     if (token === tiltRequest) stopTilt(fallback);
   }
 }
-function controlsMenu() {
+function controlsMenu(returnTo) {
   const paused = _l === "pause";
   const back = () => {
     if (tiltPending) stopTilt("");
-    if (paused) pauseMenu(); else It();
+    if(typeof returnTo==="function")returnTo();else if(paused)pauseMenu();else It();
   };
   $n("Pilot controls", `
     <section>Throttle<select id="pedalMode" aria-label="Throttle"><option>Auto</option><option>Manual</option></select></section>
@@ -18368,7 +18406,7 @@ function pauseMenu() {
   pl("skipSong").onclick=nextSong;
   pl("panel").scrollTop = 0;
 }
-pl("help").onclick = controlsMenu;
+
 function pilotGuide(){$n("Pilot controls","<section>Steer<b>A / D \xB7 \u2190 / \u2192</b></section><section>Throttle<b>Space \xB7 W \xB7 \u2191</b></section><section>Left / right air brake<b>Z / X</b></section><section>Nose up / down<b>R / T</b></section><section>Airbrake<b>S \xB7 \u2193</b></section><section>Boost<b>Hold B</b></section><section>Turbo burst<b>Shift</b></section><section>Morph<b>E / Morph</b></section><section>Use pickup<b>F / Fire</b></section><section>Look behind<b>Hold V</b></section><section>Race board<b>"+keyLabel(bindings.KeyM)+"</b></section><section>Camera / Pause<b>C / Esc</b></section><p>Press E or tap Morph to deploy or retract your Garage ability. Activation needs 40 energy and retraction takes place at the 20% reserve. Extra charge stores up to 30 for Morph or held Boost. Cannons automatically fire at racers ahead. Fire activates held pickups, including shields and single, double or triple mines. Switch Pickups off for pure racing. On mobile, tap Turbo to switch automatic boosts on or off. C or the camera button cycles seven views, including Cockpit. Nose and High Nose hide your craft. High Nose raises the view by 1.3 metres. Auto throttle launches on green. In manual mode hold Space or Thrust. The timer starts on green and your first crossing starts lap one. Hold Brake to slow down. Release Thrust to coast in Manual. Tilt or hold either half of the track to steer. Slide across the middle to change direction. Hold V or View to look behind. Set up wide, turn towards the inside and boost as the road straightens. Running wide scrubs speed. Steer and briefly brake together to carve. Hold the inside through the bend, then release the brake and straighten up for an exit boost. A clean exit restores 3 energy, or 6 after carving. On water, steer early and follow the buoys to the exit ramp. Draft close behind a rival until PULL OUT appears, then steer alongside for a free slingshot. Energy raises acceleration and top speed. Crashes, contact and unshielded hits drain energy. Steer away from a barrier to save momentum. Centre your craft on the green holographic lanes for full recharge. Half the width earns half the charge. Amber studs warn of tight turns. Three, two and one bars mark 150, 100 and 50 metres to the slow section. Solara Dunes has four, alternating left and right. Azure Reach has three, including one inside Whale Passage. Falmouth Riviera has five between the town, countryside and coast. Cyan pads boost speed and green chevrons also add 12% energy. Hold Boost on mobile or B on the keyboard for instant acceleration at 21.6% energy per second. Release to stop spending. Shift and mobile Turbo use 30% per burst. Both controls leave 20% in reserve. Normal driving and impacts can still use the reserve. Violet Rival pads project the next pickup. The bar empties once a second and the hologram changes. Cross the diamond with an empty slot to collect the displayed item. You can use it immediately. The next collection is available three seconds after pickup. Press F or tap Fire to use it.</p><p>If a pickup cannot activate, press F or Fire again within 1.5 seconds to convert it into up to 15 energy. The right-hand panel only displays pickup status. Press G to discard it even at full energy. The assault cannon locks onto the closest racer on either side of you. One shield or Echo covers the whole burst. Wake snare targets a pursuer. Boost jammer interrupts nearby boosts for 1.5 seconds. A red panel warns of an approaching hazard.</p>"+Gm.map((name,id)=>"<section><b>"+kitIcons[id]+" "+name+"</b> "+$2[id]+"</section>").join(""),{Back:controlsMenu});pl("panel").scrollTop=0}
 // UI order is independent of the renderer’s camera identifiers.
 const cameraCycle=[5,4,6,1,0,2,3];
@@ -18418,7 +18456,7 @@ pl("setup").onclick=()=>{
   $.map(([l,i,e])=>"<section>"+l+'<select aria-label="'+l+'">'+i.map((t,a)=>"<option "+(a===e?"selected":"")+">"+t+"</option>").join("")+"</select></section>").join("")+
   (paused?"":apexRows({sky:"Time of day",weather:"Weather"}))+
   (canSpeak?'<button id="testVoice" type="button">Preview onboard</button><button id="testRadio" type="button">Preview announcer</button>':"")+
-  "<details><summary>Race guide &amp; credits</summary><p>Falmouth Riviera · VASTA Track 04 · © OpenStreetMap contributors (ODbL 1.0) · openstreetmap.org/copyright. Contains Environment Agency information © Environment Agency copyright and/or database right, Open Government Licence v3.0. Fictional race links and banking.</p><p>Choose a track on the title screen. The World Championship runs from Sky Carnival to Le Mans. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Depth of field gently softens distant scenery during races. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",paused?{Done:pauseMenu}:{Done:It,"Driver settings":driverSettings,"Offline play":offlineMenu});
+  "<details><summary>Race guide &amp; credits</summary><p>Falmouth Riviera · VASTA Track 04 · © OpenStreetMap contributors (ODbL 1.0) · openstreetmap.org/copyright. Contains Environment Agency information © Environment Agency copyright and/or database right, Open Government Licence v3.0. Fictional race links and banking.</p><p>Choose a track on the title screen. The World Championship runs from Sky Carnival to Le Mans. Eight teams enter two drivers each. Choose Qualify on the grid for one solo lap against simulated times. Skip it to start P16 with rivals in their previous finishing order.</p><p>Onboard AI calls out incoming locks, low energy and boost activation. Announcer calls laps, overtakes, return passes and three-wide battles. Lyra prefers a female English voice where available. Preview voices on this device or select Classic.</p><p>◆ marks your teammate and ★ your closest season rival. The purple interval marks the fastest lap. At the podium, open Standings for driver and constructor points. High and Ultra add shadows and bloom. Depth of field gently softens distant scenery during races. Music by MAYA, TeknoAXE and VECR · <a style='color:inherit' target='_blank' rel='noopener' href='music/CREDITS.md'>Music credits</a>.</p><p>Nürburgring map data © <a style='color:inherit' target='_blank' rel='noopener' href='https://www.openstreetmap.org/copyright'>OpenStreetMap contributors</a> · <a style='color:inherit' target='_blank' rel='noopener' href='https://opendatacommons.org/licenses/odbl/1-0/'>ODbL</a></p></details>",{Done:paused?pauseMenu:It,Controls:()=>controlsMenu(pl("setup").onclick),"Driver settings":driverSettings,...(paused?{}:{"Offline play":offlineMenu})});
   pl("panel").querySelectorAll("select").forEach((l,i)=>{if($[i])l.onchange=()=>{$[i][3](l.selectedIndex);if(paused)pauseDrawn=false}});
   bindApex();
   if(canSpeak)pl("testRadio").onclick=()=>{
@@ -18554,6 +18592,9 @@ onkeydown=event=>{
       if($.target===pl("start")){championshipMenu();return}an(false);
     }
     beginCountdown();
+  }
+  if($.code==="Escape"&&menuRecordTrack!==null){
+    closeMenuRecords();pl("showRecords").focus?.({preventScroll:true});return;
   }
   if($.code==="Escape"&&_l==="menu"&&!pl("panel").hidden){It();return}if($.code==="Escape"&&$.target.tagName==="SELECT"){$.target.blur(),It();return}$.target.tagName!=="SELECT"&&(["ArrowUp","ArrowDown","ArrowRight","ArrowLeft","Space"].includes($.code)&&$.preventDefault(),N6[$.code]=!0,!$.repeat&&(($.code==="Escape"||$.code==="KeyP")&&(_l==="menu"||_l==="garage"?It():tn()),$.code==="Enter"&&$.target.tagName!=="BUTTON"&&pl("panel").hidden&&_l==="menu"&&($.preventDefault(),an(!1)),$.code==="KeyF"&&usePickup(),$.code==="KeyG"&&!$.ctrlKey&&!$.metaKey&&!$.altKey&&discardPickup(),$.code==="KeyC"&&wr()))};onkeyup=$=>{if($.code===dismissedKey)dismissedKey="";N6[mappedKey($.code)]=false};onblur=()=>{N6.KeyR=N6.KeyT=N6.KeyX=N6.KeyZ=N6.KeyB=N6.KeyV=false;(_l==="race"||_l==="count")&&tn()};var rt=new Map,aa=new Set;
 const touchKeys=document.querySelectorAll("[data-k]");
@@ -18760,7 +18801,7 @@ for(let slot=0;slot<15;slot++){
   const button=document.createElement("button");
   button.onclick=event=>{
     const id=Number(button.dataset.n);
-    d$=Qi!==id||!d$;bm=0;Qi=id;h6();
+    d$=menuRecordTrack===null&&(Qi!==id||!d$);bm=0;Qi=id;h6();
     if(event?.detail!==0)button.blur();
   };
   trackButtons.push(button);pl("tracks").append(button);
@@ -18786,6 +18827,10 @@ function showCoursePage(page){
 showCoursePage(0);
 // Keep the action rows the same height for every circuit.
 function fitMenuNames(){
+  if(menuRecordTrack!==null){
+    const bounds=pl("menu").getBoundingClientRect?.();
+    if(bounds)pl("menuRecords").style.setProperty("--boardStart",(bounds.right+12)+"px");
+  }
   const race=pl("single"),caption=pl("raceCaption");
   if(race.clientWidth&&caption.offsetWidth)caption.style.transform="scaleX("+Math.min(1,(race.clientWidth-18)/caption.offsetWidth)+")";
   const info=pl("info");
@@ -18807,6 +18852,7 @@ if(typeof ResizeObserver!=="undefined"){
   for(const button of pl("tracks").children)resizeNames.observe(button);
 }
 function h6(){
+  if(menuRecordTrack!==null&&menuRecordTrack!==Qi)showMenuRecords();
   if(menuSelection!==Qi){
     menuYaw=0;orbitDrag=null;
     menuSelection=Qi;showCoursePage(menuPages[1].includes(Qi)?1:0);
@@ -19603,7 +19649,7 @@ function arcadeFace(text,id){
     layer(-1.1,1.45,"arcadeSide")+layer(-.78,1.05,"arcadeSide")+layer(-.45,.65,"arcadeSide")+
     layer(-.15,.25,"arcadeSide")+layer(0,-.22,"arcadeLip")+layer(0,0,"arcadeFront")+'</svg>';
 }
-function recordRanks(id,type){
+function recordRanks(id,type,prefix=""){
   const rows=circuitBook(id).top[type],lap=type==="lap";
   return '<ol aria-label="'+(lap?'Fastest laps':'Fastest race times')+'">'+Array.from({length:5},(_,i)=>{
     const row=rows[i],leader=i===0&&row;
@@ -19613,31 +19659,32 @@ function recordRanks(id,type){
     const stamp=row?.date?'<time class="stamp" datetime="'+row.date+'">'+recordDay.format(new Date(row.date+"T00:00:00Z"))+'</time>':
       '<span class="stamp">'+(row?'—':'')+'</span>';
     return '<li class="'+(!row?'vacant':leader?'champion':'placed')+'"><b>'+crown+String(i+1).padStart(2,"0")+'</b>'+
-      '<strong>'+title+(row?arcadeFace(name,'tag-'+i):name)+'</strong>'+
-      (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock">'+arcadeFace(clock,'clock-'+i)+'</time>':'<span>—</span>')+stamp+'</li>';
+      '<strong>'+title+(row?arcadeFace(name,prefix+'tag-'+i):name)+'</strong>'+
+      (row?'<time datetime="PT'+row.time.toFixed(3)+'S" class="clock">'+arcadeFace(clock,prefix+'clock-'+i)+'</time>':'<span>—</span>')+stamp+'</li>';
   }).join("")+'</ol>';
 }
 const recordDay=new Intl.DateTimeFormat("en-GB",{day:"2-digit",month:"short",year:"numeric",timeZone:"UTC"});
-function recordTables(id){
+function recordTables(id,prefix=""){
   // Draw once per opening so colours remain distinct and stable across both tabs.
   const hues=["#61f7ff","#ff79df","#9cff76","#bfa2ff","#ff788f","#73baff"];
   const pick=()=>hues.splice(Math.floor(Math.random()*hues.length),1)[0];
   const accents="--fourth:"+pick()+";--fifth:"+pick();
   return '<div class="recordCircuit">'+Je[id][0]+'<small>'+(temporaryRecords?"This tab":"This device")+'</small></div>'+
     '<div class="recordTabs" role="tablist" aria-label="Record type">'+
-    '<button id="lapTab" role="tab" aria-controls="recordRanks" aria-selected="true">Laps</button>'+
-    '<button id="raceTab" role="tab" aria-controls="recordRanks" aria-selected="false" tabindex="-1">Race times</button></div>'+
-    '<div id="recordRanks" style="'+accents+'" role="tabpanel" aria-labelledby="lapTab">'+recordRanks(id,"lap")+'</div>';
+    '<button id="'+prefix+'lapTab" role="tab" aria-controls="'+prefix+'recordRanks" aria-selected="true">Laps</button>'+
+    '<button id="'+prefix+'raceTab" role="tab" aria-controls="'+prefix+'recordRanks" aria-selected="false" tabindex="-1">Race times</button></div>'+
+    '<div id="'+prefix+'recordRanks" class="recordRanks" style="'+accents+'" role="tabpanel" aria-labelledby="'+prefix+'lapTab">'+recordRanks(id,"lap",prefix)+'</div>';
 }
-function bindRecordTabs(id){
-  const tabs=[pl("lapTab"),pl("raceTab")],ranks=pl("recordRanks");
-  function select(index){
+function bindRecordTabs(id,prefix=""){
+  const tabs=[pl(prefix+"lapTab"),pl(prefix+"raceTab")],ranks=pl(prefix+"recordRanks");
+  function select(index,focus=true){
     tabs.forEach((tab,k)=>{
       tab.setAttribute("aria-selected",String(index===k));tab.tabIndex=index===k?0:-1;
     });
-    ranks.setAttribute("aria-labelledby",index?"raceTab":"lapTab");
-    ranks.innerHTML=recordRanks(id,index?"race":"lap");
-    tabs[index].focus?.({preventScroll:true});
+    ranks.setAttribute("aria-labelledby",prefix+(index?"raceTab":"lapTab"));
+    ranks.innerHTML=recordRanks(id,index?"race":"lap",prefix);
+    if(prefix)menuRecordTab=index;
+    if(focus)tabs[index].focus?.({preventScroll:true});
   }
   tabs.forEach((tab,index)=>{
     tab.onclick=()=>select(index);
@@ -19647,8 +19694,32 @@ function bindRecordTabs(id){
       select(e.key==="Home"?0:e.key==="End"?1:1-index);
     };
   });
-  tabs[0].focus?.({preventScroll:true});
+  if(!prefix)tabs[0].focus?.({preventScroll:true});
+  else if(menuRecordTab)select(menuRecordTab,false);
 }
+let menuRecordTab=0,menuRecordTrack=null;
+function closeMenuRecords(){
+  if(menuRecordTrack===null)return;
+  menuRecordTrack=null;
+  const board=pl("menuRecords");
+  board.hidden=true;board.innerHTML="";
+  pl("showRecords").setAttribute("aria-expanded","false");
+  pl("menu").classList.remove("withRecords");
+}
+function showMenuRecords(){
+  menuRecordTrack=Qi;
+  const board=pl("menuRecords");
+  board.innerHTML=recordTables(Qi,"menu-");
+  board.hidden=false;board.scrollTop=0;
+  pl("menu").classList.add("withRecords");
+  pl("showRecords").setAttribute("aria-expanded","true");
+  bindRecordTabs(Qi,"menu-");
+  fitMenuNames();
+}
+pl("showRecords").onclick=()=>{
+  if(menuRecordTrack!==null)closeMenuRecords();
+  else showMenuRecords();
+};
 // Keep the entry attached to this finish when the live podium becomes final.
 function podiumRecord(){
   const book=circuitBook(Qi),input=pl("recordName"),form=pl("recordEntry");
