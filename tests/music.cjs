@@ -11,8 +11,10 @@ assert.match(html,/#toolDock\{[^}]*display:flex;flex-direction:column;align-item
 assert(!/#(?:nowPlaying|musicShelf|songDrawer|musicPicker)\{[^}]*position:(absolute|fixed)/.test(html));
 assert.match(html,/#musicShelf\{[^}]*overflow:hidden/);
 assert.equal(html.match(/id="sound"/g).length,1);
-assert.match(html.split('<section id="musicPicker"')[1].split("</header>")[0],/id="pauseMusic"[^>]*>Pause<\/button><button id="sound"[^>]*>Mute<\/button>/);
-const elements={},pl=id=>elements[id]??={hidden:id==="musicPicker",children:[],setAttribute(k,v){this[k]=v},focus(){},dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
+const header=html.split('<section id="musicPicker"')[1].split("</header>")[0];
+const icons=[...header.matchAll(/<button id="([^"]+)"[^>]*aria-label="[^"]+"[^>]*><svg[^>]*>.*?<\/svg><\/button>/g)];
+assert.deepEqual(icons.map(m=>m[1]),["shuffleMusic","pauseMusic","sound"]);
+const elements={},pl=id=>elements[id]??={hidden:id==="musicPicker",children:[],classList:{toggle(k,v){this[k]=v}},setAttribute(k,v){this[k]=v},focus(){},dataset:{},blur(){},insertAdjacentHTML(_,html){this.innerHTML+=html}};
 const noop=()=>{};
 class Audio {
   getAttribute(key){return this[key]}
@@ -113,10 +115,12 @@ vm.runInNewContext(extract("function balanceMusic()","// SpeechSynthesis")+extra
   assert(ft&&player.paused&&!picker.hidden&&pl("sound")["aria-pressed"]==="true");
   pl("sound").onclick();assert(!ft&&!player.paused&&pl("sound")["aria-pressed"]==="false");
   player.currentTime=13;pl("pauseMusic").onclick();assert(player.paused);
+  assert(pl("pauseMusic").classList.paused&&pl("pauseMusic")["aria-label"]==="Resume music");
   pl("sound").onclick();pl("sound").onclick();assert(musicPaused&&player.paused);
   closeTrackList();
   syncRaceMusic(true);assert(player.paused);assert.equal(player.currentTime,13);
   pl("pauseMusic").onclick();assert(!player.paused);assert.equal(player.currentTime,13);
+  assert(!pl("pauseMusic").classList.paused&&pl("pauseMusic")["aria-label"]==="Pause music");
   player.ended=true;player.onended();assert.notEqual(currentSong,4);assert.equal(musicChoice,0);
   pl("musicButton").onclick();pl("shuffleMusic").onclick();assert.equal(musicChoice,0);assert(!player.loop);
   ft=true;syncRaceMusic();openTrackList();pickTrack(2);assert(player.paused&&ft&&picker.hidden);
