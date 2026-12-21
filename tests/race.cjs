@@ -168,7 +168,7 @@ function exerciseGrid(){
   for(const id of schedule){
     Qi=id;qi=yc(id);Gc=qi.length;
     const wide=[5,7,26,1,6,2,3,0];
-    for(const [slot,offset] of [[16,0],[16,3],[8,1],[1,2]]){
+    for(const [slot,offset] of [[16,0],[16,3],[8,1],[1,2],[16,2],[9,3],[3,0]]){
       Ha=Array.from({length:16},(_,i)=>wide[(i+offset)%wide.length]);
       qualifiedGrid=Array.from({length:15},(_,i)=>i+1);
       qualifiedGrid.splice(slot-1,0,0);
@@ -179,11 +179,29 @@ function exerciseGrid(){
         assert(r.s>0&&r.s<(i?order[i-1].s:11));
         assert(Math.abs(r.x)+(chassisHulls[r.model].span/(De*qi[11].width))<1);
       }
-      for(let k=0;k<125;k++){
+      if(id===9){
+        assert(re.every(r=>r.sizeFactor===.8));
+        toggleMorph();stepMorph(El,.25);
+        assert(Math.abs(El.sizeFactor-.64)<1e-6);
+        toggleMorph();stepMorph(El,.25);
+        assert.equal(El.sizeFactor,.8);
+      }
+      N6.KeyB=slot===9||slot===3||slot===16&&offset===2;
+      N6.Space=slot===9;
+      const lane=El.x;
+      for(let k=0;k<167;k++){
+        // Hands off through launch, then steer through the first bend on
+        // courses where the fastest cars have already left the straight.
+        if(El.s>18){
+          const bend=qi[Pe(Math.floor(El.s))].turn;
+          padState.x=h$(bend*1.46*(El.v/24)**2/de[le][3]+(lane-El.x)*3-El.dx*.24,-1,1);
+        }
         ym(.012);
+        if(!k&&N6.KeyB)assert(El.burst);
+        if(!k&&slot===9)assert(El.launched);
         for(const r of re)assert(r.carStrike==null&&r.strike<0,"Contact on "+id+" at "+Fe+" from P"+slot+" in bay "+r.slot);
       }
-      assert(re.every(r=>r.v>0));
+      padState.x=0;N6.KeyB=N6.Space=false;assert(re.every(r=>r.v>0));
       starts++;
     }
   }
@@ -192,6 +210,8 @@ function exerciseGrid(){
 function exerciseCameraButtons(){
   an(false);beginCountdown();_l="race";gridWaiting=false;
   const camera=pl("camera"),rear=pl("rearView");
+  touchBar.matches=false;placeCamera();assert(camera.hidden);
+  touchBar.matches=true;placeCamera();assert(!camera.hidden);
   assert.equal(pl("touch").before,pl("rearView"));
   rear.dataset.k="KeyV";br(rear,false);
   const tap=(button,type)=>button[type]({type,cancelable:true,preventDefault(){},changedTouches:[{identifier:4,target:button}]});
@@ -2452,6 +2472,7 @@ function exerciseEvents(){
    assert(board.includes('fill="url(#menu-clock-0-shine)"'));
  }
  assert(!arcadeFace("MAYA","tag-0").includes("skew"));
+ assert(arcadeFace("MAYA","tag-0").includes('class="arcadeLip"'));
  assert(arcadeFace("00:10.888","clock-0").includes('preserveAspectRatio="none"'));
  assert(!arcadeFace("ABCDEFGHIJKLMNOPQRSTUVWXYZ0123456789:.", "all").includes("undefined"));
  assert(recordRanks(Qi,"lap").includes('class="arcadeSide"'));
@@ -2472,7 +2493,7 @@ function exerciseEvents(){
  assert.equal(top.map(row=>row.tag).join(),"MAYA,TOP5,TOP5,TOP5,TOP5");
  assert.equal(circuitBook(Qi).raceTag,"MAYA");
  Wm();assert(logTime("lap",31));podiumRecord();assert.equal(tag.value,"");
- submit();circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"MAYA");
+ submit();circuitBooks.clear();assert.equal(circuitBook(Qi).lapTag,"WXYZ");
  assert.equal(F6(59.999),"01:00.00");
  assert.equal(F6(60.01),"01:00.01");
  assert.equal(resolutionStep(1,30),.86);
@@ -3592,14 +3613,28 @@ function exerciseMomentum(){
 }
 
 function exerciseRoads(){
-  function checkBaySpiral(track,scene){
-    const upper=track.filter(t=>t.sector==="Upper spiral"),lower=track.filter(t=>t.sector==="Lower spiral");
-    assert(upper.length>180&&upper.length===lower.length);
-    assert(timeKey(0).endsWith(".breakwater"));
-    assert(scene.getObjectByName("Kairo double deck bridge"));
-    const stage=scene.getObjectByName("Kairo · Breakwater");
-    const eye=upper[0].pos,arena=new it(),fight=bayDuel(arena);
-    const centre=arena.getObjectByName("Kairo · Breakwater");
+  function checkAzure(track,scene){
+    assert.equal(track.length,1680);
+    assert(timeKey(5).endsWith(".azure-lagoon"));
+    assert(track.filter(t=>t.dive).length===551);
+    assert(track.filter(t=>t.seaLane).every(t=>t.width>1.7&&!t.dive));
+    assert(!scene.getObjectByName("Kairo Casino"));
+    assert(scene.getObjectByName("Reef guidance lights"));
+    const pool=new it(),point=(j,x)=>track[j].pos.clone().addScaledVector(track[j].right,x*De*track[j].width/15);
+    const update=azureBuoys(pool,track,point),cone=pool.getObjectByName("Floating cone");
+    const k=track.findIndex((t,j)=>t.seaLane&&j%3===0);
+    const boat={i:0,model:0,s:k-1,x:-.7,v:28,dx:0},view=track[k].pos;
+    update(0,view,boat,"demo");const home=cone.position.clone();
+    boat.s=k+1;update(.08,view,boat,"demo");update(.25,view,boat,"demo");
+    assert(cone.position.distanceTo(home)>2&&boat.v===28);
+    for(let t=.35;t<4;t+=.1)update(t,view,boat,"demo");
+    assert(cone.position.distanceTo(home)<.3);
+    const wake=surfaceTrails(pool,track,5);
+    wake([boat],0,false);wake([boat],.05,false);
+    for(const name of ["Sea spray","Sea droplets","Foam trail"])assert(pool.getObjectByName(name).visible);
+    const stage=scene.getObjectByName("Azure · Breakwater");
+    const eye=track[reef.lagoon+50].pos,arena=new it(),fight=azureDuel(arena);
+    const centre=arena.getObjectByName("Azure · Breakwater");
     assert(stage&&stage.position.equals(centre.position));
     const fist=centre.getObjectByName("Silverback fist"),jaw=centre.getObjectByName("Reefbreaker jaw");
     const poses=new Set(),bites=new Set();
@@ -3612,7 +3647,7 @@ function exerciseRoads(){
         const box=new t$().setFromObject(part,true);
         const x=Math.max(Math.abs(box.min.x-stage.position.x),Math.abs(box.max.x-stage.position.x));
         const z=Math.max(Math.abs(box.min.z-stage.position.z),Math.abs(box.max.z-stage.position.z));
-        assert(Math.hypot(x,z)<baySpan.radius-30,name+" clears the road");
+        assert(Math.hypot(x,z)<340,name+" clears the road");
       }
     }
     assert(poses.size>20&&bites.size>5);
@@ -3620,8 +3655,8 @@ function exerciseRoads(){
     // and ray-test the course so a tower or bridge cannot hide the fight.
     const chase=new te(61,16/9,.1,2000);
     scene.updateMatrixWorld(true);
-    for(const j of [45,55,65,75,85]){
-      const road=track[baySpan.start+j];
+    for(const j of [35,45,55,65,75]){
+      const road=track[reef.lagoon+j];
       chase.position.copy(road.pos).addScaledVector(road.f,-16.8).addScaledVector(road.u,7);
       chase.up.copy(road.u);
       chase.lookAt(road.pos.clone().addScaledVector(road.f,31).addScaledVector(road.u,2));
@@ -3631,7 +3666,7 @@ function exerciseRoads(){
       for(const name of ["Silverback brow","Coral crest"]){
         const target=centre.getObjectByName(name).getWorldPosition(new hi());
         const screen=target.clone().project(chase);
-        assert(Math.abs(screen.x)<.35&&Math.abs(screen.y)<.55&&screen.z<1,name+" framing at "+j);
+        assert(Math.abs(screen.x)<.35&&Math.abs(screen.y)<.83&&screen.z<1,name+" framing at "+j);
         const ray=new Tt(chase.position,target.clone().sub(chase.position).normalize());
         const probe={ray,near:0,far:chase.position.distanceTo(target)};
         scene.traverseVisible(mesh=>{
@@ -3644,6 +3679,19 @@ function exerciseRoads(){
     }
 
     fight(0,new hi(2100,50,1800),{},"menu");assert(!centre.visible);
+  }
+  function checkBaySpiral(track,scene){
+    const upper=track.filter(t=>t.sector==="Upper spiral"),lower=track.filter(t=>t.sector==="Lower spiral");
+    assert(upper.length>180&&upper.length===lower.length);
+    assert(timeKey(0).endsWith(".breakwater"));
+    assert(scene.getObjectByName("Kairo double deck bridge"));
+    assert(!scene.getObjectByName("Silverback"));
+    const casino=scene.getObjectByName("Kairo Casino");
+    assert(casino&&casino.getObjectByName("Kairo marquee"));
+    const testScene=new it(),spin=kairoCasino(testScene);
+    const rotor=testScene.getObjectByName("Revolving gallery");
+    spin(0,null,{raceTime:0},"replay");const before=rotor.rotation.y;
+    spin(1,null,{raceTime:1},"replay");assert(rotor.rotation.y>before&&rotor.rotation.y-before<.1);
     const ends=[],quad=(...q)=>ends.push(q);
     for(const side of [-1,1]){
       ends.length=0;
@@ -3688,6 +3736,14 @@ function exerciseRoads(){
     const track=yc(id),scene=new it(),n=track.length;
     or(scene,id,track,true);
     if(id===0)checkBaySpiral(track,scene);
+    if(id===5)checkAzure(track,scene);
+    if(id===6)scene.traverse(o=>{
+      if(o.isPoints)assert(![540,960,312].includes(o.geometry.attributes.position.count));
+    });
+    if(id===31)for(const p of falPassages){
+      assert(scene.getObjectByName(p.name+" tunnel"));
+      assert(track.filter(t=>t.tunnel&&t.sector===p.name).length>10);
+    }
     const roads=scene.children.filter(m=>m.name==="Racing surface");
     assert(roads.length);
     const rows=new Map(),surface=track.ribbon||track;
@@ -4270,7 +4326,7 @@ function exerciseTrophies(){
   const canvas=document.createElement("canvas").getContext("2d"),draw=canvas.fillText;
   const savedName=driverProfile.name,labels=[];
   canvas.fillText=text=>labels.push(text);
-  for(const [name,rank,expected] of [["",1,"MAYA"],["Alex Morgan",2,"Alex Morgan"],["Kai",3,"Kai"],["Kai",0,"–"]]){
+  for(const [name,rank,expected] of [["",1,"WXYZ"],["Alex Morgan",2,"Alex Morgan"],["Kai",3,"Kai"],["Kai",0,"–"]]){
     driverProfile.name=name;
     const scene=new it();
     awardDisplay(scene,{index:2,label:"Circuit",rank});
