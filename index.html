@@ -12457,6 +12457,57 @@ function customWheel(ship,{roll,radius:r,rear}){
   }
   batchBodywork(rim,null,"Rim");
 }
+// Interpolate through the mounting points. Limit each tangent to avoid
+// dipping below the contact patch or bulging into the wheel arch.
+function fairSections(rows,steps=5){
+  const slopes=rows.map((row,i)=>row.map((v,k)=>{
+    const a=rows[i-1],b=rows[i+1];
+    const left=a&&(v-a[k])/(row[0]-a[0]),right=b&&(b[k]-v)/(b[0]-row[0]);
+    if(!a)return right;
+    if(!b)return left;
+    return left*right>0?2*left*right/(left+right):0;
+  }));
+  const result=[];
+  for(let i=1;i<rows.length;i++){
+    const a=rows[i-1],b=rows[i],span=b[0]-a[0];
+    for(let j=0;j<steps;j++){
+      const t=j/steps,u=1-t;
+      result.push(a.map((v,k)=>v+(b[k]-v)*t*t*(3-2*t)+span*u*t*(u*slopes[i-1][k]-t*slopes[i][k])));
+    }
+  }
+  result.push(rows.at(-1));
+  return result;
+}
+// Elliptical sections with hemispherical ends. Share normals across paint,
+// trim and running lights so reflections trace a single curved surface.
+function fairHull(rows,cap,segments=20){
+  const sections=[...rows],positions=[],faces=[];
+  for(const sign of [-1,1]){
+    const [z,y,w,h]=sign<0?rows[0]:rows.at(-1);
+    for(let i=1;i<=4;i++){
+      const a=i*ri/8,r=Math.cos(a);
+      const ring=[z+sign*cap*Math.sin(a),y,w*r,h*r];
+      if(sign<0)sections.unshift(ring);else sections.push(ring);
+    }
+  }
+  for(const [i,[z,y,w,h]] of sections.entries()){
+    for(let j=0;j<segments;j++){
+      const a=2*ri*j/segments;
+      positions.push(w*Math.cos(a),y+h*Math.sin(a),z);
+      if(!i)continue;
+      const x=i*segments+j,b=i*segments+(j+1)%segments;
+      faces.push(x-segments,b-segments,x,x,b-segments,b);
+    }
+  }
+  const geo=new $i;
+  geo.setAttribute("position",new yl(positions,3));geo.setIndex(faces);geo.computeVertexNormals();
+  const normals=geo.attributes.normal;
+  for(let j=0;j<segments;j++){
+    normals.setXYZ(j,0,0,-1);
+    normals.setXYZ(normals.count-1-j,0,0,1);
+  }
+  return geo;
+}
 // Width, nose rise, fairing height, hard trim and vent count follow each bike.
 const runnerStyle={
   11:[.94,1.14,.28,0xff2935,4], // Vesper
@@ -12477,51 +12528,53 @@ function hydroRunner(ship,rear){
   const trim=new za({color:accent,metalness:.48,roughness:.32,side:pi});
   const steel=new za({color:0x8395a8,metalness:.76,roughness:.26,side:pi});
   const light=new za({color:ship.exhaust,emissive:ship.exhaust,emissiveIntensity:1.65,side:pi});
-  const stations=(rear?rearSled:frontSled).map(([z,w,y],i)=>[
-    z*1.26,w*beam*(foil?1.09:wide?1.92:1.54),.012+(y+.402)*(i<2?rise:1)*(wide?1.16:1)
-  ]);
-  // A continuous stepped hull, with separate keel, chine, lamp and upper deck.
-  function skin(mat,x1,y1,x2,y2){
-    const strip=ce();
-    const point=([z,w,y],x,h)=>new hi(w*x,y+h,z);
-    for(let j=1;j<stations.length;j++){
-      const a=stations[j-1],b=stations[j];
-      strip.quad(point(a,x1,y1),point(b,x1,y1),point(b,x2,y2),point(a,x2,y2),0xffffff);
-    }
-    const mesh=strip.mesh(runner);
-    mesh.geometry.deleteAttribute("color");mesh.geometry.computeVertexNormals();
-    mesh.material.dispose();mesh.material=mat;
+  const sections=fairSections((rear?rearSled:frontSled).map(([z,w,y],i)=>{
+    const end=i===0||i===5,h=end?.052:.132;
+    return [z*1.26,.144+(y+.402)*(i<2?rise:1)*(wide?1.16:1),
+      w*beam*(foil?1.09:wide?1.92:1.54),h];
+  }));
+  const hull=fairHull(sections,.093,32);
+  const bands=new Map();
+  for(let i=0;i<hull.index.count;i+=6){
+    const j=i/6%32;
+    const mat=j>=18&&j<30?carbon:j===31||j===16?light:j===4||j===11?trim:shell;
+    if(!bands.has(mat))bands.set(mat,[]);
+    for(let k=0;k<6;k++)bands.get(mat).push(hull.index.getX(i+k));
   }
-  skin(carbon,-.64,0,.64,0);skin(shell,-.79,.25,.79,.25);
-  const box=(mat,x,y,z,w,h,len)=>zl(runner,new ti(w,h,len),mat,x,y,z);
+  for(const [mat,indices] of bands){
+    const part=new $i;
+    part.setAttribute("position",hull.attributes.position);
+    part.setAttribute("normal",hull.attributes.normal);
+    part.setIndex(indices);zl(runner,part,mat);
+  }
+  const oval=(mat,x,y,z,w,h,len)=>{
+    const mesh=zl(runner,new Me(1,12,8),mat,x,y,z);
+    mesh.scale.set(w/2,h/2,len/2);
+    return mesh;
+  };
   const axle=(mat,x,y,z,r,len)=>zl(runner,new oi(r,r,len,20),mat,x,y,z).rotation.z=ri/2;
-  for(const [z,w,y] of [stations[0],stations.at(-1)])box(steel,0,y+.13,z,w*1.6,.235,.032);
   for(const side of [-1,1]){
-    skin(carbon,side*.64,0,side,.075);
-    skin(light,side,.075,side,.104);
-    skin(shell,side,.104,side*.79,.25);
-    skin(trim,side*.57,.253,side*.7,.253);
     const x=side*(foil?.19:.26)*beam;
-    box(carbon,x,.26,0,.155,.098,1.48);
-    box(shell,x,.24+cowl/2,0,.136,cowl,1.12).rotation.x=rear?-.12:.12;
+    oval(carbon,x,.26,0,.21,.126,1.62);
+    oval(shell,x,.24+cowl/2,0,.19,cowl+.055,1.32).rotation.x=rear?-.12:.12;
     for(const end of [-1,1]){
-      const leg=box(end===1?carbon:trim,x,.642,end*.282,.124,.142,.916);
+      const leg=oval(end===1?carbon:trim,x,.642,end*.282,.14,.164,1.12);
       leg.rotation.x=end*.864;
       axle(steel,x,.325,end*.56,.089,.173);
     }
-    for(let j=0;j<vents;j++)box(steel,x+side*.075,.37,(j-(vents-1)*.5)*.115,.021,.126,.041).rotation.x=.36;
+    for(let j=0;j<vents;j++)oval(steel,x+side*.075,.37,(j-(vents-1)*.5)*.115,.021,.126,.041).rotation.x=.36;
     if(foil){
-      box(steel,side*.415,.175,.36,.66,.055,.275).rotation.y=-side*.38;
-      box(shell,side*.692,.215,.48,.079,.203,.77).rotation.x=-.12;
-      box(light,side*.734,.215,.48,.018,.031,.6);
+      oval(steel,side*.415,.175,.36,.71,.075,.345).rotation.y=-side*.38;
+      oval(shell,side*.692,.215,.48,.128,.208,.96).rotation.x=-.12;
+      oval(light,side*.75,.215,.48,.022,.031,.57);
     }
-    if(wide)for(let j=0;j<3;j++)box(carbon,side*.48,.268,(j-1)*.38,.13,.065,.31);
+    if(wide)for(let j=0;j<3;j++)oval(carbon,side*.48,.268,(j-1)*.38,.13,.065,.31);
     axle(trim,side*.433,1,0,.185,.1);
     axle(steel,side*.492,1,0,.118,.032);
     axle(carbon,side*.513,1,0,.075,.018);
   }
   axle(carbon,0,1,0,.203,.82);
-  box(light,0,.29,rear?.85:-.85,.305,.05,.114);
+  oval(light,0,.279,rear?.85:-.85,.305,.055,.16);
   batchBodywork(runner,null,"Hydro");
   return runner;
 }
@@ -12595,6 +12648,36 @@ const garageSkies=[
 ];
 let garageSky=0;
 try{const id=Number(localStorage.getItem("vecr.light"));if(Number.isInteger(id)&&garageSkies[id])garageSky=id}catch{}
+// Two-over, two-under twill. Stagger each row by one tow so the
+// diagonal weave stays legible as the trophy turns in the studio.
+function carbonInlay(ctx){
+  ctx.fillStyle="#090e15";ctx.fillRect(0,0,512,512);
+  const step=16;
+  ctx.save();ctx.translate(256,256);ctx.rotate(-Math.PI/12);
+  for(let axis=0;axis<2;axis++){
+    const sheen=axis?["#10151c","#242c35","#151c24"]:["#1c242c","#414c56","#222c36"];
+    for(let row=-25;row<=25;row++){
+      const y=row*step;
+      const gloss=ctx.createLinearGradient(0,y,0,y+step);
+      gloss.addColorStop(0,sheen[0]);gloss.addColorStop(.42,sheen[1]);gloss.addColorStop(1,sheen[2]);
+      ctx.fillStyle=gloss;
+      for(let col=-28+(row&3);col<=24;col+=4){
+        const x=col*step;
+        ctx.fillRect(x,y,2*step,step-1);
+        for(let k=2;k<step;k+=3){
+          ctx.fillStyle=k%2?"#05091259":"#e8fbff14";ctx.fillRect(x,y+k,2*step,1);
+        }
+        ctx.fillStyle=gloss;
+      }
+    }
+    // Transposing the pattern fills the spaces between the first set of tows.
+    ctx.transform(0,1,1,0,-step,0);
+  }
+  ctx.restore();
+  const recess=ctx.createRadialGradient(256,256,140,256,256,256);
+  recess.addColorStop(0,"#00000000");recess.addColorStop(1,"#010610bb");
+  ctx.fillStyle=recess;ctx.fillRect(0,0,512,512);
+}
 function awardDisplay(scene,award){
   const {rank,index,label,count,cupId}=award,team=constructorFor(),series=cupTypes[cupId];
   const metal=new za({color:medalColours[rank],metalness:rank ? .78 : .24,roughness:rank ? .23 : .62,side:pi});
@@ -12646,7 +12729,8 @@ function awardDisplay(scene,award){
   const named=rank&&!series&&index>=2;
   const inscription=!rank?"–":named?(driverProfile.name||"WXYZ"):String(count);
   const badge=Xe(512,512,ctx=>{
-    ctx.fillStyle="#111c2e";ctx.fillRect(0,0,512,512);
+    carbonInlay(ctx);
+    ctx.shadowColor="#000";ctx.shadowBlur=6;ctx.shadowOffsetY=3;
     ctx.fillStyle=medalColours[rank];ctx.textAlign="center";ctx.textBaseline="middle";
     if(named){
       ctx.font="900 140px Arial";
@@ -12656,8 +12740,12 @@ function awardDisplay(scene,award){
     ctx.fillText(inscription,256,256,452);
   });
   const cup=index<2;
-  if(series)zl(scene,new Ca(0,1,48),new ji({map:badge}),0,5.28,2.45);
-  else zl(scene,new Ca(0,cup ? .67 : 1.74,64),new ji({map:badge}),0,cup?4.98:4.24,cup?1.65*(index?1.17:1):.24).rotation.x=cup ? .31 : 0;
+  badge.name="Carbon twill";
+  const inlay=new za({map:badge,bumpMap:badge,bumpScale:.024,metalness:.18,roughness:.46,
+    emissive:0xffffff,emissiveMap:badge,emissiveIntensity:.28});
+  inlay.name="Carbon fibre inlay";
+  if(series)zl(scene,new Ca(0,1,48),inlay,0,5.28,2.45);
+  else zl(scene,new Ca(0,cup ? .67 : 1.74,64),inlay,0,cup?4.98:4.24,cup?1.65*(index?1.17:1):.24).rotation.x=cup ? .31 : 0;
   return edge.color;
 }
 function showroom(model,paint,award=null){
@@ -13306,11 +13394,11 @@ function sundogBody(body,axles,wheels,paint,material,makeShell,makeBox,rod,white
   for(let k=0;k<6;k++)box(dark,0,2.14-.157*k,1.69+.315*k,1.54,.094,.21).rotation.x=.34;
 }
 // Scarlet screen cross-sections follow the fairing at each mounting point.
-const scarletCowl=[
+const scarletCowl=fairSections([
   [-3.91,1.86,.28,.048],[-3.78,1.97,.414,.073],[-3.57,2.08,.48,.09],
   [-3.32,2.155,.548,.104],[-3.06,2.21,.608,.125],[-2.74,2.28,.666,.177],
   [-2.34,2.39,.72,.29],[-1.34,2.47,.8,.42],[-.82,2.51,.73,.39],[-.38,2.69,.56,.179]
-];
+]);
 // A continuous cubic sweep from the headlight brow to the open cockpit.
 // Glass, side rails and the distant silhouette use the same curvature.
 const scarletScreen=Array.from({length:33},(_,k)=>{
@@ -13592,14 +13680,16 @@ function roadWheel(side,span,z,depth,accent){
     fieldLight??=new ji({color:0x58faff,toneMapped:false});
     const rear=z>0,stations=rear?rearSled:frontSled;
     wheels.at(-1).sled=true;
-    const runner=s(u,stations.map(([dz,w,y])=>[dz,0,y,w,.096]));
-    hub.add(runner);runner.name=rear?"Rear sled":"Steering sled";
-    const fairing=s(l,rear?
+    const shoe=fairSections(stations.map(([dz,w,y])=>[dz,y,w,.096]));
+    r(u).flatShading=false;
+    const runner=zl(hub,fairHull(shoe,.065),r(u));
+    runner.name=rear?"Rear sled":"Steering sled";
+    const fairing=rear?
       [[-1.13,0,-.117,.135,.046],[-.69,0,-.232,.31,.127],[-.13,0,-.092,.33,.24],
        [.38,0,-.122,.32,.218],[1.11,0,-.202,.247,.098],[1.42,0,-.173,.109,.053]]:
       [[-1.35,0,.04,.093,.045],[-.75,0,-.24,.31,.11],
-       [-.18,0,-.1,.28,.23],[.24,0,-.13,.25,.2],[.96,0,-.23,.09,.052]]);
-    hub.add(fairing);
+       [-.18,0,-.1,.28,.23],[.24,0,-.13,.25,.2],[.96,0,-.23,.09,.052]];
+    zl(hub,fairHull(fairSections(fairing.map(([z,,y,w,h])=>[z,y,w,h])),.05),r(l));
     // Keep the rear view quiet. Just one fine strip on the outside edge.
     for(const edge of rear?[side]:[-1,1])
       J(fieldLight,rear?.018:.032,stations.map(([dz,w,y])=>[edge*w,y,dz]),hub);
@@ -14227,7 +14317,7 @@ if($===29){
         batchBodywork(roll,null,"Disc");batchBodywork(hub,null,"Axle");
       }
       // Scarlet. Wheel crowns lie at 2.01 and 1.69. Leave daylight under both cowls.
-      shell(primary,scarletCowl);
+      zl(t,fairHull(scarletCowl,.043,32),r(primary));
       // A single open sheet keeps the rider visible through the tint.
       const verts=[],indices=[],segments=16;
       for(const [row,section] of scarletScreen.entries()){
@@ -14253,7 +14343,10 @@ if($===29){
       oval(primary,0,1.84,2.15,.63,.86,.33,-.22);
       oval(black,0,1.78,1.89,.56,.83,.257,-.23);
       shell(primary,[[1.99,2.14,.57,.35],[2.54,2.16,.58,.23],[3.21,2.245,.44,.099],[3.97,2.29,.31,.038]]);
-      shell(black,[[-3.894,1.918,.247,.042],[-3.78,2.01,.39,.07],[-3.57,2.112,.458,.079],[-3.32,2.188,.488,.078],[-3.06,2.272,.41,.052]]);
+      const brow=fairSections([[-3.894,1.918,.247,.042],[-3.78,2.01,.39,.07],
+        [-3.57,2.112,.458,.079],[-3.32,2.188,.488,.078],[-3.06,2.272,.41,.052]]);
+      r(black).flatShading=false;
+      zl(t,fairHull(brow,.031,32),r(black));
       d(u,0,2.52,-.23,.94,.16,.49).rotation.x=.36;
       d(H,0,2.58,.23,1.68,.081,.103);
       const badge=new ji({map:Xe(256,72,ctx=>{
@@ -14262,7 +14355,7 @@ if($===29){
         paintTeam(ctx,constructorFor(i-1).name,128,36,238,56);
       })});
       for(const side of [-1,1]){
-        const mark=zl(t,new He(.686,.209),badge,side*.713,1.231,-2.145);
+        const mark=zl(t,new He(.686,.209),badge,side*.815,1.231,-2.145);
         mark.rotation.order="YXZ";mark.rotation.y=side*ri/2;mark.rotation.z=-side*.38;
         // Swept daytime lights sit on the dark brow, above the tyre crown.
         J(j,.039,[[side*.057,1.961,-3.891],[side*.233,2.04,-3.794],[side*.383,2.143,-3.576],[side*.457,2.22,-3.32]]);
@@ -14271,11 +14364,19 @@ if($===29){
         J(u,.083,[[side*.29,2.32,-.43],[side*.54,2.64,.14],[side*.89,2.72,.54]]);
         d(black,side*.94,2.71,.56,.465,.139,.155);
         J(a,.135,[[side*.41,.59,-3.03],[side*.49,1.14,-2.19],[side*.52,1.68,-1.47]]);
-        // Forward shield, swept side blade, lower belly and open engine cutout.
-        plate(primary,side*.608,.201,[[-2.74,1.18],[-1.75,1.92],[-1.12,.23],[-1.41,-.21],[-2.48,.47]]);
-        plate(primary,side*.69,.21,[[-2.27,2.28],[-1.23,2.67],[-.34,2.64],[-.24,2.27],[-1.22,1.9]]);
-        plate(primary,side*.73,.174,[[-2.11,2.2],[-.73,2.37],[.27,2.12],[-1.26,1.65]]);
-        plate(primary,side*.711,.182,[[-1.99,2.12],[-1.39,1.94],[-.52,.32],[-1.25,.23]]);
+        // A single curved cheek replaces the overlapping plates under the visor.
+        const cheek=fairSections([[-2.73,1.19,.041,.081],[-2.5,1.11,.082,.442],
+          [-2.18,1.28,.113,.905],[-1.86,1.34,.133,1.075],[-1.42,1.32,.146,1.245],
+          [-1.13,1.39,.148,1.224],[-.79,1.71,.138,.924],[-.51,2.11,.116,.494],[-.22,2.29,.052,.143]]);
+        const panel=fairHull(cheek,.04);
+        const points=panel.attributes.position;
+        for(let k=0;k<points.count;k++){
+          const y=points.getY(k),z=points.getZ(k);
+          const shoulder=.67-.13*(y-1.45)**2-.11*Math.max(0,z+1);
+          points.setX(k,points.getX(k)+side*shoulder);
+        }
+        panel.computeVertexNormals();
+        zl(t,panel,r(primary));
         plate(primary,side*.598,.19,[[-1.26,.24],[-.51,.56],[.99,-.22],[.85,-.5],[-1.06,-.525]]);
         plate(primary,side*.56,.137,[[1.84,.89],[2.17,2.45],[2.66,2.21],[2.45,1.13]]);
         plate(primary,side*.543,.167,[[1.52,.45],[2.07,.75],[3.45,.5],[3.56,-.019],[2.15,-.056],[1.61,.15]]);
@@ -22563,7 +22664,7 @@ function showGaragePage(page){
 function garageNav(){
   const labels=[de[le][0],paintNames[Uc],teamMark(constructorFor().name),fitted[le].name,schedule.filter(id=>pilotLog.medals[id]).length+"/"+schedule.length];
   return '<div class="garageNav" role="group" aria-label="Garage sections">'+garagePages.map((name,i)=>
-    '<button class="garagePick" id="show'+name+'" aria-controls="garage'+name+'">'+name+'<span id="'+name.toLowerCase()+'Name">'+labels[i]+'</span></button>').join("")+'</div>';
+    '<button class="garagePick" id="show'+name+'" aria-controls="garage'+name+'">'+(name==="Paint"?"Mods":name)+'<span id="'+name.toLowerCase()+'Name">'+labels[i]+'</span></button>').join("")+'</div>';
 }
 function designOptions(){
   const picker=(title,id,values,selected)=>'<label>'+title+'<select id="'+id+'">'+values.map((v,i)=>
@@ -22585,7 +22686,7 @@ let $=pl("garageBox"),l=de[le];$.innerHTML=garageNav()+'<div id="garageOptions">
   '<div class="garagePage" id="garageTrophies"></div>'+
   '<div class="garagePage" id="garageTeam">'+pilotEditor()+teamPicker()+'</div>'+
   '<div class="garagePage" id="garageEngine">'+enginePicker()+'</div>'+
-  '<div class="garagePage" id="garageVehicle">'+"<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"<br><strong>"+morphInfo(le)+"</strong></p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'</div><div class="garagePage" id="garagePaint"><small>Paint / '+de[le][0]+'</small>'+designOptions()+'<button id="masterPaint" class="garagePick" '+(pilotLog.teams[le]<30?'disabled':'')+'>Mastery chrome · '+Math.min(30,pilotLog.teams[le])+'/30 pts</button><div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div>'+(paintPart===4?wheelPicker():'')+'<div'+(paintPart===4?' hidden':'')+'><div class="paintChoice"><span aria-live="polite">'+(paintNames[selected]??"Factory")+(selected<0||paintPart===1||paintPart===3?"":polishedMetal(garagePaint[selected])?" · Polished":satinPaint.has(garagePaint[selected])?" · Satin":paintPart===2?" · Alloy":" · Lacquer")+'</span><button>Reset part</button></div><div class="palette" role="group" aria-label="'+paintParts[paintPart]+' colours">'+
+  '<div class="garagePage" id="garageVehicle">'+"<small>Garage\u3000 /\u3000 "+String(garageOrder.indexOf(le)+1).padStart(2,"0")+" of "+de.length+"</small><h2>"+l[0]+" "+l[1]+'</h2><div class="fleet">'+garageOrder.map(id=>'<button class="'+(id===le?"active":"")+'">'+de[id][0]+"</button>").join("")+'</div><p class="vehicleDescription">'+garageDescriptions[le]+"<br><strong>"+morphInfo(le)+"</strong></p>"+["Top speed","Handling","Acceleration"].map((e,t)=>"<section>"+e+"<b>"+Math.round(l[2+t]/[25.3,2.52,13][t]*100)+" / 100</b></section>").join("")+'</div><div class="garagePage" id="garagePaint"><small>Mods / '+de[le][0]+'</small>'+designOptions()+'<button id="masterPaint" class="garagePick" '+(pilotLog.teams[le]<30?'disabled':'')+'>Mastery chrome · '+Math.min(30,pilotLog.teams[le])+'/30 pts</button><div class="paintZones">'+paintParts.map((name,k)=>'<button aria-pressed="'+(k===paintPart)+'" class="'+(k===paintPart?'active':'')+'">'+name+'</button>').join("")+'</div>'+(paintPart===4?wheelPicker():'')+'<div'+(paintPart===4?' hidden':'')+'><div class="paintChoice"><span aria-live="polite">'+(paintNames[selected]??"Factory")+(selected<0||paintPart===1||paintPart===3?"":polishedMetal(garagePaint[selected])?" · Polished":satinPaint.has(garagePaint[selected])?" · Satin":paintPart===2?" · Alloy":" · Lacquer")+'</span><button>Reset part</button></div><div class="palette" role="group" aria-label="'+paintParts[paintPart]+' colours">'+
 garagePaint.map((e,t)=>'<button class="swatch '+(paintPart===1||paintPart===3?"":polishedMetal(e)?"metal ":satinPaint.has(e)?"satin ":"")+(spectralPaint.has(e)?(paintNames[t].endsWith("Chrome")?"chrome ":"spectral "):"")+(t===selected?"selected":"")+'" aria-pressed="'+(t===selected)+'" title="'+paintNames[t]+'" aria-label="'+paintNames[t]+'" style="background-color:'+e+'"></button>').join("")+'</div></div><span id="designStatus" role="status">'+designStatusText()+'</span><p>Drag to rotate · Hold to boost <span id="jetSwatch" style="color:#'+exhaustColour(le).toString(16).padStart(6,"0")+'">◆</span></p></div></div><div class="garageActions"><button id="garageRace">Test Centre</button><button class="main">Main menu</button></div><button class="pilotCard">Pilot career · '+classes[pilotLog.level]+' · '+pilotLog.podiums+' podiums</button>',$.querySelectorAll("button:not(.garagePick)").forEach((e,t)=>e.onclick=()=>{const part=t-de.length,swatch=part-paintParts.length-1;
 if(part<0){
   pickChassis(garageOrder[t]);

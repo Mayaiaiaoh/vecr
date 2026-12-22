@@ -4387,6 +4387,8 @@ function exerciseTrophies(){
     const scene=new it();
     awardDisplay(scene,{index:2,label:"Circuit",rank});
     assert.equal(labels.at(-1),expected);
+    const inlay=scene.children.find(child=>child.material?.name==="Carbon fibre inlay");
+    assert(inlay?.material.map.name==="Carbon twill"&&inlay.material.bumpScale>0);
     Mm(scene);
   }
   canvas.fillText=draw;driverProfile.name=savedName;
