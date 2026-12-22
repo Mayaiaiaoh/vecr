@@ -3254,6 +3254,13 @@ function exerciseVehicles(){
     }
     assert(left&&right&&pos.array.every(Number.isFinite));
   }
+  // Sight through the centre and both sides of the opening. The inner rim remains.
+  mistral.body.updateMatrixWorld(true);
+  for(const [dz,solid] of [[-.35,false],[0,false],[.25,true],[.35,false],[.47,true]]){
+    const ray=new Tt(new hi(2,1.79,2.98+dz),new hi(-1,0,0)),hits=[];
+    mistral.body.traverseVisible(o=>{if(o.isMesh)o.raycast({ray,near:0,far:4},hits)});
+    assert.equal(!!hits.length,solid,"Mistral aperture "+dz);
+  }
   Mm(mistral.group);
   pickChassis(26);assert.equal(garagePaint[Uc],"#202226");
   const lance=Qr(26,garagePaint[Uc],1);
@@ -4766,6 +4773,14 @@ function exerciseTunnel(){
   pickChassis(18);Tr();paintPart=4;Tr();
   const store=localStorage,saved=new Map();
   localStorage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+  pickChassis(27);Tr();
+  assert.equal(wheelFit(27).height,2);
+  pl("fitheight4").onclick();wheelFits.delete(27);
+  assert.equal(wheelFit(27).height,4);
+  assert.equal(wheelFit(0).height,2);
+  assert.equal(Qr(27,garagePaint[Uc],2).rideOffset,0);
+  pl("fitheight0").onclick();assert.equal(wheelFit(27).height,0);
+  pickChassis(18);Tr();
   pl("fitwheel1").onclick();pl("fittyre1").onclick();pl("fitsleds1").onclick();pl("fitsled2").onclick();
   wheelFits.delete(18);
   assert.deepEqual(wheelFit(18),{sleds:true,wheel:1,tyre:1,sled:2});
@@ -4793,5 +4808,13 @@ function exerciseTunnel(){
   El.s=11;Fe+=60;H2(.05);assert(El.morph&&El.sizeFactor===1&&El.energy===0);
   toggleMorph();for(let i=0;i<10;i++)f2(.05);
   assert(window.testShip.wheels.every(w=>w.roll.visible&&w.roll.scale.x===1));
+  for(const level of [0,2,4]){
+    It();Tr();pickChassis(27);paintPart=4;Tr();pl("fitheight"+level).onclick();
+    an(false);beginCountdown();_l="race";Fe=0;f2(.016);
+    const ship=window.testShip;
+    assert.equal(ship.model,27);
+    assert(Math.abs(ship.body.position.y-1.54/.9-rideOffsets[level])<.001,"Race height "+level);
+  }
+  console.log("Saved hover presets, independent rivals and race ride height passed");
   console.log("30 wind tunnel vehicles, controls, manual sled conversion on water and return to wheels passed");
 }

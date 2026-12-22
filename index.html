@@ -10343,7 +10343,7 @@ function buildRostrum(scene,track){
       ship.bubble.visible=false;ship.pool.visible=false;
 
       ship.shadow.visible=true;ship.shadow.material.opacity=.77;
-      ship.body.position.y=ship.wheels.length?.835:1.65+.08*Math.sin(time*2+j);
+      ship.body.position.y=ship.wheels.length?.835:1.65+ship.rideOffset+.08*Math.sin(time*2+j);
       if(ship.wheels.length)settleWheels(ship);
     }
     const tilt=cinematics&&!calmFX?Math.sin(time*.45)*.055:0;
@@ -12786,7 +12786,7 @@ function showroom(model,paint,award=null){
     const height=ship.wheels.length?.835:-bounds.min.y+.64;
     // Orbit the centre of the chassis, not the contact patch on the floor.
     focus.y=centre.y+height-ship.body.position.y;
-    ship.body.position.y=height;
+    ship.body.position.y=height+ship.rideOffset;
     if(ship.wheels.length)settleWheels(ship);
   }
   const light=(colour,power,x,y,z)=>{
@@ -13463,11 +13463,35 @@ function sindPanels(emit){
   }
 }
 // Mistral. Each upper nose floats over a ski, with the duct opening forward.
+// The fin and its aperture share a mesh outline at both race detail levels.
+function mistralFin(batch,colour){
+  const outline=[[1.38,1.315,1.425],[2.44,1.09,2.27],[3.19,1.08,2.46],[3.64,1.1,2.14],[4.02,.94,1.16]];
+  const z0=2.98,y0=1.79,r=.4;
+  const cuts=outline.map(p=>p[0]);
+  for(let i=0;i<=20;i++)cuts.push(z0-r*Math.cos(ri*i/20));
+  cuts.sort((a,b)=>a-b);
+  function at(z){
+    const i=outline.findIndex(p=>p[0]>=z),a=outline[Math.max(0,i-1)],b=outline[i];
+    const f=i?(z-a[0])/(b[0]-a[0]):0;
+    const gap=Math.sqrt(Math.max(0,r*r-(z-z0)**2));
+    return [a[1]+(b[1]-a[1])*f,y0-gap,y0+gap,a[2]+(b[2]-a[2])*f];
+  }
+  for(let j=1;j<cuts.length;j++){
+    const z=cuts[j-1],Z=cuts[j],hole=Math.abs((z+Z)/2-z0)<r;
+    const a=at(z),b=at(Z),p=(s,k)=>new hi(s*.072,a[k],z),q=(s,k)=>new hi(s*.072,b[k],Z);
+    for(const [low,high] of hole?[[0,1],[2,3]]:[[0,3]]){
+      for(const side of [-1,1])batch.quad(p(side,low),q(side,low),q(side,high),p(side,high),colour);
+      for(const k of [low,high])batch.quad(p(-1,k),p(1,k),q(1,k),q(-1,k),colour);
+    }
+    if(j===1)batch.quad(p(-1,0),p(1,0),p(1,3),p(-1,3),colour);
+    if(j===cuts.length-1)batch.quad(q(-1,0),q(1,0),q(1,3),q(-1,3),colour);
+  }
+}
 function mistralPanels(emit){
   emit("frame",[[-2.55,0,-.09,.27,.1],[-1.46,0,.06,.68,.43],[.54,0,.18,1.06,.71],[2.45,0,.38,.97,.73],[4.19,0,.48,.66,.62]]);
   emit("paint",[[-2.34,0,.095,.28,.11],[-1.21,0,.42,.66,.24],[.43,0,.74,.89,.33],[2.01,0,.95,.98,.32],[3.51,0,.93,.77,.27],[4.03,0,.86,.65,.22]]);
   emit("glass",[[-1.45,0,.598,.24,.033],[-.74,0,.83,.49,.21],[.43,0,1.09,.57,.36],[1.43,0,1.23,.49,.27],[1.91,0,1.23,.33,.081]]);
-  emit("lime",[[1.38,0,1.37,.09,.055],[2.44,0,1.68,.085,.59],[3.19,0,1.77,.08,.69],[3.64,0,1.62,.072,.52],[4.02,0,1.05,.062,.11]]);
+
   for(const side of [-1,1]){
     const panel=(finish,rows)=>emit(finish,rows.map(([z,x,y,w,h])=>[z,x*side,y,w,h]));
     panel("lime",[[-5.51,1.84,-.48,.65,.068],[-5.04,1.85,-.56,.71,.112],[-3.82,1.81,-.52,.68,.15],[-2.29,1.64,-.32,.63,.14],[-1.28,1.29,-.13,.45,.12]]);
@@ -13763,6 +13787,12 @@ if($===29){
   const lime=0xb3eb08,finishes={paint:primary,lime,glass:n,frame:u};
   Object.assign(r(lime),{name:"Lime blades",metalness:.26,roughness:.24});
   mistralPanels((kind,rows)=>s(finishes[kind],rows));
+  const fin=ce();mistralFin(fin,0xffffff);
+  const tail=fin.mesh(t);tail.geometry.deleteAttribute("color");tail.geometry.computeVertexNormals();
+  tail.material.dispose();tail.material=r(lime);
+  // Retain the inner ring on a narrow lower mount.
+  zl(t,new H$(.25,.032,8,40),r(primary),0,1.79,2.98).rotation.y=ri/2;
+  d(lime,0,1.454,2.98,.075,.185,.047);
   // Central turbine and paired wing-root pivots.
   for(const [z,size,length,mat] of [[4.02,.7,.35,a],[4.22,.68,.15,H],[4.336,.61,.12,u]])
     R(0,.48,z,size,length,mat);
@@ -13777,7 +13807,7 @@ if($===29){
       zl(t,new oi(radius,radius,.2,24),r(mat),side*x,.37,1.56).rotation.z=ri/2;
     J(H,.086,[[side*1.58,.37,1.56],[side*1.94,.12,1.68],[side*2.29,-.145,1.79]]);
     J(B,.031,[[side*1.58,-.14,3.35],[side*2.2,-.115,3.78],[side*2.48,-.09,3.89]]);
-    for(const radius of [.25,.4])zl(t,new H$(radius,.032,6,32),r(primary),side*.086,1.79,2.98).rotation.y=ri/2;
+
     d(u,side*1.027,.58,3.49,.085,.28,.68);
     for(let k=0;k<3;k++)d(j,side*1.073,.58,3.27+k*.174,.024,.16,.04).rotation.x=-.49;
   }
@@ -14871,6 +14901,7 @@ for(const jet of k){
   strip.name="Brake lamp";
 }
 let y=zl(e,new He(10,13),new ji({map:wheels.length?wheelShadow(wheels):Y,color:263699,transparent:!0,opacity:.91,depthWrite:!1}),0,.13,0);y.rotation.x=-ri/2;let o=zl(e,new He(8,12),new ji({map:Y,color:3783423,blending:ge,transparent:!0,depthWrite:!1}),0,.17,3.35);o.rotation.x=-ri/2;const ship={group:e,body:t,model:$,rider,coreGlow,fieldLight,engine:fitted[$],exhaust:new ol(exhaustColour($,i)),white:new ol(0xffffff),nozzle:$===17?.96:singleJet?1:$>=8?.68:1,wheels,axles,hoverFans,jets:k,flaps:nozzleFlaps(t,k,$),shadow:y,pool:o,stopLamp,wing};
+  ship.rideOffset=i===1&&hoverChassis($)?rideOffsets[wheelFit($).height]:0;
   if(adjustableWheels($)){
     ship.finish=tone;
     ship.fit=i===1?{...wheelFit($)}:{};
@@ -17028,6 +17059,7 @@ function distantBody(ship,model,colour){
       body.quad(point(...vent[j]),point(...vent[i]),centre,centre,ship.exhaust);
     }
   }else if(model>=25&&model<=29){
+    if(model===27)mistralFin(body,0xb3eb08);
     const panels=model===29?shadePanels:model===28?sindPanels:model===27?mistralPanels:model===26?lancePanels:kirbiPanels;
     const tones=model===29?{paint:colour,frame:0x111319,glass:0x363843,amber:0xff9918}
       :model===28?{paint:colour,pearl:0xbce6e8,frame:0x15212b,glass:0x16232d,copper:0xd97c37}
@@ -17520,6 +17552,15 @@ if(b.wheels.length){
   }
 }else if(!y&&!Dl){
   b.body.rotation.x+=(O.foreLoad||0)*(calmFX?.012:.026);
+}
+if(b.rideOffset){
+  // Leave ground effects on the road. Ease out the drop on steep banks
+  // or compressed suspension so the lowest wing cannot dip through the road.
+  const roll=Math.abs(b.body.rotation.z),pitch=Math.abs(b.body.rotation.x);
+  const room=Math.max(0,b.body.position.y-1.01-roll*3.3-pitch*5.5);
+  const lift=Math.max(b.rideOffset,-room);
+  b.body.position.y+=lift;
+  b.shadow.material.opacity*=1-lift*.28;
 }
 let Ml=y?.38:u==="end"?0:O.power,bl=O.driving&&(O.i?O.jet>0:J>0);const far=b.far&&u!=="end"&&T.position.distanceToSquared(h.group.position)>(wm>=3?155:92)**2;
 b.body.visible=!far;
@@ -21765,7 +21806,7 @@ function makeGhost(scene,track,run){
     body.translateX(p.x*De*widthAt(a,b,f));
     if(track.riviera)falPose(track,body,s,p.x);
     const air=a.air+((a.air>.9&&!b.air?1:b.air)-a.air)*f;
-    body.translateY((shell.wheels.length?.835:1.54/.9)*Bt+Math.sin(Math.PI*air)**2*(16+Math.min(30,Math.max(17,p.v))*.24));
+    body.translateY((shell.wheels.length?.835:1.54/.9)*Bt+shell.rideOffset*body.scale.x+Math.sin(Math.PI*air)**2*(16+Math.min(30,Math.max(17,p.v))*.24));
     body.rotateY(-p.dx*.085);body.rotateZ(-p.dx*(shell.wheels.length?.01:.14));
     material.opacity=Math.min(.34,Math.abs(p.s-El.s)*.19+Math.abs(p.x-El.x)*.6);
   };
@@ -22510,7 +22551,7 @@ function tunnelFlow(scene,bounds){
   mesh.name="Wind streamlines";mesh.frustumCulled=false;scene.add(mesh);
   const half=bounds.getSize(new hi()).multiplyScalar(.5);
   let phase=0;
-  return (run,yaw,scale,v,dt)=>{
+  return (run,yaw,scale,v,dt,offset)=>{
     mesh.visible=run.wind&&v>.01;
     if(!mesh.visible)return;
     if(!calmFX)phase+=v*dt*.57;
@@ -22525,7 +22566,7 @@ function tunnelFlow(scene,bounds){
         const offset=Math.sin(yaw)*(h$(z,-length,length)*near+length*wake);
         const swirl=Math.sin(z*1.5-phase+j)*wake*(.15+Math.abs(yaw));
         const x=offset+side*(roof?width*lane*.55:lane*(width+.55)+near*width*(1-lane*.57)+swirl);
-        const y=roof?1.25+lane*.53+near*(height-1)+swirl:.38+Math.floor(j/8)*.64+.18*near;
+        const y=(roof?1.25+lane*.53+near*(height-1)+swirl:.38+Math.floor(j/8)*.64+.18*near)+near*offset;
         const stroke=(.008+.022*(.5+.5*Math.sin(z*2.7-phase+j*.52)))*Math.min(1,(16-Math.abs(z))*.3);
         const i=(j*steps+k)*2;
         coords.setXYZ(i,x-stroke,y-stroke,z);coords.setXYZ(i+1,x+stroke,y+stroke,z);
@@ -22583,7 +22624,7 @@ function windTunnel(scene,ship,model,rig,run){
       ship.riderLean=h$(car.lean*2.15,-1,1);
       ship.effects(car,time,false);
       driveGlow(ship,car.v/34,car.v,0,boost,time,true,true);
-      flow(run,ship.body.rotation.y,scale,car.v,dt);
+      flow(run,ship.body.rotation.y,scale,car.v,dt,ship.rideOffset*scale);
       const dock=pl("testCentre").querySelector?.("footer")?.getBoundingClientRect?.().height||140;
       const available=Math.max(h*.44,h-dock-50);
       cam.aspect=w/h;cam.fov=46;
@@ -22775,11 +22816,18 @@ const paintParts=["Body","Stripe","Trim","Exhaust","Wheels"];
 const wheelMenu={wheel:["Factory","Turbine","Aero disc"],tyre:["Slick","All terrain"],sled:["Sprint","Hydrofoil","Offshore"]};
 const wheelFits=new Map();
 function adjustableWheels(model){return !!bikeAxles[model]||[6,8,10,13].includes(model)}
+// Local displacement from the factory hover height. Apply before vehicle
+// scaling so Compact EVO and the scaled circuits keep the same proportions.
+const rideOptions=["Low","Sport","Factory","Lift","High"];
+const rideOffsets=[-.32,-.16,0,.2,.4];
+function hoverChassis(model){return model!==4&&!adjustableWheels(model)}
 function wheelFit(model){
   if(!wheelFits.has(model)){
     const fit={sleds:false,wheel:0,tyre:0,sled:0};
+    if(hoverChassis(model))fit.height=2;
     try{
       const saved=JSON.parse(localStorage.getItem("vecr.wheels."+model));
+      if(hoverChassis(model)&&Number.isInteger(saved?.height)&&rideOptions[saved.height])fit.height=saved.height;
       fit.sleds=!!bikeAxles[model]&&saved?.sleds===true;
       for(const [key,items] of Object.entries(wheelMenu))
         if(Number.isInteger(saved?.[key])&&items[saved[key]])fit[key]=saved[key];
@@ -22789,12 +22837,14 @@ function wheelFit(model){
   return wheelFits.get(model);
 }
 function wheelPicker(){
-  if(!adjustableWheels(le))return '<p>'+(le===4?"Integrated steering and rear sleds":"Fixed hover chassis")+'</p>';
+  if(le===4)return '<p>Integrated steering and rear sleds</p>';
   const fit=wheelFit(le);
   function row(key,title,items,value){
     return '<small>'+title+'</small><div class="fitRow">'+items.map((label,i)=>
       '<button class="garagePick" id="fit'+key+i+'" aria-pressed="'+(value===i)+'">'+label+'</button>').join("")+'</div>';
   }
+  if(hoverChassis(le))return row("height","Ride height",rideOptions,fit.height)+
+    '<p>Sets how high '+de[le][0]+' hovers above the track. Saved for this vehicle.</p>';
   const type=bikeAxles[le]?row("sleds","Start on",["Wheels","Sleds"],+fit.sleds):"";
   return '<div class="fitOptions">'+type+(fit.sleds?row("sled","Runner profile",wheelMenu.sled,fit.sled):
     row("wheel","Wheel design",wheelMenu.wheel,fit.wheel)+
@@ -22809,9 +22859,10 @@ function changeFit(key,i){
   pl("fit"+key+i)?.focus?.({preventScroll:true});
 }
 function bindWheelPicker(){
-  if(paintPart!==4||!adjustableWheels(le))return;
+  if(paintPart!==4||le===4)return;
   const fit=wheelFit(le);
   const bind=(key,n)=>{for(let i=0;i<n;i++)pl("fit"+key+i).onclick=()=>changeFit(key,i)};
+  if(hoverChassis(le))return bind("height",rideOptions.length);
   if(bikeAxles[le])bind("sleds",2);
   if(fit.sleds)bind("sled",wheelMenu.sled.length);
   else{bind("wheel",wheelMenu.wheel.length);if(fit.wheel)bind("tyre",wheelMenu.tyre.length)}
