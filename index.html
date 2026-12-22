@@ -439,7 +439,8 @@ svg.teamMark{display:inline-block;height:1em;width:auto;max-width:100%;vertical-
 #testCentre{position:fixed;inset:0;z-index:18;pointer-events:none;color:#ecfbff;text-transform:uppercase;font:800 14px/1.2 system-ui}
 #testCentre header,#testCentre footer{position:absolute;left:50%;transform:translateX(-50%);width:min(690px,96vw);pointer-events:auto;background:linear-gradient(110deg,#041126ee,#0b2542ec);border:1px solid #50ddeb66;border-radius:12px;box-sizing:border-box;padding:8px}
 #testCentre header{top:max(6px,env(safe-area-inset-top));display:flex;align-items:center;justify-content:space-between;letter-spacing:.09em;padding-left:14px}
-#testCentre strong{color:#64faff;margin-left:10px}
+#testCentre #rigVehicle{flex:0 1 190px;margin:0 6px;cursor:pointer;touch-action:manipulation;background:#0a2642;color:#64faff;border:1px solid #50dfee88;border-radius:5px;font-weight:900;text-transform:uppercase;text-align:center}
+@media(max-width:400px){#testCentre header{font-size:10px;white-space:nowrap}#testCentre #rigVehicle{font-size:11px}}
 #testCentre footer{bottom:max(6px,env(safe-area-inset-bottom));display:grid;gap:6px}
 #testCentre .rigBar{display:flex;gap:6px;align-items:center}
 #testCentre :is(button,select,label){flex:1;min-width:0;margin:0;width:auto;font-size:12px;padding:9px 4px;touch-action:none}
@@ -12569,6 +12570,7 @@ function hydroRunner(ship,rear){
       oval(light,side*.75,.215,.48,.022,.031,.57);
     }
     if(wide)for(let j=0;j<3;j++)oval(carbon,side*.48,.268,(j-1)*.38,.13,.065,.31);
+    if(ship.model===18&&!rear)oval(carbon,side*.46,1,.48,.13,.18,1.08);
     axle(trim,side*.433,1,0,.185,.1);
     axle(steel,side*.492,1,0,.118,.032);
     axle(carbon,side*.513,1,0,.075,.018);
@@ -14040,12 +14042,18 @@ if($===29){
           }
           pipe(primary,.152,[.48,2.29,2.17],[.55,2.21,2.89],[.56,2.21,3.36]);
         }else if(dune){
-          // Raked blade forks pick up the bottom of the front ring.
-          pipe(black,.136,[.46,1.54,-1.51],[.64,1.26,-2.67],[.64,-.51,front]);
-          panel(ember,.653,.14,[front-.12,-.54],[front+.13,-.59],[-2.55,1.02],[-2.87,1.11]);
-          panel(iron,.74,.047,[-3.22,-.38],[-3.09,-.27],[-2.61,.92],[-2.7,.96]);
-          pipe(H,.061,[.72,-.42,front],[.72,.98,-2.78],[.51,1.58,-2.26]);
-          for(const [z,y] of [[front,-.48],[-2.73,.99]])bolt(black,.75,y,z,.069);
+          // Carry the hubless front wheel on a short trailing arc, clear of the bore.
+          const bearing=front+.96;
+          pipe(iron,.096,[.45,1.49,-1.48],[.49,1.23,-2.04],[.49,.99,-2.27],[.49,.33,bearing]);
+          panel(black,.49,.115,[-2.34,.81],[-2.14,1.28],[-1.57,1.5],[-1.87,1.04]);
+          panel(ember,.557,.025,[-2.3,.86],[-2.12,1.23],[-1.79,1.36],[-2.06,1.15]);
+          const arc=Array.from({length:9},(_,k)=>{
+            const angle=(k-4)*.125;
+            return [.46,fr-.83+.96*Math.sin(angle),front+.96*Math.cos(angle)];
+          });
+          pipe(black,.092,...arc);
+          pipe(ember,.026,...arc.map(([,y,z])=>[.55,y,z]));
+          bolt(iron,.55,.33,bearing,.115);bolt(black,.59,.33,bearing,.067);
           pipe(black,.087,[.34,1.55,-1.32],[.65,1.86,-1.22],ridingPoses[$].grip);
           panel(primary,.56,.22,[-2.1,1.1],[-1.61,1.49],[-.53,1.51],[-1.23,.46],[-1.87,.22]);
           panel(ember,.69,.044,[-1.96,.97],[-1.4,1.35],[-1.02,1.38],[-1.73,.85]);
@@ -17113,8 +17121,8 @@ function distantBody(ship,model,colour){
           continue;
         }
         if(model===18){
-          body.quad(at(-3.5,-.54),at(-3.25,-.59),at(-2.5,1.2),at(-2.83,1.2),0xff5725);
-          body.quad(at(-2.83,1.2),at(-1.27,1.53),at(-1.42,1.09),at(-2.53,.91),colour);
+          body.quad(at(-2.51,.28),at(-2.34,.28),at(-2.04,1.2),at(-2.24,1.2),0xff5725);
+          body.quad(at(-2.24,1.2),at(-1.27,1.53),at(-1.42,1.09),at(-2.3,.91),colour);
           body.quad(at(.43,.48),at(3.33,.14),at(3.33,-.21),at(.76,-.29),0x393c42);
           continue;
         }
@@ -20607,6 +20615,7 @@ onkeydown=event=>{
     }
     return;
   }
+  if(testRig&&event.target?.tagName==="SELECT"&&event.code!=="Escape")return;
   if(testRig&&["Escape","KeyP","KeyE","KeyB","ArrowLeft","ArrowRight","KeyA","KeyD"].includes(event.code)){
     if(["INPUT","SELECT"].includes(event.target?.tagName)&&event.code.startsWith("Arrow"))return;
     event.preventDefault();
@@ -22478,15 +22487,15 @@ function closeTestCentre(){
 function openTestCentre(){
   stopSoundCheck();
   const lab=pl("testCentre"),bike=!!bikeAxles[le];
-  const choices=[[3,"Compact"],[1,morphSpecs[le][0]+" · "+morphLabels[morphSpecs[le][1]]],[2,"Speed"]];
-  if(bike)choices.unshift([4,wheelFit(le).sleds?"Hydro · Wheels":"Hydro sleds"]);
+  let choices;
   const state=testRig={orbit:bm,mode:bike?4:3,on:false,wind:true,size:100,speed:65,response:100};
   bm=0;clearRigInput();previewBoostEnd=previewSoundEnd=-1;
   pl("garageBox").hidden=true;lab.hidden=false;
-  lab.innerHTML='<header><div>TEST CENTRE <strong>'+de[le][0]+'</strong></div><button id="rigDone">Done</button></header>'+
+  lab.innerHTML='<header><span>TEST CENTRE</span><select id="rigVehicle" aria-label="Select vehicle" title="Select vehicle">'+
+    garageOrder.map(id=>'<option value="'+id+'">'+de[id][0]+'</option>').join("")+'</select><button id="rigDone">Done</button></header>'+
     '<footer><div class="rigBar"><button id="rigWind">Wind</button><div class="rigDial">'+
     '<button id="rigPrev" aria-label="Previous EVO">‹</button><select aria-label="EVO type" id="rigMode">'+
-    choices.map(([mode,label])=>'<option value="'+mode+'">'+label+'</option>').join("")+
+
     '</select><button id="rigNext" aria-label="Next EVO">›</button></div>'+
     '<button id="rigEvo">EVO</button><button id="rigSave">Use in race</button></div>'+
     '<div class="rigBar">'+[["Speed",0,100,65],["Size",60,125,100],["Response",50,150,100]].map(([key,min,max,value])=>
@@ -22515,6 +22524,21 @@ function openTestCentre(){
     b.onpointerdown=e=>{b.setPointerCapture?.(e.pointerId);state[key.toLowerCase()]=true};
     b.onlostpointercapture=b.onpointerup=b.onpointercancel=()=>state[key.toLowerCase()]=false;
   }
+  function refreshVehicle(){
+    pl("rigVehicle").value=le;
+    choices=[[3,"Compact"],[1,morphSpecs[le][0]+" · "+morphLabels[morphSpecs[le][1]]],[2,"Speed"]];
+    if(bikeAxles[le])choices.unshift([4,wheelFit(le).sleds?"Hydro · Wheels":"Hydro sleds"]);
+    else if(state.mode===4)state.mode=3;
+    pl("rigMode").innerHTML=choices.map(([mode,label])=>'<option value="'+mode+'">'+label+'</option>').join("");
+    update();
+  }
+  pl("rigVehicle").onchange=e=>{
+    const model=+e.target.value;
+    if(!garageOrder.includes(model)||model===le)return;
+    clearRigInput();jetPointer=null;
+    pickChassis(model);refreshGarage();refreshVehicle();
+    e.target.blur?.();
+  };
   pl("rigDone").onclick=closeTestCentre;
   function previewMode(mode){state.mode=mode;state.on=true;update()}
   function cycle(step){
@@ -22535,7 +22559,7 @@ function openTestCentre(){
   pl("rigReset").onclick=()=>{
     bm=0;clearRigInput();jetPointer=null;previewBoostEnd=previewSoundEnd=-1;Object.assign(state,{wind:true,speed:65,size:100,response:100,on:false});update();
   };
-  update();
+  refreshVehicle();
 }
 // A qualitative flow display. Streamlines split over the roof or around
 // the projected sides and relax into a turning wake behind the tail.
