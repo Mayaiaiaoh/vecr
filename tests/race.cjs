@@ -2897,7 +2897,7 @@ function exerciseApex(){
 }
 
 function exerciseVehicles(){
-  assert.equal(paintNames[conceptPaint[18]],"Titanium");
+  assert.equal(paintNames[conceptPaint[18]],"Carbon");
   assert.equal(paintNames[conceptPaint[20]],"Midnight");
   assert.equal(garagePaint.length,49);
   assert.equal(new Set(garagePaint).size,49);
@@ -3281,7 +3281,7 @@ function exerciseVehicles(){
   pickChassis(24);assert.equal(garagePaint[Uc],"#79ed23");
   pickChassis(16);assert.equal(garagePaint[Uc],"#c50c18");
   assert.equal(conceptPaint[16],conceptPaint[19]);
-  pickChassis(18);assert.equal(garagePaint[Uc],"#777f91");pickChassis(19);
+  pickChassis(18);assert.equal(garagePaint[Uc],"#202226");pickChassis(19);
   assert.equal(garagePaint[Uc],"#c50c18");
   pickChassis(20);assert.equal(garagePaint[Uc],"#111527");
   pickChassis(previous);assert.equal(Uc,original);
@@ -3913,6 +3913,16 @@ function exerciseRiviera(){
   const clouds=window.lastScene.getObjectByName("Ardennes cloud cover");
   assert(clouds.position.y>=Math.max(...track.ribbon.map(t=>t.pos.y))+329);
   const camera=window.lastCamera.clone(),scene=window.lastScene;
+  const display=scene.getObjectByName("Falmouth race display");
+  assert(display&&display.parent.name==="Falmouth start gantry");
+  const sky=scene.children.find(obj=>obj.userData.motion);
+  const map=display.material.map,version=map.version;
+  sky.userData.motion(1,track[11].pos,El,"count",2);
+  sky.userData.motion(1.3,track[11].pos,El,"race",0);
+  assert(map.version>=version+2);
+  assert.equal(gridMessage("count",El),"START");
+  assert.equal(gridMessage("race",{s:12}),"GO !");
+  assert.equal(gridMessage("race",{s:track.length,crossings:raceLaps()}),"FINISH");
   const {x,y,z}=packetSite;
   for(const aspect of [16/9,9/16])for(const t of [3,3.7,4.4,5.1,5.79]){
     camera.aspect=aspect;flyover={t};gridTour(camera,track,El,0);
@@ -4726,6 +4736,50 @@ function exerciseTunnel(){
     assert(!testRig&&window.lastScene.name==="Garage studio");
     assert.equal(morphMode,original);
   }
+  for(let model=0;model<de.length;model++){
+    if(!adjustableWheels(model))continue;
+    const fit=wheelFit(model);
+    for(const wheel of [1,2])for(const tyre of [0,1]){
+      Object.assign(fit,{wheel,tyre});
+      const bike=Qr(model,"#23ddff",1);
+      assert(bike.wheels.length>0);
+      for(const axle of bike.wheels)assert(axle.roll.getObjectByName(wheelMenu.wheel[wheel]+" · "+wheelMenu.tyre[tyre]));
+      Mm(bike.body);
+    }
+    if(bikeAxles[model])for(const sled of [0,1,2]){
+      Object.assign(fit,{sled,sleds:true});
+      const bike=Qr(model,"#23ddff",1);
+      for(const {runner,roll} of bike.hydro){
+        assert(runner.visible&&!roll.visible);
+        const hull=new t$().setFromObject(runner);
+        assert(hull.max.z-hull.min.z>2.9&&hull.max.x-hull.min.x>.9);
+        assert(runner.children.some(m=>m.material.color.getHex()===0x23ddff));
+      }
+      hydroDrive(bike,true,1);assert(bike.wheels.every(w=>w.roll.visible));
+      hydroDrive(bike,false,1);assert(bike.wheels.every(w=>!w.roll.visible));
+      Mm(bike.body);
+    }
+    wheelFits.delete(model);
+  }
+  pickChassis(18);Tr();paintPart=4;Tr();
+  const store=localStorage,saved=new Map();
+  localStorage={getItem:key=>saved.get(key)??null,setItem:(key,value)=>saved.set(key,value)};
+  pl("fitwheel1").onclick();pl("fittyre1").onclick();pl("fitsleds1").onclick();pl("fitsled2").onclick();
+  wheelFits.delete(18);
+  assert.deepEqual(wheelFit(18),{sleds:true,wheel:1,tyre:1,sled:2});
+  assert.equal(evoTarget(18,"sled"),"Wheels");
+  assert.equal(wheelFit(19).sleds,false);
+  localStorage=store;wheelFits.delete(18);paintPart=0;Tr();
+  openTestCentre();Vm+=.1;f2(.05);
+  pl("rigNext").onclick();assert(testRig.on&&testRig.mode===3);
+  pl("rigPrev").onclick();assert(testRig.mode===4&&morphMode===original);
+  assert(!ln.fireMenuJets(0,0));
+  const target=new hi(0,1.3,0).project(window.lastCamera);
+  assert(ln.fireMenuJets((1+target.x)*innerWidth/2,(1-target.y)*innerHeight/2));
+  assert(previewBoostEnd>Vm+.7);
+  pl("rigReset").onclick();assert(previewBoostEnd<Vm);
+  closeTestCentre();
+  console.log("Wheel and sled profiles, paint, reverse conversion, quick cycling and boost picking passed");
   pickChassis(16);Tr();openTestCentre();pl("rigSave").onclick();assert.equal(morphMode,4);
   closeTestCentre();Qi=5;Ne=false;an(false);beginCountdown();_l="race";Fe=4;El.energy=0;
   El.s=qi.findIndex(t=>t.seaLane);assert(El.s>0);
