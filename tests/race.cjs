@@ -3832,7 +3832,19 @@ function exerciseRiviera(){
   }
   assert(peak<3.72&&pace<183);
   assert(track.some(t=>t.limit===36));
-  assert(roadLimit(track,432,true)<3);
+  assert(Math.abs(track[11].m-54)<.1);
+  assert(track.ribbon[track.finishIndex].pos.distanceTo(track[11].pos)<.001);
+  for(let slot=1;slot<=16;slot++){
+    const t=track.sample(sa(slot,track).s);
+    assert(track.ribbon[track.offsets[Math.floor(track.rowAt(sa(slot,track).s))]].deck);
+    assert(t.width*De/falScale>5.4);
+  }
+  for(let m=115;m<=300;m+=2)assert(track.sample(track.toTick(m)).width*De/falScale>6.4);
+  const hairpin=track.toTick(3616);
+  const apex=Math.min(...track.filter(t=>Math.abs(t.m-3616)<25).map(t=>t.limit));
+  console.log("Penmere apex",apex);
+  assert(apex<3.72);
+  for(const [i,row] of track.rows.entries())if(row[7])assert(row[5]>=falData.road[i][5]);
   console.log("Falmouth boosted heading rate",peak,"rad/s, speed-limit lap",pace,"seconds");
   const edge=(j,x)=>falPoint(track.ribbon[(j+track.ribbon.length)%track.ribbon.length],x);
   for(const [i,t] of track.ribbon.entries()){
@@ -3845,11 +3857,11 @@ function exerciseRiviera(){
   }
   const savedView=en;
   setPresentation("vehicleCamera",true);
-  // Both steering directions at the sharp bend near tick 433, including full lock.
+  // Both steering directions at the sharp bend near 3616 m, including full lock.
   for(const name of ["Far","Wide","Close","Chase"]){
     xm(Oc.indexOf(name));
     for(const side of [-1,1])for(let j=-12;j<=12;j++){
-      El.s=433+j*.1;El.x=side*.68;El.noseYaw=side*.39;
+      El.s=hairpin+j*.1;El.x=side*.68;El.noseYaw=side*.39;
       f2(1/60);
       const ship=window.testShip;
       const behind=window.lastCamera.position.clone().sub(ship.group.position);behind.y=0;
@@ -3890,6 +3902,32 @@ function exerciseRiviera(){
     El.noseYaw=0;El.followPose=null;
   }
   xm(savedView);
+  const clouds=window.lastScene.getObjectByName("Ardennes cloud cover");
+  assert(clouds.position.y>=Math.max(...track.ribbon.map(t=>t.pos.y))+329);
+  const camera=window.lastCamera.clone(),scene=window.lastScene;
+  const {x,y,z}=packetSite;
+  for(const aspect of [16/9,9/16])for(const t of [3,3.7,4.4,5.1,5.79]){
+    camera.aspect=aspect;flyover={t};gridTour(camera,track,El,0);
+    assert(pl("tourTitle").textContent.includes("Packet Monument"));
+    camera.updateProjectionMatrix();camera.updateMatrixWorld(true);
+    const dome=scene.children.find(obj=>obj.userData.motion);
+    dome.userData.motion(t,camera.position,El,"count",0);
+    scene.updateMatrixWorld(true);
+    for(const height of [.1,4.8,9.66]){
+      const point=new hi(x,y+height,z).multiplyScalar(falScale).project(camera);
+      assert(Math.abs(point.x)<.8&&Math.abs(point.y)<.9&&point.z<1);
+      if(height===.1)continue;
+      const target=new hi(x,y+height-.15,z).multiplyScalar(falScale);
+      const probe={ray:new Tt(camera.position,target.clone().sub(camera.position).normalize()),
+        near:0,far:camera.position.distanceTo(target)-falScale};
+      scene.traverseVisible(mesh=>{
+        if(!mesh.isMesh||mesh===dome) return;
+        const hits=[];mesh.raycast(probe,hits);
+        assert(!hits.length,"Monument blocked at "+t+" by "+mesh.name+" at "+hits[0]?.distance);
+      });
+    }
+  }
+  flyover=null;
   console.log("Falmouth steering, framing and level chase horizon passed");
   const pair=re.slice(0,2);
   for(const m of [553,615,6078]){

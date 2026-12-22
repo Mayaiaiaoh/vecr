@@ -5543,7 +5543,7 @@ void main() {
 // cameras and rails together. Timing, route labels and HUD remain in metres.
 // Increase the world scale uniformly so the hulls occupy less street width
 // without shifting mapped buildings, the passage or distance markers.
-const falScale=6.25;
+const falScale=6.25,packetSite={x:-478.8,y:21.3,z:-258.9};
 // Distances along the survey. Keep the covered stretches away from the
 // original High Street link, charge lanes and waterfront viewpoints.
 const falPassages=[
@@ -5552,24 +5552,70 @@ const falPassages=[
 ];
 function falPassage(m){return falPassages.find(p=>m>=p.from&&m<p.to)}
 let falData;
+// Round the exposed bridge bends before measuring arc length. Leave the
+// surveyed elevation, buildings and distance-based landmarks in place.
+function falBridgeRows(source){
+  const rows=source.slice(),n=rows.length;
+  const ramp=x=>{const t=h$(x,0,1);return t*t*(3-2*t)};
+  for(let j=-44;j<=202;j++){
+    const i=(j+n)%n,a=source[i],r=rows[i]=a.slice();
+    const blend=ramp((j-30)/30)*ramp((202-j)/32);
+    for(const axis of [0,2]){
+      let delta=0;
+      for(let k=-24;k<=24;k++)delta+=(source[(i+k+n)%n][axis]-a[axis])*(25-Math.abs(k));
+      r[axis]+=blend*delta/625;
+    }
+    const widen=ramp((j+44)/23)*ramp((202-j)/32);
+    const target=5.45+1.05*ramp((j-30)/32);
+    r[5]+=widen*Math.max(0,target-r[5]);
+  }
+  // Carry the approach further out over the quay before turning inland.
+  for(let j=282;j<=326;j++){
+    const a=source[j],r=rows[j]=a.slice();
+    const blend=ramp((j-282)/20)*ramp((326-j)/16);
+    for(const axis of [0,2]){
+      let delta=0;
+      for(let k=-10;k<=10;k++)delta+=(source[j+k][axis]-a[axis])*(11-Math.abs(k));
+      r[axis]+=blend*(delta/121+(axis===0?-1:4.35));
+    }
+    r[5]+=blend*Math.max(0,3.45-r[5]);
+  }
+  // Feather the extra width across each abutment and keep the harbour
+  // straight at a constant width through the lap seam.
+  for(let j=0;j<n;j++){
+    let weight=0;
+    for(let k=-14;k<=14;k++)if(source[(j+k+n)%n][7])weight+=15-Math.abs(k);
+    if(!weight)continue;
+    const r=rows[j]=rows[j].slice();
+    const target=j>=1180&&j<3275?3.9:5.45;
+    r[5]+=weight/225*Math.max(0,target-r[5]);
+  }
+  for(let j=30;j<=326;j++){
+    if(j>202&&j<282)continue;
+    const a=rows[j-1],b=rows[j+1],x=b[0]-a[0],z=b[2]-a[2],length=Math.hypot(x,z);
+    rows[j][3]=-z/length;rows[j][4]=x/length;
+  }
+  return rows;
+}
 function falmouthCircuit(){
-  const data=falData??=rivieraData(),rows=data.road,N=rows.length,L=data.metres;
+  const data=falData??=rivieraData(),rows=falBridgeRows(data.road),N=rows.length,L=data.metres;
   const count=3120,dist=new Float64Array(N+1),wrap=j=>(j%N+N)%N;
   for(let j=0;j<N;j++){
     const a=rows[j],b=rows[wrap(j+1)];
     dist[j+1]=dist[j]+Math.hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2]);
   }
   const step=dist[N]/count;
-  // Row 0 is the finish line. VECR starts the staggered grid behind tick 11.
+  // Keep tick 11 under the gantry, 54 metres along the bridge.
+  const startRow=30,startDistance=dist[startRow];
   function rowAt(s){
-    const d=((s-11)%count+count)%count*step;
+    const d=(startDistance+((s-11)%count+count)%count*step)%dist[N];
     let lo=0,hi=N;
     while(hi-lo>1){const m=(lo+hi)>>1;if(dist[m]<=d)lo=m;else hi=m}
     return lo+(d-dist[lo])/(dist[hi]-dist[lo]);
   }
   const toTick=m=>{
     const q=m/L*N,j=Math.floor(q);
-    return (11+(dist[j]+(dist[j+1]-dist[j])*(q-j))/step)%count;
+    return (11+(dist[j]-startDistance+(dist[j+1]-dist[j])*(q-j))/step)%count;
   };
   // Raised outside line and gentler inside shoulder. Fade out at low ceilings.
   const banks=rows.map((p,j)=>{
@@ -5687,7 +5733,7 @@ function falmouthCircuit(){
   }
   for(let j=0;j<count*2;j++)at(j).limit=Math.min(at(j).limit,Math.sqrt(at(j-1).limit**2+24));
   Object.assign(track,{riviera:true,gp:true,step:L/count,worldStep:step*falScale,gridStep:step*falScale,
-    sample,ribbon,offsets,rowAt,toTick,zones:[]});
+    sample,ribbon,offsets,rowAt,toTick,rows,finishIndex:offsets[startRow],zones:[]});
   data.charge.forEach(([from,to],i)=>{
     const side=i%2?1:-1,start=Math.round(toTick(L*from/data.lineCount)),end=Math.round(toTick(L*to/data.lineCount));
     const lane={start,end,side,x:side*.53};
@@ -5885,7 +5931,7 @@ function falSky(dome){
 function falmouthWorld(scene,D,track){
  const T={Color:ol,SRGBColorSpace:Wi,RepeatWrapping:gt,BufferGeometry:$i,
  Float32BufferAttribute:yl,MeshBasicMaterial:ji,DoubleSide:pi,Mesh:Si,ShaderMaterial:ke,PlaneGeometry:He};
- const R=D.road,N=R.length,L=D.metres,land=D.landscape;
+ const R=track.rows,N=R.length,L=D.metres,land=D.landscape;
  const root=new ni();root.scale.setScalar(falScale);scene.add(root);root.name="Falmouth • VASTA";
  const C=ol,TAU=Math.PI*2,clamp=h$;
 let seed=17
@@ -6028,6 +6074,26 @@ function brick(c,w,h){
    return true;
  }
  for(let [key,ring,dx,dz,lo,hi,mode,name,paintColor,j,triangles] of D.buildings){
+ // Move the whole frontage together where a broader deck reaches it.
+ if(mode!=="below deck"&&mode!=="arcade"&&mode!=="tunnel"&&R[j]!==D.road[j]){
+   for(let pass=0;pass<4;pass++){
+     let push=0,mx=0,mz=0;
+     for(let k=j-25;k<=j+25;k++){
+       const i=(k+N)%N,[x,y,z,,,width]=R[i];
+       if(R[i]===D.road[i]||hi<y-.3||lo>y+4)continue;
+       for(let q=0;q<ring.length;q++){
+         const [a,b]=ring[q],[c,d]=ring[(q+1)%ring.length],u=c-a,v=d-b;
+         const t=clamp(((x-a-dx)*u+(z-b-dz)*v)/(u*u+v*v||1),0,1);
+         const vx=a+dx+u*t-x,vz=b+dz+v*t-z,dist=Math.hypot(vx,vz);
+         if(dist>0&&width+.65-dist>push){
+           push=width+.65-dist;mx=vx/dist;mz=vz/dist;
+         }
+       }
+     }
+     if(push<.001)break;
+     dx+=mx*push;dz+=mz*push;
+   }
+ }
  register(ring[0][0]+dx,ring[0][1]+dz,()=>{
  let p=ring.map(([x,z])=>[x+dx,z+dz]),[x,z]=p[0],a=R[j],d=Math.hypot(x-a[0],z-a[2]),arc=mode==='arcade'||mode==='tunnel',low=mode==='below deck',color=palette[key%palette.length]
  let b=batch(x,z),fac=batch(x,z,wall),top=p.map(([x,z])=>[x,hi,z])
@@ -6293,9 +6359,18 @@ function brick(c,w,h){
    face(b,q,c);for(let i=0;i<4;i++){let j=(i+1)%4;face(b,[p[i],p[j],q[j],q[i]],c,.7+i*.09)}
  }
  // The Moor, Pendennis ramparts, lookout tower and harbour cranes.
- for(let k=0;k<4;k++)pole(-478.8,21.3+k*.38,-258.9,2.4-k*.3,.45,'#b7a895',2.4-k*.3,4)
- pole(-478.8,22.8,-258.9,1.24,2.1,'#9e9480',1.24,4);
- pole(-478.8,24.9,-258.9,.78,5.8,'#dfcfb0',.38,4);
+ {
+   const {x,y,z}=packetSite;
+   for(let k=0;k<4;k++)pole(x,y+k*.38,z,2.4-k*.3,.45,'#b7a895',2.4-k*.3,4);
+   pole(x,y+1.5,z,1.24,2.1,'#9e9480',1.24,4);
+   for(const sx of [-1,1])for(const sz of [-1,1]){
+     const panel=(u,h)=>[x+sx*(.63+u),y+h,z+sz*(.63-u)];
+     face(batch(x,z),[panel(-.42,1.9),panel(.42,1.9),panel(.42,3.35),panel(-.42,3.35)],'#534e43');
+   }
+   pole(x,y+3.55,z,1.4,.25,'#cabeab',1.32,4);
+   for(let i=0;i<3;i++)pole(x,y+3.8+i*1.8,z,.84-i*.15,1.78,'#dfcfb0',.69-i*.15,4);
+   pole(x,y+9.18,z,.39,.48,'#eee1c8',0,4);
+ }
  pole(1316,33,636,35,19,'#947e68',30,16);
  pole(1316,52,636,14,14,'#b79c7b',14,20);
  for(let i=0;i<24;i++){
@@ -6479,7 +6554,7 @@ function falmouthDeck(scene,track,sky,point,enabled,boost,pickup,combo,signs,cha
     for(let j=start;j<Math.min(n,start+144);j++){
       const t=get(j),a=tones[j],b=tones[(j+1)%n];
       deck.strip(j,[a,a,b,b]);
-      const s=track.toTick(t.m),tile=track[Math.floor(s)],s2=j===n-1?11:track.toTick(get(j+1).m);
+      const s=track.toTick(t.m),tile=track[Math.floor(s)],s2=track.toTick(get(j+1).m);
       for(const side of [-1,1]){
         if(t.deck&&get(j+1).deck){
           const crown=(i,h)=>at(i,side*15,1.6+arches[i%n]*2.25+h);
@@ -6507,7 +6582,7 @@ function falmouthDeck(scene,track,sky,point,enabled,boost,pickup,combo,signs,cha
         const v=(tile.pickup.part+s%1)/2;
         paint(items,tile.pickup.lane,3.15,v,v+(s2-s)/2);
       }
-      if(j<2)for(let k=-10;k<10;k++)finish.quad(at(j,k*1.5,.08),at(j,(k+1)*1.5,.08),at(j+1,(k+1)*1.5,.08),at(j+1,k*1.5,.08),(j+k)%2?0xffffff:0x101719);
+      if(j>=track.finishIndex&&j<track.finishIndex+2)for(let k=-10;k<10;k++)finish.quad(at(j,k*1.5,.08),at(j,(k+1)*1.5,.08),at(j+1,(k+1)*1.5,.08),at(j+1,k*1.5,.08),(j+k)%2?0xffffff:0x101719);
     }
     deck.mesh(scene,asphalt);markBarrier(rail.mesh(scene));
     for(const side of [-1,1]){
@@ -16193,7 +16268,8 @@ function radianceWorld(renderer,scene,dome,track,id,ships){
 
   }
   const showers=!!endurance||showerTracks.includes(id)||conditions().weather===2,dryFog=scene.fog.density;
-  const clouds=showers||id===31?ardennesClouds(scene):null;
+  const summit=track.riviera?track.ribbon.reduce((y,t)=>Math.max(y,t.pos.y),0):0;
+  const clouds=showers||id===31?ardennesClouds(scene,summit):null;
   const rain=showers?weatherField(scene,false):id===1||id===3?weatherField(scene,id===1,id===3):null;
   const lightProfiles=[
     [0xffffff,0xffffff,1,1],[0xffb886,0xffcfa4,.8,.87],[0xfff6ea,0xffffff,1.11,1.03],
@@ -16425,7 +16501,7 @@ function roadDeck(track,point){
   };
 }
 // Separate cloud deck so the mountains remain stationary in the panorama.
-function ardennesClouds(scene){
+function ardennesClouds(scene,summit=0){
   let seed=883;
   const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296);
   const texture=Xe(512,512,ctx=>{
@@ -16445,11 +16521,12 @@ function ardennesClouds(scene){
   });
   texture.repeat.set(3,3);
   const deck=zl(scene,new He(4500,4500),new ji({map:texture,side:pi,transparent:true,
-    forceSinglePass:true,depthWrite:false,fog:false}),0,330,0);
+    forceSinglePass:true,depthWrite:false,fog:false}),0,summit+330,0);
   deck.rotation.x=-Math.PI/2;deck.renderOrder=-5;deck.name="Ardennes cloud cover";
   const storm=new ol(0x657990);
   return (camera,time,cloud)=>{
     deck.position.x=camera.x;deck.position.z=camera.z;
+    if(summit)deck.position.y=Math.max(summit+330,camera.y+160);
     texture.offset.set((camera.x/1500-time*.003)%1,(-camera.z/1500+time*.001)%1);
     deck.material.opacity=.32+.65*cloud;
     deck.material.color.setScalar(1).lerp(storm,cloud);
@@ -21054,7 +21131,7 @@ function readRun(id){
   if(!trial?.daily&&trialCache.has(id))return trialCache.get(id);
   let run;
   try{run=JSON.parse(localStorage.getItem(trialKey(id)))}catch{return null}
-  if(trial?.daily&&(run?.day!==trial.daily.day||run?.model!==le||run?.id!==id||((id===0||id===5)&&run.route!==timeKey(id))))return null;
+  if(trial?.daily&&(run?.day!==trial.daily.day||run?.model!==le||run?.id!==id||((id===0||id===5||id===31)&&run.route!==timeKey(id))))return null;
   if(!validTrace(run))return null;
   if(!trial?.daily)trialCache.set(id,run);return run;
 }
@@ -21373,7 +21450,7 @@ function an($,cup=null){
   qualifiedGrid=null;seriesOrder=[];nextGrid=[];rivalId=-1;duels=Pr.map(()=>0);Ha=Um();Oe=$,st=$?seasonOrder[0]:Qi,dt=0,u6=Pr.map(()=>0),Qi=st,Om()}// Personal circuit records, shared by single races and championship rounds.
 const circuitBooks=new Map();
 let temporaryRecords=false;
-function timeKey(id){return "vecr.times.1."+id+(id===0?".breakwater":id===4?".bus":id===6?".panorama":id===2?".nordschleife":id===1?".summit":id===3?".grand":id===5?".azure-lagoon":id===9?".paced":id===8?".sound":id===7?".star-plaza":"")}
+function timeKey(id){return "vecr.times.1."+id+(id===0?".breakwater":id===4?".bus":id===6?".panorama":id===2?".nordschleife":id===1?".summit":id===3?".grand":id===5?".azure-lagoon":id===31?".bridge":id===9?".paced":id===8?".sound":id===7?".star-plaza":"")}
 function saveBests(id,book){
   try{localStorage.setItem(timeKey(id),JSON.stringify(book));return true}
   catch{temporaryRecords=true;return false}
@@ -21403,7 +21480,7 @@ function circuitBook(id){
       if(Array.isArray(data.top?.[type]))for(const row of data.top[type])retain(type,row?.time,row?.tag,row?.date);
     }
     const legacy=[];
-    if(id!==0&&id!==6&&id!==4&&id!==5)for(let grid=1;grid<=8;grid++)for(let level=0;level<3;level++)for(const items of [true,false]){
+    if(id!==0&&id!==6&&id!==4&&id!==5&&id!==31)for(let grid=1;grid<=8;grid++)for(let level=0;level<3;level++)for(const items of [true,false]){
       const key=(id===2?"nordschleife-grid-":id===3?"grand-grid-":id===9?"paced-grid-":id===8?"sound-grid-":"grid-")+[grid,id,level,items].join("-");
       const time=Number(localStorage.getItem(key));
       if(time>0&&Number.isFinite(time)){retain("race",time);legacy.push(key)}
@@ -22181,6 +22258,15 @@ function gridTour(cam,track,craft,dt){
     caption.textContent="Kairo Casino · Double spiral";
     return;
   }
+  if(track.riviera&&view===1){
+    const u=calmFX?.5:(t-3)/2.8,angle=-1.48+u*1.45;
+    const {x,y,z}=packetSite,radius=cam.aspect<1?15:12;
+    cam.position.set(x+radius*Math.sin(angle),y+9-5*u,z-radius*Math.cos(angle)).multiplyScalar(falScale);
+    cam.up.copy(pm);cam.lookAt(new hi(x,y+4.9,z).multiplyScalar(falScale));
+    cam.fov=cam.aspect<1?57:54;
+    caption.textContent="Packet Monument · The Moor";
+    return;
+  }
   if(Qi===5&&view===1){
     const u=calmFX?.5:(t-3)/2.8;
     cam.position.set(-395,178-63*u,(u-.5)*230);
@@ -22191,7 +22277,7 @@ function gridTour(cam,track,craft,dt){
   }
   if(shot.choice===undefined){
     const crossing=track.findIndex(tile=>tile.crossing);
-    shot.choice=track.riviera?track.toTick(6050):crossing>=0?crossing:Math.floor(track.length*.3);
+    shot.choice=crossing>=0?crossing:Math.floor(track.length*.3);
   }
   const choice=shot.choice;
   const j=view===0?11:view===1?choice:0;
@@ -22204,7 +22290,7 @@ function gridTour(cam,track,craft,dt){
   cam.lookAt(view===1?subject.clone().addScaledVector(tile.f,48):subject.clone().add(new hi(0,1,0)));
   cam.fov=view===0?56:62;craft.visible=true;
   pl("tourTitle").textContent=view===0?Je[Qi][0]:
-    view===1?(track.riviera?"High Street":tile.sector||Je[Qi][0]):de[le][0]+"  /  P"+El.slot;
+    view===1?(tile.sector||Je[Qi][0]):de[le][0]+"  /  P"+El.slot;
 }
 function endTour(){
   flyover=null;pl("tourBar").hidden=true;
