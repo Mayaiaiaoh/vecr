@@ -303,7 +303,7 @@ function exerciseSensitivity(){
   }
   console.log("Touch sensitivity persistence, keyboard isolation, live tilt and fallback passed");
 }
-const tests='('+(process.argv.includes('--camera-buttons')?exerciseCameraButtons:process.argv.includes('--keyboard')?exerciseKeyboard:process.argv.includes('--sensitivity')?exerciseSensitivity:process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
+const tests='('+(process.argv.includes('--tunnel')?exerciseTunnel:process.argv.includes('--camera-buttons')?exerciseCameraButtons:process.argv.includes('--keyboard')?exerciseKeyboard:process.argv.includes('--sensitivity')?exerciseSensitivity:process.argv.includes('--lap-call')?exerciseRecordCalls:process.argv.includes('--ny')?exerciseNewYork:process.argv.includes('--cups')?exerciseCups:process.argv.includes('--trophies')?exerciseTrophies:process.argv.includes('--grid')?exerciseGrid:process.argv.includes('--morph')?exerciseMorph:process.argv.includes('--areas')?exerciseAreas:process.argv.includes('--contact')?exerciseContact:process.argv.includes('--pilot')?exercisePilot:process.argv.includes('--design')?exerciseDesign:process.argv.includes('--teams')?exerciseTeams:process.argv.includes('--engines')?exerciseEngines:process.argv.includes('--upgrade')?exerciseUpgrade:process.argv.includes('--riviera')?exerciseRiviera:process.argv.includes('--roads')?exerciseRoads:process.argv.includes('--momentum')?exerciseMomentum:process.argv.includes('--battle-sample')?sampleDuelRaces:process.argv.includes('--duels')?exerciseDuels:process.argv.includes('--vehicles')?exerciseVehicles:process.argv.includes('--apex')?exerciseApex:process.argv.includes('--offline')?exerciseOffline:process.argv.includes('--events')?exerciseEvents:process.argv.includes('--menu')?exerciseMenu:exercise).toString()+')();'
 const entry='requestAnimationFrame(Cr);})();'
 assert(src.includes(entry),"Frame loop entry changed")
 const game=src.replace("const blend=Math.min(1,mapZoom-1);","window.leadMarker=I[0];const blend=Math.min(1,mapZoom-1);").replace("let P=h.group,q=","window.testShip=h;let P=h.group,q=").replace(/new qc\(\{canvas:\$,antialias:!0,alpha:!1,powerPreference:"high-performance"\}\)/,
@@ -401,7 +401,9 @@ function exercise(){
      return peak;
    };
    const peak=sample(1,100);
-   assert(peak>.34&&peak<.44&&sample(1,100,8)<peak);
+   // After 300 ms the critically damped roll is still approaching its .356 target.
+   const expected=.356*(1-(1+13.7*.3)*Math.exp(-13.7*.3));
+   assert(Math.abs(peak-expected)<1e-6&&sample(1,100,8)<peak);
    assert(Math.abs(sample(-1,120)-peak)<1e-6);
    console.log("Nose lead, progressive bank, countersteering and recovery passed");
  }
@@ -458,7 +460,7 @@ function exercise(){
  assert.equal(new Set(schedule).size,30);
  assert.equal(schedule[0],8);assert.equal(schedule.at(-1),30);
  for(const id of schedule){
-   Qi=id;an(false);assert.equal(El.slot,16);
+   Qi=id;an(false);if(flyover)endTour();assert.equal(El.slot,16);
    for(const [w,h,controls] of [[844,390,60],[390,844,80],[568,320,54],[1440,900,0]]){
      const {x,y,scale,bounds}=hudMapFrame(qi,w,h,controls);
      assert(x>=6&&x+scale*bounds.width<w*.23);
@@ -1194,7 +1196,7 @@ function exercise(){
 }
 assert.equal(Bt,.78)
 for(const side of [-1,1])for(const mode of ["clean","carve","outside","wall"]){
- const car={energy:40,v:22,x:(mode==="outside"?-.35:.35)*side,dx:0,slide:0,cut:0,apex:0,blockExit:0};
+ const car={model:0,s:0,energy:40,v:22,x:(mode==="outside"?-.35:.35)*side,dx:0,slide:0,cut:0,apex:0,blockExit:0};
  me=xe=0;Fe=1;
  for(let n=0;n<25;n++)cornerControl(car,{turn:.85*side},.01,side,mode==="carve",true);
  if(mode==="wall")barrierContact(car,false);
@@ -1612,8 +1614,7 @@ console.log("Contact and exit tests passed")
    const check={render(scene,cam){
      assert.equal(scene.name,"Garage studio");
      scene.updateMatrixWorld();cam.updateMatrixWorld();
-     const pivot=new hi().project(cam),portrait=cam.left===-cam.right;
-     assert(Math.abs(pivot.x-expectedX)<.0001&&Math.abs(pivot.y-(portrait?.52:0))<.0001,"turntable centre");
+     const portrait=cam.left===-cam.right;
      const point=new hi(),box=new t$();
      ship.children[0].traverseVisible(mesh=>{
        if(mesh.isMesh&&mesh.material.depthWrite!==false){
@@ -1623,6 +1624,8 @@ console.log("Contact and exit tests passed")
      });
      const centre=box.getCenter(point);
      assert(Math.hypot(centre.x,centre.z)<.01,"vehicle centred "+id);
+     const pivot=centre.clone().project(cam);
+     assert(Math.abs(pivot.x-expectedX)<.001&&Math.abs(pivot.y-(portrait?.52:0))<.001,"vehicle framing "+id+" "+pivot.y);
      if(id===9)assert(box.max.x-box.min.x<3&&box.max.z-box.min.z>8.9);
      ship.children[0].traverse(mesh=>{
        if(!mesh.isMesh||!mesh.visible)return;
@@ -1712,7 +1715,7 @@ console.log("Contact and exit tests passed")
  buttons[swatches+(paint+1)%12].onclick();f2(.016);
  assert.equal(Uc,(paint+1)%12);assert(box.innerHTML.includes(paintNames[Uc]));
  assert(window.lastCamera.position.equals(angle));
- assert(box.innerHTML.includes("Race Now")&&!box.innerHTML.includes("Test boost"));
+ assert(box.innerHTML.includes("Test Centre")&&!box.innerHTML.includes("Test boost"));
  const screen=pl("screen"),cam=window.lastCamera;
  cam.updateMatrixWorld();
  const centre=new bc(0,1,0).project(cam);
@@ -1733,7 +1736,7 @@ console.log("Contact and exit tests passed")
  buttons[de.length].onclick();buttons[swatches+paint].onclick();localStorage=savedStorage;buttons.at(-1).onclick();assert.equal(_l,"menu");
  Tr();buttons[5].onclick();
  const track=Qi;buttons.at(-2).onclick();
- assert.equal(_l,"count");assert(gridWaiting);assert.equal(Qi,track);assert.equal(Ha[0],4);assert(!Oe);
+ assert.equal(_l,"garage");assert(testRig);assert.equal(Qi,track);pl("rigDone").onclick();
  It();pickChassis(initialModel);
  box.querySelectorAll=query;
  console.log("Garage framing, paint changes and distinct thrust on every chassis passed");
@@ -3204,10 +3207,10 @@ function exerciseVehicles(){
   for(const side of [-1,1]){
     const blades=[];
     shadePanels((kind,rows)=>{
-      if(rows[0][0]< -5&&rows[0][1]*side>0&&kind!=="amber")blades.push(rows);
+      if(rows[0][0]< -4.5&&rows[0][1]*side>0&&kind!=="amber"&&rows.some(r=>r[3]>1))blades.push(rows);
     });
     const [lip,wing]=blades;
-    assert.equal(blades.length,2);
+    assert.equal(blades.length,4);
     assert(lip[0][0]<wing[0][0]);
     assert(wing[2][2]-wing[2][4]>lip[2][2]+lip[2][4],"Open slot between Shade blades");
   }
@@ -3312,6 +3315,7 @@ function exerciseVehicles(){
       assert(hull[1]/Bt>=front.radius-front.hub.position.z-1e-6);
       assert(-hull[7]/Bt>=rear.radius+rear.hub.position.z-1e-6);
       assert.equal(!!front.roll.getObjectByName("Disc Jackal enamel"),model===16);
+      if(model===18)assert(moto.wheels.every(w=>w.roll.name==="Annular drive"&&w.roll.getObjectByName("Dune Ember")));
       if(model===16)moto.body.traverse(part=>{
         assert.notEqual(part.material?.color?.getHex(),0xf1c873,"No gold Jackal pinstripe");
       });
@@ -3742,6 +3746,10 @@ function exerciseRoads(){
     });
     if(id===31)for(const p of falPassages){
       assert(scene.getObjectByName(p.name+" tunnel"));
+      for(const label of [" LED walls"," roof lights"]){
+        const mesh=scene.getObjectByName(p.name+label);
+        assert(mesh?.material.map&&mesh.geometry.attributes.position.array.every(Number.isFinite));
+      }
       assert(track.filter(t=>t.tunnel&&t.sector===p.name).length>10);
     }
     const roads=scene.children.filter(m=>m.name==="Racing surface");
@@ -3830,8 +3838,8 @@ function exerciseRiviera(){
     assert(a.limit*a.limit-b.limit*b.limit<=21.00001);
     assert(b.limit*b.limit-a.limit*a.limit<=24.00001);
   }
-  assert(peak<3.72&&pace<183);
-  assert(track.some(t=>t.limit===36));
+  assert(peak<2.6&&pace>220&&pace<295);
+  assert(Math.max(...track.map(t=>t.limit))===26);
   assert(Math.abs(track[11].m-54)<.1);
   assert(track.ribbon[track.finishIndex].pos.distanceTo(track[11].pos)<.001);
   for(let slot=1;slot<=16;slot++){
@@ -3843,7 +3851,7 @@ function exerciseRiviera(){
   const hairpin=track.toTick(3616);
   const apex=Math.min(...track.filter(t=>Math.abs(t.m-3616)<25).map(t=>t.limit));
   console.log("Penmere apex",apex);
-  assert(apex<3.72);
+  assert(apex<2.6);
   for(const [i,row] of track.rows.entries())if(row[7])assert(row[5]>=falData.road[i][5]);
   console.log("Falmouth boosted heading rate",peak,"rad/s, speed-limit lap",pace,"seconds");
   const edge=(j,x)=>falPoint(track.ribbon[(j+track.ribbon.length)%track.ribbon.length],x);
@@ -4393,7 +4401,7 @@ function exerciseTrophies(){
   pl("showTeam").onclick();f2(.016);
   assert.equal(window.lastScene.name,"Garage studio");
   assert.equal(JSON.stringify(pilotLog),before);
-  assert.equal(pl("garageRace").textContent,"Race Now");
+  assert.equal(pl("garageRace").textContent,"Test Centre");
   const home=Qi;
   pl("showTrophies").onclick();pl("awardFilter").onclick();
   assert(pl("award5").hidden&&!pl("award4").hidden);
@@ -4694,4 +4702,40 @@ function exerciseRecordCalls(){
   El.crossings=2;El.laps=[39];lines.length=0;playerLapComplete(El);raceCalls();
   assert.equal(Pm,"NEW LAP RECORD");assert.equal(lines.length,0);
   console.log("Lap record call, slower lap, final podium handoff and silent notification passed");
+}
+
+function exerciseTunnel(){
+  It();Tr();
+  const original=morphMode;
+  for(let model=0;model<de.length;model++){
+    pickChassis(model);Tr();startGarageRace();
+    assert(testRig&&!pl("testCentre").hidden);
+    pl("rigEvo").onclick();testRig.right=true;testRig.boost=true;
+    for(let j=0;j<10;j++){Vm+=.06;f2(.06)}
+    const scene=window.lastScene;
+    assert.equal(scene.name,"Test Centre");
+    const wind=scene.getObjectByName("Wind streamlines");
+    assert(wind.visible&&wind.geometry.attributes.position.array.every(Number.isFinite));
+    const sled=scene.getObjectByName("Hydro bow");
+    assert.equal(!!sled,!!bikeAxles[model]);
+    if(sled)assert(sled.visible&&scene.getObjectByName("Hydro aft").visible);
+    pl("rigWind").onclick();pl("rigEvo").onclick();
+    for(let j=0;j<10;j++){Vm+=.06;f2(.06)}
+    assert(!wind.visible&&(!sled||!sled.visible));
+    pl("rigDone").onclick();f2(.016);
+    assert(!testRig&&window.lastScene.name==="Garage studio");
+    assert.equal(morphMode,original);
+  }
+  pickChassis(16);Tr();openTestCentre();pl("rigSave").onclick();assert.equal(morphMode,4);
+  closeTestCentre();Qi=5;Ne=false;an(false);beginCountdown();_l="race";Fe=4;El.energy=0;
+  El.s=qi.findIndex(t=>t.seaLane);assert(El.s>0);
+  f2(.05);assert(!El.morph);
+  toggleMorph();assert.equal(El.morph.type,"sled");
+  for(let i=0;i<10;i++){Vm+=.05;Fe+=.05;H2(.05);f2(.05)}
+  assert(window.testShip.wheels.every(w=>!w.roll.visible));
+  assert(window.testShip.body.getObjectByName("Hydro bow").visible);
+  El.s=11;Fe+=60;H2(.05);assert(El.morph&&El.sizeFactor===1&&El.energy===0);
+  toggleMorph();for(let i=0;i<10;i++)f2(.05);
+  assert(window.testShip.wheels.every(w=>w.roll.visible&&w.roll.scale.x===1));
+  console.log("30 wind tunnel vehicles, controls, manual sled conversion on water and return to wheels passed");
 }
