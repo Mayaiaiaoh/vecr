@@ -5729,11 +5729,9 @@ function falmouthCircuit(){
   const turnAt=j=>turns[(j+count)%count];
   track.forEach((t,j)=>{
     let yaw=0,grade=0;
-    t.bodyBearing=bearings[j];
     for(let k=-3;k<=3;k++){
       const offset=bearings[(j+k+count)%count]-bearings[j];
       const turn=Math.atan2(Math.sin(offset),Math.cos(offset));
-      if(Math.abs(k)===1)t.bodyBearing+=turn*.25;
       const weight=(4-Math.abs(k))/16;
       yaw+=weight*turn;
       grade+=weight*at(j+k).f.y;
@@ -5797,20 +5795,23 @@ function falPoint(tile,x,h=0){
 function falPose(track,group,s,x){
   // Average the tangent over several survey rows to avoid steering jolts
   // at row boundaries. The craft still follows its exact lateral position.
-  const a=track.sample(s),forward=falPoint(track.sample(s+.28),x).sub(falPoint(track.sample(s-.28),x)).normalize();
-  // Smooth the rendered bearing over distance rather than delaying the
-  // camera in time. Both chassis and camera turn together, even at low FPS.
-  const k=Math.round(s),n=track.length,j=(k%n+n)%n,t=s-k;
-  const bearing=track[j].bodyBearing;
-  const delta=i=>Math.atan2(Math.sin(track[i].bodyBearing-bearing),Math.cos(track[i].bodyBearing-bearing));
-  const yaw=bearing+.5*(.5-t)**2*delta((j+n-1)%n)+.5*(.5+t)**2*delta((j+1)%n);
-  const flat=Math.hypot(forward.x,forward.z);
-  forward.set(flat*Math.sin(yaw),forward.y,-flat*Math.cos(yaw));
+  // A simulation tick spans about 53 world units here. Follow the occupied
+  // lane across width changes and preserve its shorter inside turning radius.
+  const a=track.sample(s),forward=falPoint(track.sample(s+.28),x).sub(falPoint(track.sample(s-.28),x));
+  const laneStep=forward.length()/.56;
+  forward.normalize();
   const right=a.right.clone();
   right.y+=2*a.bank[x<0?0:1]*x;
   const up=right.cross(forward).normalize();
   group.position.copy(falPoint(a,x));
   group.quaternion.setFromRotationMatrix(new ii().makeBasis(forward.clone().cross(up),up,forward.negate()));
+  return laneStep;
+}
+function falTravelYaw(car,laneStep){
+  // dx is measured in standard half-widths per second, v in track ticks.
+  // A driver balancing the turn force can hold a lane at full steering lock.
+  const drift=Math.atan2(car.dx*De,Math.max(1,car.v*laneStep));
+  return -h$(drift+(car.slide||0)*.11,-.39,.39)*Math.min(1,car.v/2);
 }
 // Keep the horizon independent of the craft's roll. Steer the sightline
 // around the player and tuck the boom inside the street on tight corners.
@@ -5839,6 +5840,12 @@ function falChase(camera,track,car,pivot,view,height,steer,shake,ship){
   const axis=track[j].chase.clone().multiplyScalar(.75-t*t)
     .addScaledVector(track[(j+n-1)%n].chase,.5*(.5-t)**2)
     .addScaledVector(track[(j+1)%n].chase,.5*(.5+t)**2);
+  // Track follow keeps a little look-ahead, but the boom should turn with
+  // the current lane long before the entire seven-tick average catches up.
+  if(!ship){
+    const lane=falPoint(track.sample(car.s+.43),car.x).sub(falPoint(track.sample(car.s-.43),car.x)).normalize();
+    axis.lerp(lane,.82);
+  }
   const grade=axis.y;
   axis.y=0;
   axis.normalize().applyAxisAngle(new hi(0,1,0),-steer*(view>=2?.135:.16));
@@ -17520,18 +17527,23 @@ if(A&&u==="menu"){
     }
   }
 }
-e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.timesSquare?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp||r.town?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:raceScale(O));if(r.riviera)falPose(r,T,O.s,y?0:O.x);let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
+e.userData.wear(F,u);m.userData.town?.(N);e.userData.sandWind?.(N);e.userData.timesSquare?.(N);e.userData.vegas?.(N);e.userData.riverFlow?.(N);if(e.userData.wheel)e.userData.wheel.rotation.z=.075*N;if(m.userData.seaDetail)m.userData.seaDetail.value=wm>=3?1:0;let y=u==="menu",h=c[0],M=F[0];m.userData.clock&&(m.userData.clock.value=N);for(let O of F){let b=c[O.i],T=b.group,al=O.s%r.length,Hl=gm(al),W=al-Hl,G=r[Hl],rl=r[(Hl+1)%r.length];if(T.visible=(!O.done||!O.i)&&(y||R<4||O.i!==0),O.i&&(y||T.position.distanceTo(h.group.position)>540&&Math.abs(O.s-M.s)>70&&Math.abs(O.s-M.s)%r.length<r.length-75)){T.visible=!1,T.position.copy(G.pos);continue}T.quaternion.copy(G.q).slerp(rl.q,W),r.spa||r.gp||r.town?T.position.copy(spaPoint(r,O.s)):T.position.copy(G.pos).lerp(rl.pos,W),T.translateX(y?0:O.x*De*widthAt(G,rl,W)),T.scale.setScalar(y?1:raceScale(O));
+const laneStep=r.riviera?falPose(r,T,O.s,y?0:O.x):r.step;
+let gl=G.air+(rl.air-G.air)*W;G.air>.9&&!rl.air&&(gl=G.air+(1-G.air)*W);// Ease into and out of flight without a one-frame vertical velocity step.
 const lift=Math.sin(Math.PI*gl);
 let Dl=lift*lift*(16+km(30,O.takeoff||Math.max(17,O.v))*.24);if(b.wheels.length){
   hydroDrive(b,!y&&O.morph?.type==="sled",v);
+  // Falmouth's road mesh is enlarged relative to its timing distances.
+  const rollingSpeed=r.riviera?Math.hypot(O.v*laneStep,O.dx*De):O.v*laneStep;
   for(const wheel of b.wheels){
     if(!y&&!wheel.sled&&(u==="race"||u==="demo"||u==="replay")){
-      wheel.roll.rotation.x-=O.v*r.step*v/(wheel.radius*raceScale(O));
+      wheel.roll.rotation.x-=rollingSpeed*v/(wheel.radius*raceScale(O));
     }
     if(!wheel.rear)wheel.hub.rotation.y=-(O.model===11?.095:.19)*(O.i?O.dx:L);
   }
 }
 b.body.position.y=1.54/(y?1:.9)+(.095*B$(!O.i&&(u==="count"||u==="race"&&Fe===0)?0:N*4+O.i)+Dl)/T.scale.x,b.shadow.material.opacity=(wm>=3?.74:.94)*Math.max(0,1-Dl/3.4),b.shadow.visible=Dl<3.4&&!G.seaLane;b.body.rotation.set(Dl>0?.19*Math.sin(2*Math.PI*gl):.02*B$(N*2),y?0:O.i?-O.dx*.088-O.slide*.19:-O.noseYaw,O.i?-O.dx*.16:-O.lean,"YXZ");if(!y){
+  if(r.riviera&&O.v>0)b.body.rotation.y=falTravelYaw(O,laneStep);
   b.body.rotation.x+=O.trim||0;
   if(!b.wheels.length)b.body.position.y+=(O.heave||0)/T.scale.x;
 }
@@ -17544,7 +17556,7 @@ if(b.wheels.length){
   const travel=Dl/T.scale.x;
   const suspension=y||Dl?0:h$((O.heave||0)*.56/T.scale.x,-.085,.085);
   b.body.position.y=.835+travel+suspension;
-  b.body.rotation.y*=.45;
+  if(!r.riviera)b.body.rotation.y*=.45;
   if(Dl){
     b.body.rotation.z*=.055;
     if(b.axles){b.axles.quaternion.identity();b.axles.position.set(0,0,0)}
@@ -21813,10 +21825,10 @@ function makeGhost(scene,track,run){
     if(track.gp||track.spa)body.position.copy(spaPoint(track,p.s));
     else body.position.copy(a.pos).lerp(b.pos,f);
     body.translateX(p.x*De*widthAt(a,b,f));
-    if(track.riviera)falPose(track,body,s,p.x);
+    const laneStep=track.riviera?falPose(track,body,s,p.x):0;
     const air=a.air+((a.air>.9&&!b.air?1:b.air)-a.air)*f;
     body.translateY((shell.wheels.length?.835:1.54/.9)*Bt+shell.rideOffset*body.scale.x+Math.sin(Math.PI*air)**2*(16+Math.min(30,Math.max(17,p.v))*.24));
-    body.rotateY(-p.dx*.085);body.rotateZ(-p.dx*(shell.wheels.length?.01:.14));
+    body.rotateY(track.riviera?falTravelYaw(p,laneStep):-p.dx*.085);body.rotateZ(-p.dx*(shell.wheels.length?.01:.14));
     material.opacity=Math.min(.34,Math.abs(p.s-El.s)*.19+Math.abs(p.x-El.x)*.6);
   };
 }

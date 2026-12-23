@@ -3888,15 +3888,39 @@ function exerciseRiviera(){
   }
   El.noseYaw=0;El.followPose=null;
   xm(savedView);
-  // Traverse the sharp town bends at six simulation steps per second.
+  // A steady lane must stay aligned even with steering applied to balance
+  // the corner. Compare the rendered nose against actual nearby road points.
+  const originalMotion={v:El.v,dx:El.dx,noseYaw:El.noseYaw};
+  const body=new ni();
+  let maxError=0;
+  for(const x of [-.68,0,.68])for(let j=0;j<track.length*10;j++){
+    const s=j/10;
+    falPose(track,body,s,x);
+    const travel=falPoint(track.sample(s+.045),x).sub(falPoint(track.sample(s-.045),x));
+    maxError=Math.max(maxError,travel.angleTo(new hi(0,0,-1).applyQuaternion(body.quaternion)));
+  }
+  console.log("Worst Falmouth lane heading error",maxError*180/Math.PI,"degrees");
+  assert(maxError<.045);
+  for(const dx of [-.55,0,.55]){
+    Object.assign(El,{s:hairpin,x:.38,v:roadLimit(track,hairpin),dx,noseYaw:.26});
+    f2(1/60);
+    const ship=window.testShip,step=.004;
+    const point=t=>falPoint(track.sample(El.s+t*El.v),El.x+t*dx/track.sample(El.s).width);
+    const nose=new hi(0,0,-1).applyQuaternion(ship.body.quaternion).applyQuaternion(ship.group.quaternion);
+    assert(nose.angleTo(point(step).sub(point(-step)))<.06,"Nose tracks the occupied lane");
+  }
+  Object.assign(El,originalMotion);
+  // Cover the same distance at 60 Hz. Subdivide where a 0.1 tick step would
+  // exceed the local boosted speed limit (about triple the limit at Penmere).
   // Sample both edges and check that bank never rolls the chase horizon.
   for(const name of ["Far","Wide"]){
     xm(Oc.indexOf(name));
     for(const m of [553,1120,2635,3616,6078]){
       for(const side of [-1,1]){
         let last;
-        for(let k=-24;k<=24;k++){
-          El.s=track.toTick(m)+k*.1;El.x=side*.58;
+        const mid=track.toTick(m);
+        for(let s=mid-2.4;s<=mid+2.4;s+=Math.min(.1,roadLimit(track,s,true)/60)){
+          El.s=s;El.x=side*.58;
           f2(1/60);
           const camera=window.lastCamera;
           camera.updateMatrixWorld();
