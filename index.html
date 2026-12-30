@@ -1047,13 +1047,35 @@ body:has(#tourBar:not([hidden])) > :not(#tourBar,#screen,script,style){visibilit
 #gridFeedback{position:absolute;inset:0;display:grid;place-items:center;color:#74f9ff;white-space:nowrap}
 .gridMessage:has(#gridFeedback:not(:empty)) #gridHint{visibility:hidden}
 #panel .gridQuick button{margin:0;padding:0;min-width:0;flex-shrink:1}
-#panel .gridQuick{position:relative;justify-content:center;gap:clamp(3px,1vw,9px);margin:6px auto 0}
-#panel .pauseHeading{text-transform:uppercase;display:flex;align-items:center;gap:12px;margin:0 0 10px;font-size:clamp(23px,7vw,34px)}
-.ghostTime{display:inline-flex;align-items:center;gap:6px;color:#56f9eb;font:900 italic clamp(15px,4.5vw,23px) Arial;font-variant-numeric:tabular-nums;text-shadow:0 0 12px #00ffe955}
+#panel[aria-label="Paused"]:not([hidden]){
+  display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:7px;
+  width:min(92vw,570px);padding:clamp(12px,3vw,22px)
+}
+#panel .pauseHeading,#panel .gridQuick,#panel[aria-label="Paused"]>p{grid-column:1/-1;margin:0}
+#panel .pauseHeading{display:flex;align-items:center;gap:clamp(6px,2vw,14px);text-transform:uppercase}
+#panel .pauseHeading h2{margin:0;font-size:clamp(21px,5.6vw,32px);letter-spacing:.02em}
+#panel #resumeRace{flex:1;margin:0;min-width:0;max-width:none;padding:10px 12px;font-size:clamp(16px,4vw,21px)}
+.ghostTime{display:inline-flex;align-items:center;gap:4px;color:#56f9eb;font:900 italic clamp(14px,3.5vw,21px) Arial;font-variant-numeric:tabular-nums;text-shadow:0 0 12px #00ffe955}
 .ghostTime svg{width:2.1em;height:1.15em;filter:drop-shadow(0 0 3px #00e8eb72)}
-#panel .pauseHeading + button.main{margin-top:0}
-#panel .pauseHeading + p{margin:8px 0}
-#panel:has(#pauseFeedback){padding-bottom:24px}
+#panel .gridQuick{position:relative;justify-content:center;gap:clamp(3px,1vw,8px);margin:3px 0 13px}
+#panel .gridQuick button{flex:1}
+#panel[aria-label="Paused"]>button{
+  grid-column:span 4;margin:0;min-width:0;max-width:none;padding:10px 3px;
+  font-size:clamp(12px,2.55vw,15px);letter-spacing:0;white-space:nowrap;min-height:42px
+}
+/* With a ghost, share the second row across four actions. */
+#panel[aria-label="Paused"]:where(:has(>button:nth-of-type(7)))>button:nth-last-of-type(-n+4){grid-column:span 3}
+@media(max-width:499px){
+  #panel[aria-label="Paused"]>button:nth-of-type(n){grid-column:span 6}
+  #panel[aria-label="Paused"]>button:last-child:nth-of-type(7){grid-column:1/-1}
+  #panel .pauseHeading:has(.ghostTime){flex-wrap:wrap}
+  #panel .ghostTime{flex-basis:100%;justify-content:center}
+}
+@media(max-height:400px){
+  #panel[aria-label="Paused"]:not([hidden]){padding:9px 12px;gap:5px}
+  #panel[aria-label="Paused"]>button,#panel #resumeRace{min-height:36px;padding-block:6px}
+  #panel[aria-label="Paused"]>p{font-size:12px}
+}
 #pauseFeedback{position:absolute;inset:calc(100% + 4px) 0 auto;text-align:center;color:#81efff;font:700 11px/1.15 Arial;letter-spacing:.04em;text-transform:uppercase;pointer-events:none}
 #tourStart{color:#84edff;border-color:#65edff77}
 @media(max-width:440px){
@@ -20475,16 +20497,16 @@ function storeRaceGhost(){
   catch{El.traceTemporary=true}
 }
 function pauseMenu() {
-  const options={Resume:tn,"Photo mode":openStudio,"Race setup":pl("setup").onclick};
+  const options={"Photo mode":openStudio,"Race setup":pl("setup").onclick};
   options["Driver settings"]=driverSettings;
   if(El.ghostRun)options["GHOST · "+(ghostVisible()?"ON":"OFF")]=flipGhost;
   const ghost=El.ghostRun&&ghostVisible()?El.ghostRun:null;
   const label=ghost?.pace?"Estimated pace":"Recorded ghost";
   const time=ghost?'<span class="ghostTime" title="'+label+'"><svg viewBox="0 0 64 34" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round" aria-hidden="true"><path d="M2 23l11-7 13-3 9-9h10l6 8 10 3-3 10-16 5-22-1zM2 23l20-3 12-5 17-3 7 13-18-4-20 8 2-9 4-7 8 2 6 6 2 9M26 13l15-6 4-3m-4 3 1 7m-29 2 9 4m18 1 11-9M8 9h17M4 13h11"/></svg><span aria-label="'+label+' time">'+clockText(ghost.time)+'</span></span>':"";
   const round=Oe?"<p>Round "+(dt+1)+(seasonStored?" saved. Resume from this grid after leaving.":" · Tab only. Storage unavailable.")+"</p>":"";
-  $n("Paused",round,{...options,Controls:controlsMenu,Restart:Om,"Main menu":It},
-    '<h2 class="pauseHeading">Paused'+time+'</h2>');
-  pl("panel").insertAdjacentHTML("beforeend",pauseShortcuts());
+  $n("Paused",pauseShortcuts()+round,{...options,Controls:controlsMenu,Restart:Om,"Main menu":It},
+    '<header class="pauseHeading"><h2>Paused</h2><button type="button" id="resumeRace" class="main">Resume</button>'+time+'</header>');
+  pl("resumeRace").onclick=tn;
   bindShortcuts("pause-");
   pl("panel").scrollTop = 0;
 }

@@ -4075,7 +4075,9 @@ function exerciseUpgrade(){
   tn();
   assert.equal(_l,"pause");
   assert(!panel.innerHTML.includes("Touch or keyboard steering"));
-  assert(panel.innerHTML.endsWith(pauseShortcuts()));
+  assert(panel.innerHTML.includes('>Paused</h2><button type="button" id="resumeRace" class="main">Resume</button>'));
+  assert(panel.innerHTML.includes('</header>'+pauseShortcuts()));
+  assert.equal(pl("resumeRace").onclick,tn);
   assert(panel.innerHTML.includes("Driver aids"));
   for(const [id,key,read] of gridSwitches){
     const shortcut=pl("pause-"+id),before=!!read();
@@ -4086,7 +4088,7 @@ function exerciseUpgrade(){
     if(key==="vehicleCamera")assert.equal(shortcut.dataset.follow,before?"track":"vehicle");
     shortcut.onclick();assert.equal(!!read(),before);
   }
-  pl("pause-gridCamera").onclick();tn();
+  pl("pause-gridCamera").onclick();pl("resumeRace").onclick();
   assert.equal(pl("gridCamera").dataset.follow,vehicleCamera?"vehicle":"track");
   pl("gridCamera").onclick();
   localStorage=savedStorage;
